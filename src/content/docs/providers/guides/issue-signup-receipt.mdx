@@ -14,7 +14,7 @@ After verifying an assertion and creating or resolving an account, your signup e
 
 Both fields are optional. Base signup conformance stays **keyless**: accepting agent signups requires no provider signing key because broker-managed attestations support `keys: []`. Receipts remain strictly RP-signed (there is no unsigned or API-key receipt tier) so attribution and abuse-report standing stay cryptographically verifiable by any federated broker. Keyless signups remain fully conformant and appear in developer and provider ledgers as **Assertion minted (unconfirmed)** or **Agent-reported** until you register an Ed25519 key in the [Provider Portal Credentials tab](/providers/portal/#credentials-tab) and adopt signed receipts.
 
-See [Receipt and context](/protocol/receipt-and-context/) for the full normative field schema and [spec section 11](/protocol/specification/#11-contract-e-identity-facts--the-context-pointer) for the `v2.3.0` asynchronous Contract F profile.
+See [spec section 11](https://agentidentityprotocol.dev/spec/v2.3/#11-contract-e-identity-facts--the-context-pointer) for the full normative field schema and the `v2.3.0` asynchronous Contract F profile.
 
 ## Signup receipt claims (Contract E)
 
@@ -262,5 +262,5 @@ Prefix the 64-character hex digest with `sha256:`. If a guide changes while your
 ## Next steps
 
 - [Report abuse](/providers/guides/abuse-reporting/): the other authenticated RP endpoint (Contract D.2).
-- [Receipt and context](/protocol/receipt-and-context/): normative claim and pointer reference.
+- [Receipt and context](https://agentidentityprotocol.dev/spec/v2.3/#11-contract-e-identity-facts--the-context-pointer): normative claim and pointer reference.
 - [Checklist and troubleshooting](/providers/troubleshooting/): key custody, rotation, and common failures.

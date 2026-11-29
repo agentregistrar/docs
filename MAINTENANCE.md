@@ -27,51 +27,29 @@ repeat them.
 4. Record the evidence in the pull request: the command, the result, the date,
    and the version or commit. "Updated docs" is not evidence.
 
-## 2. Runbook A - spec release sync
+## 2. Runbook A - spec release docs update
 
-Use this for every `agentregistrar/spec` release. The normative pages are
-generated and never hand-edited.
+The protocol owns its JSON Schema. `agentregistrar/spec` is the source and
+<https://agentidentityprotocol.dev> serves every schema at
+`https://agentidentityprotocol.dev/schemas/<file>` with
+`Access-Control-Allow-Origin: *`. This repository no longer serves, copies,
+syncs, or locks the schema; there is no schema asset and no sync script. The old
+docs path `/protocol/agent-signup.schema.json` is a permanent (`308`) redirect
+to the AIP URL, declared in `astro.config.ts`.
 
-1. Read the new release notes and the diff against the previous tag. List the
-   normative changes: fields, errors, claims, context, compatibility.
-2. Bump the pin with the tag on the command line, never by editing `tag`
-   alone:
+Use this runbook for a new `agentregistrar/spec` release:
 
-   ```bash
-   node scripts/sync-spec.mjs --write --tag <new-tag>
-   ```
-
-   `--tag` resolves the tag to its commit through the GitHub API and rewrites
-   the lock as a tag pin, dropping any stale `ref`, `commit`, and `note`.
-   Editing `tag` in `spec.lock.json` and running `pnpm sync:spec` does the
-   opposite: the lock still carries `ref`/`commit`, so the sync re-fetches the
-   old commit and only relabels it. For a docs-only refresh after the tag (a
-   branch that is not itself tagged), pin the commit instead:
-
-   ```bash
-   node scripts/sync-spec.mjs --write --commit <sha> --ref main --tag <tag>
-   ```
-3. Confirm the lock moved before reviewing the diff: `tag` is the new tag and
-   `ref`/`commit` name the new revision (or the commit pin). The generated
-   `lastReviewed` comes from `release-notes-<tag>.md`, so a missing or
-   misnamed release-notes file fails the sync instead of reusing the previous
-   release's date. Run `pnpm sync:spec:check` and review the generated diff,
-   including the changelog and the schema asset. Reject any transform outside
-   frontmatter, link rewriting, and the generated banner.
-4. Update the hand-authored pages where fields, errors, claims, or examples
-   changed. Update current-version strings and cross-links.
-5. Update `verifiedAgainst` and `lastReviewed` on the pages a human re-checked.
+1. Read the release notes and the diff against the previous tag. List the
+   changes that affect the docs: fields, errors, claims, examples, and links.
+2. Update the docs pages where those details changed. Link the AIP schema URL;
+   do not add a local schema copy.
+3. Update current-version strings and the versioned AIP spec links.
+4. Update `verifiedAgainst` and `lastReviewed` on the pages a human re-checked.
    Do not invent a date.
-6. Update the spec repository "Read online" links if a rendered path changed.
-7. Run the full gate set in section 11 and confirm the schema `$id`.
-8. Open one pull request with the lock, the generated pages, and the
-   hand-authored changes. State the old and new tag and the normative diff.
-
-A first dry run of a tag bump is rehearsed in a scratch copy, never against a
-real release: run the commands, confirm the lock records the new
-tag/ref/commit and the new `files`/`outputs` hashes, and that the generated
-bytes change, then record the transcript. A dry run that only edits `tag` and
-runs `pnpm sync:spec` is not a rehearsal of this runbook.
+5. Run the full gate set in section 11 and confirm the redirect still resolves
+   to the AIP schema URL.
+6. Open one pull request with the docs changes. It carries no schema or lock
+   file.
 
 ## 3. Runbook B - MCP tool or portal behavior change
 
@@ -90,8 +68,9 @@ runs `pnpm sync:spec` is not a rehearsal of this runbook.
 
 Every rename ships a redirect. A previously public URL must never 404.
 
-1. Move the file and add a permanent redirect in `astro.config.ts`. Point it
-   only at a route in the same build.
+1. Move the file and add a permanent redirect in `astro.config.ts`. Point an
+   internal destination at a route in the same build; an external destination
+   must be an absolute URL.
 2. Update internal links, the section landing page, and any agent skill that
    names the old path. `nimbus/redirected-link` must stay at zero errors.
 3. Build, then verify both URL shapes return one permanent (`308`) hop:
@@ -126,7 +105,6 @@ a tier and a date is a docs bug.
 Run quarterly and before a launch or a large content change. Record the date and
 the findings in the pull request or the audit record.
 
-- `pnpm sync:spec:check` passes and the pin is the intended release.
 - Every behavior page has a `verifiedAgainst` that matches the current broker,
   spec tag, or Nimbus version.
 - Every reviewed page has a `lastReviewed` inside the policy window. The
@@ -168,10 +146,6 @@ This is a fast path. Do not wait for the quarterly audit.
   a bad merge is reverted on `main` first.
 - **Content:** revert the pull request. Keep the redirects; removing a redirect
   turns an old URL into a 404.
-- **Spec sync:** revert the lock and the generated pages together. Never leave a
-  half-synced tree; `pnpm sync:spec:check` fails the build if the hashes drift.
-- **Schema asset:** restore the previous `public/protocol/agent-signup.schema.json`
-  with its lock entry, so the served bytes and the hash agree.
 - **DNS or custom domain:** do not change DNS from a content pull request. The
   operator runbook owns domain detach and reattach order.
 
@@ -211,7 +185,6 @@ Run in this order before handing work back. Lint needs a prior build.
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm sync:spec:check
 pnpm check:seo
 pnpm build
 pnpm check
@@ -232,13 +205,11 @@ Response headers and content types are verified with `wrangler dev`, not
 
 ## 12. Release checklist
 
-- [ ] The intended spec tag or commit is in `spec.lock.json`.
-- [ ] `pnpm sync:spec:check` passes and the generated diff was reviewed.
-- [ ] Hand-authored pages and cross-links match the new contract.
-- [ ] The changelog and any current-version strings are current.
+- [ ] Docs pages and cross-links match the new contract.
+- [ ] Any current-version strings and AIP spec links are current.
 - [ ] The gate set in section 11 passes.
 - [ ] Renames have redirects and both URL shapes return one permanent hop.
 - [ ] The pull request records the evidence, reviewer, and date.
 - [ ] The live site was checked after deploy: the changed page, its section
-  `/llms.txt`, `/<slug>/index.md`, and the schema path.
+  `/llms.txt`, `/<slug>/index.md`, and the schema redirect.
 - [ ] Any deferred page or check has an owner and a reason.

@@ -288,5 +288,5 @@ Fallback: from a clone of `agentregistrar/spec`, run
 - Already using `auth.md`? (zero-code ID-JAG + SET revocation): <https://docs.agentregistrar.dev/providers/auth-md/>
 - Framework examples and runnable reference code: <https://docs.agentregistrar.dev/providers/hosting/> and <https://github.com/agentregistrar/docs/tree/main/examples>
 - Receipt guide, webhooks, events API, and abuse reporting: <https://docs.agentregistrar.dev/providers/guides/issue-signup-receipt/>, <https://docs.agentregistrar.dev/providers/webhooks/>, <https://docs.agentregistrar.dev/providers/events-and-audit/>, and <https://docs.agentregistrar.dev/providers/guides/abuse-reporting/>
-- Protocol overview and schema: <https://docs.agentregistrar.dev/protocol/> and <https://docs.agentregistrar.dev/protocol/agent-signup.schema.json>
+- Protocol overview and schema: <https://agentidentityprotocol.dev/> and <https://agentidentityprotocol.dev/schemas/agent-signup.schema.json>
 - Normative specification (`v2.3.0`): <https://github.com/agentregistrar/spec/blob/v2.3.0/agent-identity-protocol.md>

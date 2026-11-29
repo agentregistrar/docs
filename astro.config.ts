@@ -61,8 +61,7 @@ const nimbusConfig = defineNimbusConfig({
       },
       {
         label: "Protocol",
-        autogenerate: { directory: "protocol" },
-        collapsed: false,
+        link: "https://agentidentityprotocol.dev/",
       },
       {
         label: "Reference",
@@ -79,7 +78,11 @@ const nimbusConfig = defineNimbusConfig({
   search: {},
 });
 
-/** Helper to register both slashless and trailing-slash permanent (308) redirects. */
+/**
+ * Helper to register both slashless and trailing-slash permanent (308)
+ * redirects. Internal destinations must be a route in this build; external
+ * destinations must be absolute URLs.
+ */
 function permanentRedirectPairs(
   map: Record<string, string>,
 ): Record<string, { status: 308; destination: string }> {
@@ -150,33 +153,50 @@ export default defineConfig({
   ],
   // Permanent (308) single-hop redirects. Both slashless and trailing-slash
   // forms are registered so Workers static assets match `_redirects` directly.
-  // Every destination must exist in this build (never chain redirects or 404).
+  // Internal destinations must exist in this build; external destinations must
+  // be absolute URLs (never chain redirects or 404).
   redirects: permanentRedirectPairs({
     // Top-level shortcuts.
     "/docs": "/",
-    "/spec": "/protocol/specification/",
-    "/specification": "/protocol/specification/",
-    "/protocol/agent-signup": "/protocol/",
+    "/spec": "https://agentidentityprotocol.dev/spec/v2.3/",
+    "/specification": "https://agentidentityprotocol.dev/spec/v2.3/",
+    "/protocol/agent-signup": "https://agentidentityprotocol.dev/",
     "/implement": "/providers/quickstart/",
     "/quickstart": "/agents/quickstart/",
     "/mcp": "/reference/mcp-tools/",
     "/registry": "/providers/guides/validate-and-register/",
     "/checker": "/providers/guides/validate-and-register/",
 
-    // Former /agent-identity/v1/ protocol paths (single-hop to final destinations).
-    "/agent-identity/v1": "/protocol/",
-    "/agent-identity/v1/agent-signup": "/protocol/",
-    "/agent-identity/v1/specification": "/protocol/specification/",
-    "/agent-identity/v1/scope-boundaries": "/protocol/scope-boundaries/",
-    "/agent-identity/v1/implementation-guide": "/protocol/implementation-guide/",
-    "/agent-identity/v1/validator": "/protocol/validator/",
-    "/agent-identity/v1/discovery-fields": "/protocol/discovery-fields/",
-    "/agent-identity/v1/assertion-claims": "/protocol/assertion-claims/",
-    "/agent-identity/v1/receipt-and-context": "/protocol/receipt-and-context/",
-    "/agent-identity/v1/security": "/protocol/security/",
-    "/agent-identity/v1/conformance": "/protocol/validator/",
-    "/agent-identity/v1/versioning": "/protocol/changelog/",
-    "/agent-identity/v1/changelog": "/protocol/changelog/",
+    // Retired Protocol section. The canonical pages live on agentidentityprotocol.dev.
+    "/protocol": "https://agentidentityprotocol.dev/",
+    "/protocol/specification": "https://agentidentityprotocol.dev/spec/v2.3/",
+    "/protocol/scope-boundaries": "https://agentidentityprotocol.dev/scope-boundaries/",
+    "/protocol/implementation-guide": "https://agentidentityprotocol.dev/implement/",
+    "/protocol/validator": "https://agentidentityprotocol.dev/validate/",
+    "/protocol/changelog": "https://agentidentityprotocol.dev/releases/",
+    "/protocol/discovery-fields": "https://agentidentityprotocol.dev/spec/v2.3/",
+    "/protocol/assertion-claims": "https://agentidentityprotocol.dev/spec/v2.3/",
+    "/protocol/receipt-and-context": "https://agentidentityprotocol.dev/spec/v2.3/",
+    "/protocol/security": "https://agentidentityprotocol.dev/spec/v2.3/",
+    "/protocol/conformance": "https://agentidentityprotocol.dev/validate/",
+    "/protocol/versioning": "https://agentidentityprotocol.dev/releases/",
+    "/protocol/agent-signup.schema.json":
+      "https://agentidentityprotocol.dev/schemas/agent-signup.schema.json",
+
+    // Former /agent-identity/v1/ protocol paths (single-hop to the new home).
+    "/agent-identity/v1": "https://agentidentityprotocol.dev/",
+    "/agent-identity/v1/agent-signup": "https://agentidentityprotocol.dev/",
+    "/agent-identity/v1/specification": "https://agentidentityprotocol.dev/spec/v2.3/",
+    "/agent-identity/v1/scope-boundaries": "https://agentidentityprotocol.dev/scope-boundaries/",
+    "/agent-identity/v1/implementation-guide": "https://agentidentityprotocol.dev/implement/",
+    "/agent-identity/v1/validator": "https://agentidentityprotocol.dev/validate/",
+    "/agent-identity/v1/discovery-fields": "https://agentidentityprotocol.dev/spec/v2.3/",
+    "/agent-identity/v1/assertion-claims": "https://agentidentityprotocol.dev/spec/v2.3/",
+    "/agent-identity/v1/receipt-and-context": "https://agentidentityprotocol.dev/spec/v2.3/",
+    "/agent-identity/v1/security": "https://agentidentityprotocol.dev/spec/v2.3/",
+    "/agent-identity/v1/conformance": "https://agentidentityprotocol.dev/validate/",
+    "/agent-identity/v1/versioning": "https://agentidentityprotocol.dev/releases/",
+    "/agent-identity/v1/changelog": "https://agentidentityprotocol.dev/releases/",
 
     // Consolidated Start pages.
     "/start/concepts": "/reference/glossary/",
@@ -220,10 +240,6 @@ export default defineConfig({
     "/providers/hosting/cloudflare-worker": "/providers/hosting/",
     "/providers/hosting/generic-http": "/providers/hosting/",
     "/providers/reference-vaporcloud": "/demo/",
-
-    // Consolidated Protocol pages.
-    "/protocol/conformance": "/protocol/validator/",
-    "/protocol/versioning": "/protocol/changelog/",
 
     // Retired Contribute section.
     "/contribute": "/",

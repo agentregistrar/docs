@@ -99,7 +99,8 @@ Enforcement, verbatim from D8:
   foreground text, faint comments, muted strings, danger errors; no rainbow
   palette. Green is not used for syntax.
 - **ASCII only:** `->`, `<-`, `...`, `|`, `+`/`-`, `#`, `x`. No emoji, icon
-  fonts or decorative Unicode.
+  fonts or decorative Unicode. The only icon is the 10px external-link mark on
+  off-site nav links (section 5, deviation 13).
 
 ---
 
@@ -127,7 +128,8 @@ Enforcement, verbatim from D8:
   `border-b border-line`.
 - Sidebar 15rem, `border-r border-line`, 13px. Current page:
   `text-foreground`, weight 500, 2px `border-left` accent. Group rows are native
-  `details/summary` with ASCII `+`/`-` markers. Hover is `bg-hover`; no icons.
+  `details/summary` with ASCII `+`/`-` markers. Hover is `bg-hover`; no icons
+  except the external-link mark on off-site links.
 - Article column 44rem, centered in the remaining track; breadcrumbs sit above
   the grid, `docs / section / page` in 11px `text-faint`.
 - TOC 12rem, `border-l border-line`, 12px, `on this page`. The active heading
@@ -242,13 +244,18 @@ Each is intentional. None changes a D8 value.
     illustration; the public OG's handshake diagram is D11-owned and stays on
     the public site. The docs card is wordmark + `docs` + tagline + host.
 11. **Sidebar group markers and TOC are ASCII/CSS, not Nimbus chevrons or the
-    animated SVG rail.** Reason: no icons and no motion beyond color. The
-    scroll-spy client contract is unchanged.
+    animated SVG rail.** Reason: no icons beyond the external-link mark, and no
+    motion beyond color. The scroll-spy client contract is unchanged.
 12. **Section-landing eyebrows and card lists are deferred to Issues 06-11.**
     The docs home ships the section 4.5 path cards and the static terminal MCP
     snippet; each section landing renders H1 + description + ASCII child list +
     one next step through the same shell. Reason: landing copy and child-page
     IA are owned by the content issues; the theme must not pre-empt them.
+13. **External-link mark.** Off-site nav links (the Protocol sidebar item and
+    the header protocol link) append a 10px inline SVG box-arrow. Reason: the
+    destination leaves the docs origin, and the marker is the only icon in the
+    UI. It is an affordance, not decoration; `ExternalLinkMark.astro` is the
+    single implementation.
 
 Conflict record: D8 values and D11 treatment agree. D11's header has no `/ docs`
 label; D12 section 4.4 requires the docs lockup, and D8's wordmark rules allow a
@@ -455,7 +462,8 @@ accent rail. Search and copy behavior are Nimbus's and were not forked.
 
 - Do not add a light theme, theme toggle, `prefers-color-scheme` branch or
   `dark:` variant.
-- Do not add a second font, italics, icon font, SVG icon or emoji.
+- Do not add a second font, italics, icon font, additional SVG icons, or emoji.
+  The external-link mark is the only SVG icon.
 - Do not add radius, shadow, gradient, blur, translucency or elevation.
 - Do not use `ghost` for body text; do not use `faint` for prose.
 - Do not color status without a word; do not use accent for decoration.

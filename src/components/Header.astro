@@ -1,6 +1,7 @@
 ---
 import SearchTrigger from "./ui/search/SearchTrigger.astro";
 import Wordmark from "./Wordmark.astro";
+import ExternalLinkMark from "./ExternalLinkMark.astro";
 import { config } from "virtual:nimbus/config";
 import { stripBase, withBase } from "@cloudflare/nimbus-docs/runtime";
 
@@ -25,11 +26,11 @@ const resolveSectionHref = (href: string): string =>
   withBase(href, import.meta.env.BASE_URL);
 
 // Lowercase chrome labels; the docs tree itself is unchanged.
-const primaryNav = [
+const primaryNav: Array<{ label: string; href: string; external?: boolean }> = [
   { label: "start", href: "/start/" },
   { label: "providers", href: "/providers/" },
   { label: "agents", href: "/agents/" },
-  { label: "protocol", href: "/protocol/" },
+  { label: "protocol", href: "https://agentidentityprotocol.dev/", external: true },
   { label: "reference", href: "/reference/" },
 ];
 
@@ -55,14 +56,17 @@ const isActive = (href: string): boolean => {
           <a
             href={resolveSectionHref(item.href)}
             aria-current={isActive(item.href) ? "page" : undefined}
+            target={item.external ? "_blank" : undefined}
+            rel={item.external ? "noopener" : undefined}
             class:list={[
-              "inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap text-sm no-underline transition-colors duration-100",
+              "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap text-sm no-underline transition-colors duration-100",
               isActive(item.href)
                 ? "text-foreground"
                 : "text-muted hover:text-foreground",
             ]}
           >
             {item.label}
+            {item.external && <ExternalLinkMark class="text-faint" />}
           </a>
         ))}
       </nav>

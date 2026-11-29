@@ -64,7 +64,7 @@ Stable validator conformance reasons for `attestation` are
 `attestation_mode_invalid`, `attestation_uri_invalid`,
 `attestation_uri_host_untrusted` (broker mode), `attestation_uri_host_unbound`
 (provider mode), and `rp_attestation_removed`. See [Conformance
-validator](/protocol/validator/).
+validator](https://agentidentityprotocol.dev/validate/).
 
 ## MCP transport and gate errors
 
@@ -143,8 +143,8 @@ Returned by the relying party from `POST endpoints.agent_signup` or `POST
 endpoints.agent_login` using the envelope `{ "error": "<code>",
 "error_description": "...", "retryable": false }`. When `retryable` is omitted,
 infer it from the table below. Normative source: [spec section
-7.2](/protocol/specification/#72-error-envelope-and-stable-codes) and [section
-7.4–7.5](/protocol/specification/#74-post-endpointsagent_login-handshake--anti-ato-account-resolution-v220).
+7.2](https://agentidentityprotocol.dev/spec/v2.3/#72-error-envelope-and-stable-codes) and [section
+7.4–7.5](https://agentidentityprotocol.dev/spec/v2.3/#74-post-endpointsagent_login-handshake--anti-ato-account-resolution-v220).
 
 | Code | HTTP | Retryable | Meaning | Next action |
 | :--- | :-: | :-: | :--- | :--- |

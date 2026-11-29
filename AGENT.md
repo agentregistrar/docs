@@ -14,21 +14,23 @@ operating detail; where the two overlap, the stricter rule wins. Do not copy
 
 ## 1. What this repo is
 
-The public documentation site for Agent Registrar and the Agent Identity
-Protocol (`agent-identity-protocol`). Static Astro build via Cloudflare Nimbus,
-live at <https://docs.agentregistrar.dev> on the Cloudflare Worker
-`agentregistrar-docs` (static assets; section 15). Apache-2.0.
+The public documentation site for Agent Registrar. The Agent Identity Protocol
+(`agent-identity-protocol`) specification and guides live at
+<https://agentidentityprotocol.dev>. The site is a static Astro build via
+Cloudflare Nimbus, live at <https://docs.agentregistrar.dev> on the Cloudflare
+Worker `agentregistrar-docs` (static assets; section 15). Apache-2.0.
 
 Canonical sources live outside this repo. Do not restate normative text here.
 
 | Subject | Canonical source |
 | :--- | :--- |
-| Agent Identity Protocol (`agent-identity-protocol`) | `agentregistrar/spec` at tag `v2.1.0` |
-| Discovery JSON Schema | `agentregistrar/spec/agent-signup.schema.json` at the pinned revision; served byte-for-byte at `/protocol/agent-signup.schema.json` |
+| Agent Identity Protocol (`agent-identity-protocol`) | `agentregistrar/spec` at the pinned tag, rendered at `https://agentidentityprotocol.dev` |
+| Discovery JSON Schema | `agentregistrar/spec/agent-signup.schema.json` at the pinned revision; served with CORS at `https://agentidentityprotocol.dev/schemas/agent-signup.schema.json` (docs does not mirror it) |
 | Broker behavior, MCP tools, portal | Deployed service at `https://agentregistrar.dev` and shared protocol/MCP schemas |
 | Visual system | [`THEME.md`](./THEME.md) |
 
 The docs own explanation, onboarding, and lookup. They never own the contract.
+The sidebar Protocol item is an external link; there is no local protocol page.
 
 ## 2. Non-negotiables
 
@@ -58,10 +60,7 @@ wrangler.jsonc             Workers static-asset target
 AGENT.md                   this file
 THEME.md                   Terminal token map, component recipes, deviations
 skills/<name>/SKILL.md     published Agent Skills (section 9)
-spec.lock.json             pinned spec tag/ref/commit, source/output hashes
-scripts/sync-spec.mjs      spec sync and offline drift check (section 11)
 public/_headers            host headers for paths Nimbus does not own
-public/protocol/           JSON Schema served at its canonical $id
 src/
   components.ts            components usable in MDX without an import
   components/              layout chrome and the Nimbus UI components
@@ -80,14 +79,14 @@ scripts/fetch-history.mjs  full-history gate for sitemap dates (not a test)
 
 ## 4. The content tree is the IA
 
-- A page is `src/content/docs/<section>/<page>.mdx` (or `.md` for generated
-  normative text); a section landing is `src/content/docs/<section>/index.mdx`.
-  Its URL is `/<section>/<page>/`.
+- A page is `src/content/docs/<section>/<page>.mdx`; a section landing is
+  `src/content/docs/<section>/index.mdx`. Its URL is `/<section>/<page>/`.
 - The sidebar is generated from the same tree. A folder is a group; its
   `index.mdx` is the group landing page and its `sidebar.group.label` names the
   group.
 - Top-level order is pinned in `astro.config.ts` (`sidebar.items`). Do not
-  reorder it per page.
+  reorder it per page. A `label`/`link` item with an absolute URL is an external
+  link, not a page.
 - Frontmatter `sidebar.order` sorts inside a group (lowest first);
   `sidebar.label` shortens the rail title; `sidebar.hidden: true` builds a page
   without listing it.
@@ -97,7 +96,8 @@ scripts/fetch-history.mjs  full-history gate for sitemap dates (not a test)
   `astro.config.ts`; there is no second page tree to update.
 - Moving a page changes a public URL. Add a permanent redirect in
   `astro.config.ts` in the same change for both the slashless and the
-  trailing-slash form, and only to a route that exists in the same build.
+  trailing-slash form. Internal destinations must be a route that exists in the
+  same build; external destinations must be absolute URLs.
 
 ## 5. Frontmatter and provenance
 
@@ -109,9 +109,9 @@ Provenance fields, validated by `src/content.config.ts`:
 | Field | Type | Rule |
 | :--- | :--- | :--- |
 | `audience` | `human` \| `agent` \| `both` (default `both`) | Who the page is written for. `human` marks a page written first for people; the page actions row then shows "for humans". |
-| `verifiedAgainst` | string | Behavior pages only: the exact artifact the page was checked against, e.g. `spec v2.1.0, 2026-11-22` or `Nimbus 0.18.1`. |
+| `verifiedAgainst` | string | Behavior pages only: the exact artifact the page was checked against, e.g. `spec v2.3.0, 2026-11-23` or `Nimbus 0.18.1`. |
 | `lastReviewed` | date | The date a human last reviewed the page against its source. Set it when the review happens; never backfill or guess. |
-| `source` | string | Generated pages only: the pinned source, e.g. `spec:v2.1.0#agent-identity-protocol.md`. |
+| `source` | string | Reserved for generated pages. No page uses it after the Protocol section moved to `agentidentityprotocol.dev`. |
 
 Rules:
 
@@ -134,7 +134,7 @@ Example:
 title: Publish discovery
 description: Serve an identity-only discovery document that the validator accepts.
 audience: both
-verifiedAgainst: "spec v2.1.0, validator 2.1.0, 2026-11-22"
+verifiedAgainst: "spec v2.3.0, validator 2.3.0, 2026-11-23"
 ---
 ```
 
@@ -208,7 +208,7 @@ never dilute Tier 3 protocol specs into vague prose.
 | :--- | :--- | :--- |
 | **Tier 1: Plain & Outcome-First** | Plain English. Lead with the problem, outcome, and ease of use. Say *signed identity token*, *audit trail*, *emailed copy of the terms*, *provider* / *service*, *kill switch*. Avoid `Ed25519`, `JWS`, `Contract A-I`, `relying party`, `attestation`. | Docs home (`/`), `/start/` (`what-is-agent-registrar`, `how-it-works`), `/agents/` (`index`, `quickstart`, `install`, `portal`), `/providers/` (`index`) |
 | **Tier 2: Guided Implementation** | Practical developer steps, copy-paste code, exact config keys, CLI commands, and portal workflows. Introduce protocol identifiers (`JWKS`, `aud`, `accepted_rp_tos_hash`, `verify`/`strict`) only when the step requires them. | `/demo/`, `/agents/` (`inbox-and-verification`, `credentials-and-recovery`, `troubleshooting`), `/providers/` (`quickstart`, `portal`, `hosting`, `guides/*`, `troubleshooting`) |
-| **Tier 3: Protocol, Reference & Trust** | Terse, unambiguous specification and lookup prose. Full normative terms (`agent-identity-protocol`, `protocol_version: "2.0"`, `Ed25519`, `JWS`, `Contract A-I`, `relying party (RP)`), complete error tables, explicit threat models and known limits. | `/start/trust-and-limits/`, `/protocol/*`, `/reference/*` |
+| **Tier 3: Protocol, Reference & Trust** | Terse, unambiguous specification and lookup prose. Full normative terms (`agent-identity-protocol`, `protocol_version: "2.0"`, `Ed25519`, `JWS`, `Contract A-I`, `relying party (RP)`), complete error tables, explicit threat models and known limits. | `/start/trust-and-limits/`, `/reference/*`, and the external pages at `https://agentidentityprotocol.dev` |
 | **Tier 4: Machine-Readable Agent Instructions** | Terse, deterministic checklists, exact MCP tool names, exact schemas, explicit do/do-not rules, and verification commands. Zero narrative fluff. | `skills/*/SKILL.md`, `/llms.txt`, `/<slug>/index.md` |
 
 ### 7.3 Style, ASCII, and claims
@@ -226,7 +226,8 @@ never dilute Tier 3 protocol specs into vague prose.
   is illustrative, say so.
 - Use the Nimbus components registered in `src/components.ts` (`Aside`, `Card`,
   `CardGrid`, `Steps`, `Tabs`, `CodeGroup`, ...) instead of raw HTML or one-off
-  widgets. No icons, no theme toggle, no local colors (see `THEME.md`).
+  widgets. No icons except the external-link marker on off-site nav links, no
+  theme toggle, no local colors (see `THEME.md`).
 - No overclaims: do not describe an SDK, hosted API, SLA, KYC check, safety
   endorsement, or capability that does not exist.
 
@@ -237,9 +238,8 @@ The build emits, for every discoverable page:
 - `/llms.txt` - site index with one hop to each section.
 - `/llms-full.txt` - all discoverable pages in one document.
 - `/<section>/llms.txt` - per-section index, emitted when a section has more
-  than one page. Multi-page sections are `agents`, `protocol`, `providers`,
-  `reference`, and `start`; single-page sections (`demo`) have no
-  per-section index.
+  than one page. Multi-page sections are `agents`, `providers`, `reference`,
+  and `start`; single-page sections (`demo`) have no per-section index.
 - `/<slug>/index.md` - clean Markdown of the page, components flattened.
 - `/<slug>/index.mdx` - authored source, including imports and JSX.
 - JSON-LD in every page `<head>`, plus `sitemap.xml`, `robots.txt`.
@@ -305,7 +305,6 @@ rules, are in `CONTRIBUTING.md` section 10; the release gate set is in
 
 ```bash
 pnpm install --frozen-lockfile   # cold checkout only
-pnpm sync:spec:check             # offline spec drift check
 pnpm check:seo                   # title, description and heading metadata gate
 pnpm build                       # dist/, routes; prebuild history/SEO, postbuild link/sitemap gates
 pnpm check                       # nimbus-docs check: env, structure, authoring, types
@@ -318,13 +317,11 @@ git diff --check                 # whitespace errors
 ```
 
 `pnpm build` runs `postbuild`, which runs the same link gate. The gate scans
-the built HTML, including the generated `.md` protocol pages that
-`nimbus-docs lint` does not see, and fails on a missing route, file, or heading
+the built HTML for every page and fails on a missing route, file, or heading
 anchor.
 
 Pass/fail:
 
-- `pnpm sync:spec:check` must exit `0`.
 - `pnpm check:seo` must exit `0`; `prebuild` runs it on every build.
 - `pnpm build` must succeed with no new warnings. Existing warnings are listed
   in section 14. `prebuild` also runs `fetch-history`, and `postbuild` runs
@@ -388,71 +385,22 @@ nimbusDisableRules: ["nimbus/bare-url"]
 ---
 ```
 
-## 11. Spec sync and generated pages
+## 11. Protocol schema hosting
 
-Normative protocol pages are generated from a pinned `agentregistrar/spec`
-revision, never hand-edited. The normal pin is a release tag. A docs-only
-refresh that landed after the tag can be pinned by commit: the lock keeps the
-protocol release in `tag`, records `ref`, `commit`, and a `note`, and each page
-names the exact source commit.
+The canonical JSON Schemas live in `agentregistrar/spec` and are served by the
+protocol site at `https://agentidentityprotocol.dev/schemas/<file>` with
+`Access-Control-Allow-Origin: *`. This repository does not serve, copy, or sync
+them. Do not add a local schema copy. The old docs route
+`/protocol/agent-signup.schema.json` is a permanent (`308`) redirect to the AIP
+schema URL, declared in `astro.config.ts`.
 
-- `spec.lock.json` records `tag`, `ref` (commit pins only), `commit`, `note`
-  (commit pins only), `source`, `generated_at`, each source file's SHA-256, and
-  each generated output's SHA-256. `outputs` is what makes the offline build
-  guard possible.
-- `pnpm sync:spec` fetches the lock's pin, verifies the commit through the
-  GitHub API, verifies every source hash, transforms the pages, and writes them
-  with the lock. A tag pin fetches the tag tarball; a commit pin fetches
-  `codeload` by commit SHA, so a moving branch cannot change the bytes. It is
-  the only step that uses the network.
-- `pnpm sync:spec:check` (also `node scripts/sync-spec.mjs --check`) verifies
-  the committed output hashes against the files on disk. It never uses the
-  network and runs before `pnpm build` through `prebuild`.
-- `node scripts/sync-spec.mjs --tag <tag>` previews a tag in memory and writes
-  nothing. `node scripts/sync-spec.mjs --commit <sha> --ref main --tag <tag>`
-  previews a commit pin. Add `--write` to update the lock and the pages.
-- Generated pages carry `source`, `specTag`, optional `sourceRef`/`sourceNote`,
-  `generated: true`, and `lastReviewed` in frontmatter and a generated-content
-  banner. The banner names the exact source commit. `lastReviewed` is the spec
-  release date the page was generated from, not a human review of the rendered
-  page.
-- The only allowed transforms are frontmatter, relative-to-absolute link
-  rewriting, and the banner. Rewritten spec-repo links point at the pinned
-  commit, not the tag name. The changelog combines the release-notes files
-  newest-first and demotes their headings one level; its frontmatter disables
-  the duplicate-heading rule because the canonical release notes share section
-  titles.
-- A generated page that opens with the source H1 does not get a second visible
-  H1 from the layout. `src/pages/[...slug].astro` passes `bodyHasH1` and
-  `src/layouts/DocsLayout.astro` suppresses the title heading in that case.
-  Never remove the source H1.
+The normative protocol pages themselves are not mirrored here. The Protocol
+sidebar item is an external link to <https://agentidentityprotocol.dev>; edit the
+spec repository and that site, not a docs copy.
 
-Version bump runbook (matches `MAINTENANCE.md` section 2):
-
-1. Confirm the spec tag and release notes exist; read the diff against the
-   previous tag.
-2. Bump the pin on the command line (never edit `tag` alone in `spec.lock.json`
-   and run `pnpm sync:spec`, which re-fetches the old commit under the new
-   label):
-
-   ```bash
-   node scripts/sync-spec.mjs --write --tag <new-tag>
-   ```
-
-   For a post-tag docs-only refresh on `main`, pin the commit instead:
-
-   ```bash
-   node scripts/sync-spec.mjs --write --commit <sha> --ref main --tag <tag>
-   ```
-
-3. Confirm `spec.lock.json` moved, run `pnpm sync:spec:check`, and review the
-   generated diff for normative changes.
-4. Update the hand-authored pages where fields, errors, or claims changed.
-5. Update any current-version strings on hand-authored pages.
-6. Run the full gate set in section 10 and verify the schema `$id`.
-7. Commit the lock, the generated pages, and the hand-authored changes in one
-   PR.
-8. Update the spec repo's "Read online" links if a page path changed.
+When a spec release changes a field, error, claim, or example, update the docs
+pages that describe it and link the AIP schema URL. There is no sync step and no
+lockfile to bump.
 
 ## 12. Verify against the running build
 
@@ -531,20 +479,19 @@ Severities: `error` blocks merge, `warn` needs a decision, `info` is context.
 
 Run, in order:
 
-1. `pnpm sync:spec:check` - offline spec drift check.
-2. `pnpm check:seo` - metadata and heading findings.
-3. `pnpm build` then `pnpm lint --format=json` - structural, link, and sitemap
+1. `pnpm check:seo` - metadata and heading findings.
+2. `pnpm build` then `pnpm lint --format=json` - structural, link, and sitemap
    findings; the postbuild gates cover links and sitemap dates.
-4. `pnpm check --json` - environment, structure, authoring, types.
-5. `pnpm typecheck`, `pnpm check:theme`, `git diff --check`.
-6. Stale verification sweep: compare each `verifiedAgainst` against the current
+3. `pnpm check --json` - environment, structure, authoring, types.
+4. `pnpm typecheck`, `pnpm check:theme`, `git diff --check`.
+5. Stale verification sweep: compare each `verifiedAgainst` against the current
    broker release, spec tag, or Nimbus version. A mismatch is a warning, not an
    edit - the page needs re-verification, not a new date.
-7. Agent-surface sweep: for every page in the sitemap, assert
+6. Agent-surface sweep: for every page in the sitemap, assert
    `/<slug>/index.md` exists, the page appears in `/llms.txt`, and the
    Markdown body matches the rendered page. Report the missing path, not just a
    count.
-8. Skill sweep: every folder under `skills/` appears in
+7. Skill sweep: every folder under `skills/` appears in
    `dist/.well-known/agent-skills/index.json`, and each advertised digest
    matches the file.
 
@@ -566,20 +513,14 @@ launch, and record the date and findings.
 - Redirect stubs emitted from `astro.config.ts` are not full HTML pages, so
   Pagefind logs "N pages found without an `<html>` element" for the active
   redirect routes. Harmless. Every redirect in `astro.config.ts` registers both
-  the slashless and trailing-slash keys and points only at a live destination
-  in the same build.
-- `pnpm check:theme` exempts generated pages (`generated: true` in
-  frontmatter) and the canonical JSON Schema asset
-  (`public/protocol/agent-signup.schema.json`) from the non-ASCII rule.
-  The spec text and the schema are canonical and contain typographic
-  punctuation; they are not hand-authored prose and must not be rewritten.
-  Every hand-authored page is still ASCII.
-- `nimbus-docs lint` reads the hand-authored `.mdx` pages only. The five
-  generated `.md` pages are deliberately outside that lint pass (the spec text
-  is canonical), but they are inside the build: `pnpm build` runs
-  `scripts/check-links.mjs` over `dist/`, including both root-relative links and
-  the absolute `https://docs.agentregistrar.dev/...` links the sync writes, and
-  fails on a dead route or anchor. `check:theme` also scans them.
+  the slashless and trailing-slash keys. Internal destinations must be a live
+  route in the same build; external destinations must be absolute URLs.
+- Astro logs a route-collision warning for each slashless/trailing-slash
+  redirect pair. The emitted `_redirects` file is still correct; the pair is
+  required because Workers static assets match entries exactly.
+- The external-link mark (`src/components/ExternalLinkMark.astro`) is the only
+  icon in the UI. It is an affordance on off-site sidebar and header links, not
+  decoration, and it is documented as the exception in `THEME.md`.
 - A shallow checkout has no per-page git dates, so `fetch-history` unshallows it
   before the build and `check:sitemap` fails if any URL still has no `lastmod`.
   Run `git fetch --unshallow` in a local shallow clone instead of disabling the
@@ -628,9 +569,9 @@ for the installed version rather than the public site.
   a docs chatbot.
 - Do not hand-write files under `dist/`, `.nimbus/`, or `public/_headers`'s
   generated block.
-- Do not hand-edit generated protocol pages, or a copy of the spec.
-- Do not add icons, gradients, shadows, or local colors; `pnpm check:theme`
-  rejects them.
+- Do not add a local copy of the JSON Schema; edit `agentregistrar/spec`.
+- Do not add icons beyond the external-link mark, gradients, shadows, or local
+  colors; `pnpm check:theme` rejects them.
 - Do not remove `<AgentDirective />` or `<WebMCP />` from `BaseLayout.astro`.
 - Do not publish a page or skill that contains a private path, token, customer
   detail, internal deliverable code, or internal issue number.

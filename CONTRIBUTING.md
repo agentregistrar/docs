@@ -1,12 +1,15 @@
 # Contributing to the Agent Registrar docs
 
-This repository is the public documentation site for Agent Registrar and the
-`agent-identity-protocol` protocol, live at <https://docs.agentregistrar.dev>. It is
-Apache-2.0. Anyone can open a pull request.
+This repository is the public documentation site for Agent Registrar, live at
+<https://docs.agentregistrar.dev>. It is Apache-2.0. Anyone can open a pull
+request.
 
 The site owns explanation, onboarding, and lookup. It never owns the protocol
-contract. Normative text lives in [`agentregistrar/spec`](https://github.com/agentregistrar/spec)
-and is rendered here from a pinned release tag.
+contract. The `agent-identity-protocol` specification and guides live at
+[agentidentityprotocol.dev](https://agentidentityprotocol.dev). The canonical
+source is [`agentregistrar/spec`](https://github.com/agentregistrar/spec); the
+canonical JSON Schemas are served by the protocol site, and the protocol pages
+are not mirrored here.
 
 Read this file before you write. For the operating rules that apply to agent
 editors, read [`AGENT.md`](./AGENT.md). For the visual system and component
@@ -39,8 +42,6 @@ src/content/docs/<section>/<page>.mdx   the page tree; the path is the URL
 src/components.ts                       components available in MDX without import
 src/content.config.ts                   collection and provenance schema
 astro.config.ts                         top-level sidebar order and redirects
-spec.lock.json                          pinned spec tag/commit and hashes
-scripts/sync-spec.mjs                   spec sync and offline drift check
 scripts/check-links.mjs                 post-build internal link gate
 scripts/check-theme.mjs                 Terminal theme QA gate
 public/                                 served assets and response headers
@@ -85,9 +86,9 @@ Provenance fields, validated by `src/content.config.ts`:
 | Field | Type | Meaning |
 | :--- | :--- | :--- |
 | `audience` | `human` \| `agent` \| `both` | Who the page is written for. Default `both`. |
-| `verifiedAgainst` | string | Behavior pages only: the exact artifact checked, for example `spec v2.1.0, 2026-11-22` or `Nimbus 0.18.1`. |
+| `verifiedAgainst` | string | Behavior pages only: the exact artifact checked, for example `spec v2.3.0, 2026-11-23` or `Nimbus 0.18.1`. |
 | `lastReviewed` | date | The date a human last checked the page against its source. Never guess or backfill. |
-| `source` | string | Generated pages only: the pinned source, for example `spec:v2.1.0#agent-identity-protocol.md`. |
+| `source` | string | Reserved for generated pages. No page uses it after the Protocol section moved to `agentidentityprotocol.dev`. |
 
 Rules:
 
@@ -99,9 +100,8 @@ Rules:
   the pull request.
 - Frontmatter is the only provenance mechanism. Do not add a second one in
   comments or a JSON file.
-- Generated protocol pages carry `source`, `specTag`, `generated: true`, and a
-  generated-content banner. Never edit them by hand and never set `generated` by
-  hand.
+- Do not add a local copy of the discovery JSON Schema; edit
+  `agentregistrar/spec`. The canonical schema is served by the protocol site.
 
 ### 4.1 SEO metadata
 
@@ -150,8 +150,9 @@ section 7):
   `/providers/` quickstart/portal/guides/hosting/troubleshooting. Concrete
   steps, copy-paste code, and exact tool or field names explained in context.
 - **Tier 3 (Protocol, Reference & Trust):** `/start/trust-and-limits/`,
-  `/protocol/*`, and `/reference/*`. Full normative terminology, exact wire
-  identifiers, complete error catalogs, and explicit threat models.
+  `/reference/*`, and the external pages at `https://agentidentityprotocol.dev`.
+  Full normative terminology, exact wire identifiers, complete error catalogs,
+  and explicit threat models.
 - **Tier 4 (Machine-Readable Agent Instructions):** `skills/*/SKILL.md` and
   generated Markdown/llms endpoints. Terse, deterministic checklists with exact
   tool names and verification commands.
@@ -199,8 +200,7 @@ Core style rules across every tier:
 
 ## 8. Adding a page
 
-1. Create `src/content/docs/<section>/<page>.mdx` (use `.md` only for generated
-   normative text).
+1. Create `src/content/docs/<section>/<page>.mdx`.
 2. Add `title`, `description`, and the provenance fields. Follow the metadata
    quality bar in section 4.1.
 3. Set `sidebar.order` to sort it inside its group; use `sidebar.label` to
@@ -237,7 +237,7 @@ A reviewer ticks every item. The author may pre-fill it, but a human signs off.
 - [ ] Samples are runnable, pinned where needed, synthetic, and show expected
   output. No secrets or private paths.
 - [ ] Internal links resolve and point at the destination, not a redirect.
-- [ ] `pnpm sync:spec:check`, `pnpm check:seo`, `pnpm build`, `pnpm check`,
+- [ ] `pnpm check:seo`, `pnpm build`, `pnpm check`,
   `pnpm lint`, `pnpm typecheck`, `pnpm check:theme`, `pnpm check:links`,
   `pnpm check:sitemap`, and `git diff --check` pass. Warnings are explained,
   not ignored.
@@ -262,7 +262,6 @@ Run in this order. Lint needs a prior build because the link rules read
 
 ```bash
 pnpm install --frozen-lockfile   # cold checkout only
-pnpm sync:spec:check             # offline spec drift check
 pnpm check:seo                   # title, description and heading metadata gate
 pnpm build                       # dist/, routes, postbuild link gate
 pnpm check                       # nimbus-docs check: env, structure, authoring, types
@@ -296,9 +295,9 @@ the agent endpoints as shown in `AGENT.md` section 12.
 - The description states what changed, the evidence, the commands run with their
   results, the live or preview URL if useful, and any remaining warning. Paste
   the review checklist result rather than saying "done".
-- A spec-sync pull request contains the lock, the generated pages, the
-  hand-authored changes, and the evidence together. Do not split a half-synced
-  state across pull requests.
+- A spec-release pull request contains the docs changes and the evidence
+  together. It does not carry a schema or a lock file; the AIP site owns and
+  serves the schema.
 - A rename contains the page move, the redirect, and the updated links in one
   pull request.
 - A page's `lastReviewed` is set when a human reviews it; the reviewer may be

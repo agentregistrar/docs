@@ -9,7 +9,7 @@ sidebar:
 
 Validate your discovery document before taking live traffic, optionally verify your provider attestation, and submit your live service to the public implementation registry.
 
-Conformance and verification are **two independent verdicts**: a document can be conformant and unverified (`exitCode: 0`) if it omits `attestation`. See [Conformance validator](/protocol/validator/) for the full CLI flag reference, JSON schema, reason codes, and offline fixture options.
+Conformance and verification are **two independent verdicts**: a document can be conformant and unverified (`exitCode: 0`) if it omits `attestation`. See [Conformance validator](https://agentidentityprotocol.dev/validate/) for the full CLI flag reference, JSON schema, reason codes, and offline fixture options.
 
 ## Run the conformance validator
 
@@ -51,7 +51,7 @@ Add `--require-attestation` in CI if you want any non-`verified` attestation (`u
 - **`1`:** Conformance error (malformed JSON, forbidden capability field, invalid `attestation` shape or host binding) or failed attestation under `--require-attestation`.
 - **`2`:** Operational fetch or read failure (DNS, TLS, redirect, non-`200`, wrong content type, oversize body, or source/JWKS unavailable under `--require-attestation`).
 
-For the full status-to-exit matrix and every `attestation.reason` code, see [Conformance validator](/protocol/validator/).
+For the full status-to-exit matrix and every `attestation.reason` code, see [Conformance validator](https://agentidentityprotocol.dev/validate/).
 
 ## Submit to the public registry
 
@@ -99,6 +99,6 @@ Copy `audience` and `protocol` directly from the validator `--json` output rathe
 
 ## Next steps
 
-- [Conformance validator](/protocol/validator/): complete CLI flags, exit codes, and JSON field reference.
+- [Conformance validator](https://agentidentityprotocol.dev/validate/): complete CLI flags, exit codes, and JSON field reference.
 - [Provider Portal](/providers/portal/): verify your domain and run the synchronous live setup test.
 - [Checklist and troubleshooting](/providers/troubleshooting/): resolve common validator errors.

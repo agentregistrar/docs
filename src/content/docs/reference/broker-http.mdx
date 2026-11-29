@@ -70,7 +70,7 @@ cache directive; the OAuth and broker metadata documents carry no cache header.
 | `protocol_versions` | required | Non-empty unique array containing `"2.0"`. |
 | `contact` | required | Email address or absolute HTTPS URL. |
 
-Unknown properties are forbidden (`additionalProperties: false`). See [spec section 16](/protocol/specification/#16-contract-i--broker-metadata-and-attestation-status).
+Unknown properties are forbidden (`additionalProperties: false`). See [spec section 16](https://agentidentityprotocol.dev/spec/v2.3/#16-contract-i--broker-metadata-and-attestation-status).
 
 `GET /.well-known/oauth-protected-resource`:
 
@@ -127,7 +127,7 @@ Unknown properties are forbidden (`additionalProperties: false`). See [spec sect
 }
 ```
 
-The `iss` in an assertion equals this issuer origin. Native Agent Identity Protocol assertions carry `alg` `EdDSA`, a `kid` matching the Ed25519 key in the issuer's current JWKS, and `typ` `agent-id+jwt`. For `auth.md` interoperability, `oauth-id-jag+jwt` assertions and `secevent+jwt` revocation tokens carry `alg` `ES256` and a `kid` matching the `P-256` key; see [Already using auth.md?](/providers/auth-md/). Verify against the JWKS, never against a key URL supplied by the assertion, and never hard-code `kid`. See [Issuer and JWKS assumptions](/protocol/specification/#10-issuer--jwks-assumptions).
+The `iss` in an assertion equals this issuer origin. Native Agent Identity Protocol assertions carry `alg` `EdDSA`, a `kid` matching the Ed25519 key in the issuer's current JWKS, and `typ` `agent-id+jwt`. For `auth.md` interoperability, `oauth-id-jag+jwt` assertions and `secevent+jwt` revocation tokens carry `alg` `ES256` and a `kid` matching the `P-256` key; see [Already using auth.md?](/providers/auth-md/). Verify against the JWKS, never against a key URL supplied by the assertion, and never hard-code `kid`. See [Issuer and JWKS assumptions](https://agentidentityprotocol.dev/spec/v2.3/#10-issuer--jwks-assumptions).
 
 ## OAuth 2.1 with agent binding
 
@@ -421,7 +421,7 @@ Success is `201` (created) or `200` (deduplicated or upgraded from Tier 2):
 Retry on network errors, `429` (honoring `Retry-After`), `503
 rp_broker_unavailable`, and other `5xx` responses; treat `200`, `201`, `400`,
 `401`, and `409` as terminal. See [spec section
-11](/protocol/specification/#11-contract-e-identity-facts--the-context-pointer),
+11](https://agentidentityprotocol.dev/spec/v2.3/#11-contract-e-identity-facts--the-context-pointer),
 [Receipts and context guide](/providers/guides/issue-signup-receipt/), and
 [Provider API and Contract F/D.2
 errors](/reference/error-codes/#provider-api-and-contract-fd2-errors).
@@ -566,4 +566,4 @@ never stored or returned.
 - [Pull events and audit log](/providers/events-and-audit/) for cursor backfill examples and the full event catalog.
 - [MCP tools](/reference/mcp-tools/) for the five tool contracts.
 - [Error codes](/reference/error-codes/) for every HTTP, OAuth, and MCP error code.
-- [Changelog](/protocol/changelog/) and [Specification](/protocol/specification/) for protocol versioning rules.
+- [Changelog](https://agentidentityprotocol.dev/releases/) and [Specification](https://agentidentityprotocol.dev/spec/v2.3/) for protocol versioning rules.

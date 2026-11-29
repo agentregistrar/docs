@@ -50,9 +50,9 @@ This document passes the `v2.2.0` conformance validator with zero errors and zer
 
 Do not include product catalogs, SKUs, pricing tiers, quotas, provisioning endpoints, OTP/email-signup routes, or credentials anywhere in `agent-signup.json` - including under `extensions`. The validator rejects vendor capability fields at any nesting depth.
 
-Use `extensions` only for reverse-DNS non-capability metadata such as a status page or support URL. Product APIs and usage guides belong in an optional post-signup [context guide](/providers/guides/issue-signup-receipt/#post-signup-context-guide). See [Discovery fields](/protocol/discovery-fields/) and [Scope boundaries](/protocol/scope-boundaries/) for normative field definitions.
+Use `extensions` only for reverse-DNS non-capability metadata such as a status page or support URL. Product APIs and usage guides belong in an optional post-signup [context guide](/providers/guides/issue-signup-receipt/#post-signup-context-guide). See [Discovery fields](https://agentidentityprotocol.dev/spec/v2.3/#5-discovery-document-reference-identity-only) and [Scope boundaries](https://agentidentityprotocol.dev/scope-boundaries/) for normative field definitions.
 
-Upgrading an older `v1.x` or `v2.0.0` document? See the [protocol changelog](/protocol/changelog/) for breaking changes (including `protocol: "agent-identity-protocol"`, `protocol_version: "2.0"`, URL-hosted `terms`, and replacing embedded `rp_attestation` with `attestation: { mode, uri }`).
+Upgrading an older `v1.x` or `v2.0.0` document? See the [protocol changelog](https://agentidentityprotocol.dev/releases/) for breaking changes (including `protocol: "agent-identity-protocol"`, `protocol_version: "2.0"`, URL-hosted `terms`, and replacing embedded `rp_attestation` with `attestation: { mode, uri }`).
 
 ## Serve stable terms at `terms.url`
 

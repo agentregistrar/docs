@@ -134,8 +134,8 @@ arguments. Exit codes:
 ## 5. Inspect the schema when a field is unclear
 
 The pinned schema is at
-`https://github.com/agentregistrar/spec/blob/v2.2.0/agent-signup.schema.json`
-and served at `https://docs.agentregistrar.dev/protocol/agent-signup.schema.json`.
+`https://github.com/agentregistrar/spec/blob/v2.3.1/agent-signup.schema.json`
+and served at `https://agentidentityprotocol.dev/schemas/agent-signup.schema.json`.
 Zod and the written specification win if the schema and prose diverge; report
 any divergence.
 
@@ -169,7 +169,7 @@ Verdict rules:
 
 ## 7. References
 
-- Protocol overview and validator guide: <https://docs.agentregistrar.dev/protocol/> and <https://docs.agentregistrar.dev/protocol/validator/>
+- Protocol overview and validator guide: <https://agentidentityprotocol.dev/> and <https://agentidentityprotocol.dev/validate/>
 - Validate and register guide: <https://docs.agentregistrar.dev/providers/guides/validate-and-register/>
 - Normative specification (`v2.2.0`): <https://github.com/agentregistrar/spec/blob/v2.2.0/agent-identity-protocol.md>
 - Implementation registry: <https://github.com/agentregistrar/spec/blob/main/registry/README.md>

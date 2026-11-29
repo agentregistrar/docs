@@ -43,7 +43,7 @@ The provider inspects four groups of signed claims inside the five-minute token 
 | Human (`human.id`, `human.name`, `human.email`, `human.verified`) | Which verified human owner is accountable | `human.verified` must be `true`; stable key when keying accounts per human |
 | Delegation (`delegation.accepted_rp_tos_url`, `accepted_rp_tos_hash`, `accepted_at`, `scopes`, `master_tos_version`) | Exact terms accepted, original consent time, and granted scopes | `accepted_rp_tos_url` matches current `terms.url`; `scopes` covers all `required_scopes` |
 
-Providers should key accounts on `(iss, human.id)` for one account per human or `(iss, agent.id)` for one account per agent, never on email alone. See [Assertion claims](/protocol/assertion-claims/) for the full normative table.
+Providers should key accounts on `(iss, human.id)` for one account per human or `(iss, agent.id)` for one account per agent, never on email alone. See [assertion and handshake rules](https://agentidentityprotocol.dev/spec/v2.3/#7-assertion-agent_signup-and-agent_login-handshakes) for the normative claim and handshake rules.
 
 ## Where the agent inbox fits
 
@@ -66,4 +66,4 @@ Every agent gets a dedicated address (`<agent-slug>@agents.agentregistrar.dev`).
 - [Agent quickstart](/agents/quickstart/) runs this flow live against Reference Provider using the Demo Network sandbox.
 - [Provider quickstart](/providers/quickstart/) implements discovery and verification on your own service.
 - [Trust and limits](/start/trust-and-limits/) states every guarantee and known gap in full technical detail.
-- [Specification](/protocol/specification/) is the normative contract.
+- [Specification](https://agentidentityprotocol.dev/spec/v2.3/) is the normative contract.

@@ -1,25 +1,27 @@
 # Agent Registrar Docs
 
-The public documentation site for Agent Registrar and the Agent Identity
-Protocol (`agent-identity-protocol`). It is built with
+The public documentation site for Agent Registrar. The Agent Identity Protocol
+(`agent-identity-protocol`) specification and guides live at
+<https://agentidentityprotocol.dev>. The site is built with
 [Cloudflare Nimbus](https://nimbus-docs.com) on Astro and deploys as static
 output.
 
 - Live site: <https://docs.agentregistrar.dev>
 - Product site: <https://agentregistrar.dev>
+- Protocol site: <https://agentidentityprotocol.dev>
 - Specification repository: <https://github.com/agentregistrar/spec>
 
 The site ships the Start Here overview, the live Demo walkthrough, the Agents
-and Providers guides, the Protocol specification and lookup pages, and the
-Reference catalog (4 MCP tools, HTTP/OAuth, error codes, glossary). The content
-source is `src/content/docs/`; the five normative protocol pages are generated
-from a pinned spec release.
+and Providers guides, and the Reference catalog (4 MCP tools, HTTP/OAuth, error
+codes, glossary). The content source is `src/content/docs/`. The canonical JSON
+Schemas are served by the protocol site; this site does not host or sync them,
+and the protocol pages are not mirrored here.
 
 ## Contributing
 
 Read [`CONTRIBUTING.md`](./CONTRIBUTING.md) for page templates, provenance,
 the review checklist, and pull request rules. Read
-[`MAINTENANCE.md`](./MAINTENANCE.md) for the spec-sync, redirect, release,
+[`MAINTENANCE.md`](./MAINTENANCE.md) for the spec release, redirect, release,
 freshness, and incident runbooks. There are no tests; the build and the
 authoring gates below are the verification.
 
@@ -40,7 +42,6 @@ pnpm preview    # serve the built output
 Authoring checks:
 
 ```bash
-pnpm sync:spec:check  # offline spec drift check
 pnpm check:seo        # title, description and heading metadata gate
 pnpm build            # must run before lint: link rules read .nimbus/routes.json
 pnpm check            # nimbus-docs check: environment, structure, authoring, types
@@ -51,11 +52,11 @@ pnpm check:links      # postbuild gate: internal links and anchors in dist/
 pnpm check:sitemap    # postbuild gate: sitemap index, URLs and lastmod
 ```
 
-`pnpm build` also runs `postbuild`, so a dead internal link in a hand-authored
-or generated page fails the build.
+`pnpm build` also runs `postbuild`, so a dead internal link in any page fails
+the build.
 
 The site rules for coding agents - personas, voice tiers, provenance, lint,
-spec sync, verification, and what not to change - are in [`AGENT.md`](./AGENT.md).
+schema hosting, verification, and what not to change - are in [`AGENT.md`](./AGENT.md).
 Read it before editing a page. There are no tests; the gates above are the
 verification.
 
@@ -88,10 +89,10 @@ src/
 ```
 
 The content tree is the IA: a page's path under `src/content/docs/` is its URL,
-and the sidebar is generated from the same tree. Top-level order and the
-Protocol group are pinned in `astro.config.ts`.
+and the sidebar is generated from the same tree. Top-level order, including the
+external Protocol link, is pinned in `astro.config.ts`.
 
-Current sections:
+Current docs sections and external links:
 
 - `/` - docs home
 - `/start/` - overview, how it works, trust and limits
@@ -100,12 +101,11 @@ Current sections:
   verification, credentials and recovery, troubleshooting
 - `/providers/` - provider quickstart, Provider Portal, hosting recipes,
   implementation guides, troubleshooting
-- `/protocol/` - protocol landing, hand-authored lookup pages (`discovery-fields`,
-  `assertion-claims`, `receipt-and-context`, `security`), and five generated
-  normative pages (`specification`, `scope-boundaries`, `implementation-guide`,
-  `validator`, `changelog`)
-- `/protocol/agent-signup.schema.json` - the JSON Schema served at its
-  canonical `$id`
+- `https://agentidentityprotocol.dev/` - the external Protocol link in the
+  sidebar; the specification, implementation guide, validator, scope boundaries,
+  and release notes live there
+- `https://agentidentityprotocol.dev/schemas/agent-signup.schema.json` - the
+  canonical discovery JSON Schema, served by the protocol site
 - `/reference/` - four MCP tools, broker HTTP and OAuth, canonical error codes,
   and glossary
 - `/404.html` - not-found page
@@ -123,10 +123,9 @@ and retired paths.
   evidence exists for the page.
 - Use the Nimbus components registered in `src/components.ts` (`Aside`, `Card`,
   `CardGrid`, `Steps`, `Tabs`, and the rest) rather than new one-off widgets.
-- Rendered text is ASCII, sentence case, and free of icons. The site is
-  dark-only and has no theme toggle. Generated protocol pages are the
-  documented exception: they preserve canonical spec punctuation (see
-  `AGENT.md` section 14).
+- Rendered text is ASCII, sentence case, and free of icons, except the small
+  external-link marker on off-site nav links. The site is dark-only and has no
+  theme toggle. See `THEME.md` for the marker exception.
 - The contribution rules are in [`CONTRIBUTING.md`](./CONTRIBUTING.md)
   (templates, provenance, and the review checklist) and the maintainer runbooks
   are in [`MAINTENANCE.md`](./MAINTENANCE.md). The agent-specific detail remains
@@ -140,9 +139,9 @@ Markdown for agents. The surface is:
 - `/llms.txt` and `/llms-full.txt` - the index and the whole site in one
   document.
 - `/<section>/llms.txt` - per-section index; each multi-page section
-  (`/agents/`, `/protocol/`, `/providers/`, `/reference/`, `/start/`) emits one
-  alongside the root `/llms.txt`. Single-page sections (`/demo/`) do not emit a
-  per-section index.
+  (`/agents/`, `/providers/`, `/reference/`, `/start/`) emits one alongside the
+  root `/llms.txt`. Single-page sections (`/demo/`) do not emit a per-section
+  index.
 - `/<slug>/index.md` - the page as clean Markdown; `/<slug>/index.mdx` - the
   authored source.
 - `/.well-known/ard.json` and `/.well-known/ai-catalog.json` - discovery
@@ -164,45 +163,17 @@ Published skills:
 
 Content types and cache policy for these paths are in `public/_headers`.
 
-## Spec sync
+## Protocol schema hosting
 
-The normative protocol pages are generated from a pinned revision of
-`agentregistrar/spec`. The normal pin is a release tag; a docs-only refresh that
-landed after the tag can be pinned by commit instead, so the rendered pages and
-the source bytes agree. `spec.lock.json` records the protocol `tag`, the `ref`
-and `commit` of a commit pin, an optional `note`, the source file hashes, the
-generated output hashes, and `generated_at`.
+The canonical JSON Schemas live in `agentregistrar/spec` and are served by the
+protocol site at `https://agentidentityprotocol.dev/schemas/<file>` with
+`Access-Control-Allow-Origin: *`. This repository does not serve, copy, or sync
+them; there is no lockfile and no prebuild schema check. The old docs path
+`/protocol/agent-signup.schema.json` is a permanent (`308`) redirect to the AIP
+schema URL, declared in `astro.config.ts`.
 
-```bash
-pnpm sync:spec          # fetch the lock's pin, verify it, write pages and lock
-pnpm sync:spec:check    # offline drift check; runs before pnpm build
-node scripts/sync-spec.mjs --tag <tag>           # preview a tag, writes nothing
-node scripts/sync-spec.mjs --commit <sha> --ref main  # preview a commit pin
-```
-
-`pnpm build` runs `prebuild`, which runs the offline check, and `postbuild`,
-which checks every internal link and anchor in `dist/`. A hand edit to a
-generated page fails the build. The explicit sync is the only step that uses the
-network; it verifies the pinned commit and every source hash before writing.
-
-Generated files:
-
-- `src/content/docs/protocol/specification.md`
-- `src/content/docs/protocol/scope-boundaries.md`
-- `src/content/docs/protocol/implementation-guide.md`
-- `src/content/docs/protocol/validator.md`
-- `src/content/docs/protocol/changelog.md`
-- `public/protocol/agent-signup.schema.json`
-
-Allowed transforms are frontmatter, relative-to-absolute link rewriting, and the
-generated banner. Nothing else. To bump the spec version, run
-`node scripts/sync-spec.mjs --write --tag <tag>`; never edit `tag` in
-`spec.lock.json` and run `pnpm sync:spec`, because the lock still carries the old
-`ref`/`commit` and the sync would only relabel it. Review the normative diff,
-update the hand-authored pages and cross-links, and commit the lock with the
-generated pages. For a docs-only refresh after the tag (a branch that is not
-itself tagged), pin the commit with
-`node scripts/sync-spec.mjs --write --commit <sha> --ref main --tag <tag>`.
+When a spec release changes a field, error, claim, or example, update the pages
+that describe it and link the AIP schema URL. Do not add a local schema copy.
 The full runbook is in [`MAINTENANCE.md`](./MAINTENANCE.md) section 2 and
 [`AGENT.md`](./AGENT.md) section 11.
 
@@ -230,10 +201,9 @@ pnpm run deploy  # wrangler deploy; needs CLOUDFLARE_API_TOKEN or cf OAuth
 
 `_headers` in `public/` is copied to `dist/_headers` and applied by Workers
 static assets: it sets the Markdown/llms/discovery content types, cache policy,
-CORS for agent artifacts, and baseline security headers. The published JSON
-Schema is served at `/protocol/agent-signup.schema.json` as
-`application/schema+json; charset=utf-8` with `Access-Control-Allow-Origin: *`
-and a one-hour cache.
+CORS for agent artifacts, and baseline security headers. This site does not
+serve the JSON Schema; `/protocol/agent-signup.schema.json` is a permanent
+(`308`) redirect to `https://agentidentityprotocol.dev/schemas/agent-signup.schema.json`.
 
 ## License
 

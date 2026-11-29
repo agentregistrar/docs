@@ -26,11 +26,11 @@ export const collections = {
          *   "spec:v2.1.0#agent-identity-protocol.md". Hand-edited pages have no
          *   `source`.
          * - `specTag` - the pinned spec tag a generated page came from.
-         * - `sourceRef` - the ref named in `spec.lock.json` when the pin is a
-         *   commit (for example `main`), so the page names its exact origin.
-         * - `sourceNote` - why a commit pin differs from the protocol tag
-         *   (for example a docs-only refresh after the tag).
-         * - `generated` - true only on pages written by `pnpm sync:spec`.
+         * - `sourceRef` - the upstream ref a generated page was produced
+         *   from (for example `main`), so the page names its exact origin.
+         * - `sourceNote` - why a generated page differs from the protocol tag
+         *   (for example a post-tag refresh).
+         * - `generated` - true only on pages written by the content pipeline.
          *   Never set it by hand.
          */
         audience: z.enum(["human", "agent", "both"]).default("both"),

@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Read and follow [AGENT.md](./AGENT.md). It is the canonical guide for this
-repository: the provenance fields, lint gates, spec sync, agent surface,
+repository: the provenance fields, lint gates, schema hosting, agent surface,
 verification commands, and the rules for what not to change.
 
 The human contribution contract is [CONTRIBUTING.md](./CONTRIBUTING.md) and the
