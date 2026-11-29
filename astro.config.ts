@@ -74,11 +74,6 @@ const nimbusConfig = defineNimbusConfig({
         autogenerate: { directory: "faq" },
         collapsed: false,
       },
-      {
-        label: "Contribute",
-        autogenerate: { directory: "contribute" },
-        collapsed: false,
-      },
     ],
   },
   search: {},
@@ -226,11 +221,14 @@ export default defineConfig({
     "/providers/hosting/generic-http": "/providers/hosting/",
     "/providers/reference-vaporcloud": "/demo/",
 
-    // Consolidated Protocol & Contribute pages.
+    // Consolidated Protocol pages.
     "/protocol/conformance": "/protocol/validator/",
     "/protocol/versioning": "/protocol/changelog/",
-    "/contribute/docs": "/contribute/",
-    "/contribute/local-development": "/contribute/",
-    "/contribute/spec": "/contribute/",
+
+    // Retired Contribute section.
+    "/contribute": "/",
+    "/contribute/docs": "/",
+    "/contribute/local-development": "/",
+    "/contribute/spec": "/",
   }),
 });

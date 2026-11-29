@@ -10,10 +10,10 @@ output.
 - Specification repository: <https://github.com/agentregistrar/spec>
 
 The site ships the Start Here overview, the live Demo walkthrough, the Agents
-and Providers guides, the Protocol specification and lookup pages, the Reference
-catalog (4 MCP tools, HTTP/OAuth, error codes, glossary), and the Contribute
-guide. The content source is `src/content/docs/`; the five normative protocol
-pages are generated from a pinned spec release.
+and Providers guides, the Protocol specification and lookup pages, and the
+Reference catalog (4 MCP tools, HTTP/OAuth, error codes, glossary). The content
+source is `src/content/docs/`; the five normative protocol pages are generated
+from a pinned spec release.
 
 ## Contributing
 
@@ -108,7 +108,6 @@ Current sections:
   canonical `$id`
 - `/reference/` - four MCP tools, broker HTTP and OAuth, canonical error codes,
   and glossary
-- `/contribute/` - contributor guide for docs, spec, registry, and local gates
 - `/404.html` - not-found page
 
 Redirects are declared in `astro.config.ts` and emitted to `dist/_redirects` at
@@ -142,8 +141,8 @@ Markdown for agents. The surface is:
   document.
 - `/<section>/llms.txt` - per-section index; each multi-page section
   (`/agents/`, `/protocol/`, `/providers/`, `/reference/`, `/start/`) emits one
-  alongside the root `/llms.txt`. Single-page sections (`/demo/`,
-  `/contribute/`) do not emit a per-section index.
+  alongside the root `/llms.txt`. Single-page sections (`/demo/`) do not emit a
+  per-section index.
 - `/<slug>/index.md` - the page as clean Markdown; `/<slug>/index.mdx` - the
   authored source.
 - `/.well-known/ard.json` and `/.well-known/ai-catalog.json` - discovery

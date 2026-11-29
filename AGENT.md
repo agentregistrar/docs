@@ -207,7 +207,7 @@ never dilute Tier 3 protocol specs into vague prose.
 | Tier | Vocabulary and depth | Docs surfaces |
 | :--- | :--- | :--- |
 | **Tier 1: Plain & Outcome-First** | Plain English. Lead with the problem, outcome, and ease of use. Say *signed identity token*, *audit trail*, *emailed copy of the terms*, *provider* / *service*, *kill switch*. Avoid `Ed25519`, `JWS`, `Contract A-I`, `relying party`, `attestation`. | Docs home (`/`), `/start/` (`what-is-agent-registrar`, `how-it-works`), `/agents/` (`index`, `quickstart`, `install`, `portal`), `/providers/` (`index`) |
-| **Tier 2: Guided Implementation** | Practical developer steps, copy-paste code, exact config keys, CLI commands, and portal workflows. Introduce protocol identifiers (`JWKS`, `aud`, `accepted_rp_tos_hash`, `verify`/`strict`) only when the step requires them. | `/demo/`, `/agents/` (`inbox-and-verification`, `credentials-and-recovery`, `troubleshooting`), `/providers/` (`quickstart`, `portal`, `hosting`, `guides/*`, `troubleshooting`), `/contribute/` |
+| **Tier 2: Guided Implementation** | Practical developer steps, copy-paste code, exact config keys, CLI commands, and portal workflows. Introduce protocol identifiers (`JWKS`, `aud`, `accepted_rp_tos_hash`, `verify`/`strict`) only when the step requires them. | `/demo/`, `/agents/` (`inbox-and-verification`, `credentials-and-recovery`, `troubleshooting`), `/providers/` (`quickstart`, `portal`, `hosting`, `guides/*`, `troubleshooting`) |
 | **Tier 3: Protocol, Reference & Trust** | Terse, unambiguous specification and lookup prose. Full normative terms (`agent-identity-protocol`, `protocol_version: "2.0"`, `Ed25519`, `JWS`, `Contract A-I`, `relying party (RP)`), complete error tables, explicit threat models and known limits. | `/start/trust-and-limits/`, `/protocol/*`, `/reference/*` |
 | **Tier 4: Machine-Readable Agent Instructions** | Terse, deterministic checklists, exact MCP tool names, exact schemas, explicit do/do-not rules, and verification commands. Zero narrative fluff. | `skills/*/SKILL.md`, `/llms.txt`, `/<slug>/index.md` |
 
@@ -238,7 +238,7 @@ The build emits, for every discoverable page:
 - `/llms-full.txt` - all discoverable pages in one document.
 - `/<section>/llms.txt` - per-section index, emitted when a section has more
   than one page. Multi-page sections are `agents`, `protocol`, `providers`,
-  `reference`, and `start`; single-page sections (`demo`, `contribute`) have no
+  `reference`, and `start`; single-page sections (`demo`) have no
   per-section index.
 - `/<slug>/index.md` - clean Markdown of the page, components flattened.
 - `/<slug>/index.mdx` - authored source, including imports and JSX.

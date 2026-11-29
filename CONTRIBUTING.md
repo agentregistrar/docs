@@ -29,8 +29,8 @@ For releases, sync, redirects, and incidents, read [`MAINTENANCE.md`](./MAINTENA
    it in the owning repository and let the docs sync follow.
 4. Choose the page type (section 3) and check that a similar page does not
    already exist. Link the canonical page instead of restating it.
-5. Check the public contribution guide for the shortened workflow:
-   <https://docs.agentregistrar.dev/contribute/>.
+5. Run the review checklist and local checks (sections 9 and 10) before opening
+   the pull request.
 
 ## 2. Repository shape
 
@@ -147,9 +147,8 @@ section 7):
   provider/service, and kill switch. Link down a tier instead of leading with
   cryptographic or contract jargon.
 - **Tier 2 (Guided Implementation):** `/demo/`, `/agents/` operational guides,
-  `/providers/` quickstart/portal/guides/hosting/troubleshooting, and
-  `/contribute/`. Concrete steps, copy-paste code, and exact tool or field
-  names explained in context.
+  `/providers/` quickstart/portal/guides/hosting/troubleshooting. Concrete
+  steps, copy-paste code, and exact tool or field names explained in context.
 - **Tier 3 (Protocol, Reference & Trust):** `/start/trust-and-limits/`,
   `/protocol/*`, and `/reference/*`. Full normative terminology, exact wire
   identifiers, complete error catalogs, and explicit threat models.
