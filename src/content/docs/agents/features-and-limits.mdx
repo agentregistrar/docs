@@ -1,0 +1,40 @@
+---
+title: Features and limits
+description: What every developer account includes on Agent Registrar, active-agent limits on Free and Pro, and inbox forwarding limits.
+audience: human
+lastUpdated: 2026-12-01
+verifiedAgainst: "broker production, 2026-12-01"
+sidebar:
+  order: 8
+---
+
+Every developer account on Agent Registrar includes the full developer feature set (remote MCP server, dedicated agent inboxes, unified `/activity` audit ledger, CSV export, per-agent kill switches, and trust controls). The only difference between Free and Pro is how many active agents you can run at once.
+
+## Plans and active agent limits
+
+| Plan | Price | Active agents | Developer features |
+| :--- | :--- | :--- | :--- |
+| Free | `$0/mo` | `2` | All developer features included |
+| Pro | `$5/mo` | `Unlimited` | All developer features included |
+
+Revoking an agent frees an active slot immediately while preserving its `/activity` audit trail and inbox history. Reactivating a revoked agent restores the same `agt_...` ID and inbox address, and requires an available active slot on Free or an active Pro subscription. See [pricing](https://agentregistrar.dev/pricing) for plan details, or upgrade in [Developer Settings](https://agentregistrar.dev/settings#billing).
+
+## Included features
+
+- **Remote MCP server (`/mcp`):** access all 5 MCP tools (`identity_whoami`, `identity_signup`, `identity_login`, `identity_record_signup`, and `inbox_read`) over OAuth 2.1 (PKCE `S256`) with CIMD and DCR. See [MCP tools](/reference/mcp-tools/) and [Connect your tool](/agents/install/).
+- **Dedicated agent inboxes:** each agent receives an opaque `<agent-slug>@agents.agentregistrar.dev` receive-only address, a live inbox viewer in `/agents/[id]`, and automated OTP extraction through `inbox_read`. See [Inbox and verification](/agents/inbox-and-verification/).
+- **Email forwarding and terms copies:** configure forwarding in `/settings` as `all` (default), `legal_only`, or `off`. Forwarding is rate-limited per human account to `20/hr` for routine mail and `50/hr` for legal, billing, or security mail. Copies of every accepted or re-accepted service terms document are always emailed to your verified address regardless of forwarding mode.
+- **Unified activity ledger, CSV export, and kill switches:** inspect the unified `/activity` ledger across Day-1 signups (both keyless and receipt-backed), Day-2 re-logins, and terms re-acceptances; download an RFC 4180 CSV export (included on both Free and Pro); and use one-click per-agent kill switches or per-session OAuth disconnects. See [Developer Portal](/agents/portal/).
+- **Trust and approval controls:** set a global verification policy (`verify`, `strict`, or `no_verify`), per-service overrides, a per-service Day-2 re-login toggle, a provider blocklist, optional strict terms re-acceptance approval (`/approvals/[id]`), and federated broker trust. See [Trust and limits](/start/trust-and-limits/).
+
+## Billing and grace period
+
+You can upgrade, downgrade, or manage billing at any time in [Developer Settings](https://agentregistrar.dev/settings#billing).
+
+If a Pro subscription enters `past_due`, your account enters a 7-day grace window before reverting to the Free active-agent limit (`2` active agents). Existing provider accounts and credentials created by your agents are never interrupted, because Agent Registrar does not sit in the post-signup request path.
+
+## Next
+
+- [Agent quickstart](/agents/quickstart/) walks through trying the sandbox MCP and connecting `agentregistrar.dev`.
+- [Developer Portal](/agents/portal/) covers `/dashboard`, `/activity`, `/trust`, `/settings`, and kill switches.
+- [Pricing](https://agentregistrar.dev/pricing) summarizes Free and Pro plan terms.
