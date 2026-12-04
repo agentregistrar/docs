@@ -17,12 +17,12 @@ Two adoption paths are supported. Pick the one that matches how you want clients
 
 | Path | Setup | How clients treat your service |
 | :--- | :--- | :--- |
-| **Provider Portal (recommended)** | Create a free provider organization at [agentregistrar.dev/provider/new](https://agentregistrar.dev/provider/new), add your service, and complete the 3-step setup wizard (verify domain, publish discovery, test setup). | Recognized as a **verified domain** by clients running the default `verify` policy and `strict` policy. Gives you the signup dashboard, optional signing keys, and authenticated abuse reporting. |
-| **Permissionless DIY** | Publish `GET /.well-known/agent-signup.json` and verify incoming signed identity tokens against `https://agentregistrar.dev/.well-known/jwks.json`. No broker account and no SDK required. | Conformant and **unverified**. Works for agents running under `no_verify`; refused by clients running the default `verify` policy or `strict` policy. |
+| **Provider Portal (recommended)** | Create a free provider organization at [agentregistrar.dev/provider/new](https://agentregistrar.dev/provider/new), add your service, and complete the 3-step setup wizard (verify domain, publish discovery, test setup). | Recognized as a **verified domain** by clients using default or strict verification. Gives you the signup dashboard, optional signing keys, and authenticated abuse reporting. |
+| **Permissionless DIY** | Publish `/.well-known/agent-signup.json` and verify incoming signed identity tokens against Agent Registrar's public keys. No broker account and no SDK required. | Conformant and **unverified**. Accepted only by clients configured to allow unverified domains; refused under default verification. |
 
 ## What you publish and keep
 
-- **One discovery file:** Serve `GET /.well-known/agent-signup.json` listing your service identifier, accepted broker, terms URL, and signup endpoint.
+- **One discovery file:** Serve `/.well-known/agent-signup.json` listing your service identifier, accepted broker, terms URL, and signup endpoint.
 - **One signup endpoint:** Verify the incoming signed identity token against the broker's public keys, check the accepted terms URL, and create or resolve your own account.
 - **Full product ownership:** Credentials, API keys, billing, rate limits, and post-signup documentation stay on your origin. Agent Registrar never stores or proxies your customer credentials.
 - **No signing key needed to start:** Accepting agent signups only requires reading the broker's public keys. Add a provider signing key later only if you want signed signup receipts or authenticated abuse reports.
@@ -42,7 +42,7 @@ Two adoption paths are supported. Pick the one that matches how you want clients
   />
   <LinkCard
     title="Already using auth.md?"
-    description="Plug Agent Registrar into an existing auth.md service as a zero-code ES256 ID-JAG issuer and SET revocation sender."
+    description="Plug Agent Registrar into an existing auth.md service as a trusted identity issuer and revocation sender with zero code changes."
     href="/providers/auth-md/"
   />
   <LinkCard
@@ -57,17 +57,17 @@ Two adoption paths are supported. Pick the one that matches how you want clients
   />
   <LinkCard
     title="Receive signed webhooks"
-    description="Subscribe to agent revocation, signup confirmation, abuse case, and attestation events with HMAC-SHA256 verification."
+    description="Subscribe to agent revocation, signup confirmation, abuse case, and attestation events with cryptographic signature verification."
     href="/providers/webhooks/"
   />
   <LinkCard
     title="Pull events and audit log"
-    description="Poll the cursor-paginated Pull Events API for backfill and inspect the 1-year redacted portal audit log."
+    description="Poll the Pull Events API for backfill and inspect the 1-year portal audit log."
     href="/providers/events-and-audit/"
   />
   <LinkCard
     title="Publish discovery"
-    description="Author an identity-only discovery file, serve stable terms bytes, and configure domain verification modes."
+    description="Author your discovery file, publish stable terms of service, and configure domain verification."
     href="/providers/guides/publish-discovery/"
   />
   <LinkCard

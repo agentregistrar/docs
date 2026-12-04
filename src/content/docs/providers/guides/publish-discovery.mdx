@@ -13,7 +13,7 @@ If you use the [Provider Portal](/providers/portal/), Step 2 of the setup wizard
 
 ## Identity-only discovery document
 
-This document passes the `v2.2.0` conformance validator with zero errors and zero warnings (`example.com` and `example-provider` are synthetic values; `endpoints.agent_login` is optional):
+This example passes the conformance validator with zero errors and zero warnings (`endpoints.agent_login` is optional):
 
 ```json
 {
@@ -52,7 +52,7 @@ Do not include product catalogs, SKUs, pricing tiers, quotas, provisioning endpo
 
 Use `extensions` only for reverse-DNS non-capability metadata such as a status page or support URL. Product APIs and usage guides belong in an optional post-signup [context guide](/providers/guides/issue-signup-receipt/#post-signup-context-guide). See [Discovery fields](https://agentidentityprotocol.dev/spec/v2.3/#5-discovery-document-reference-identity-only) and [Scope boundaries](https://agentidentityprotocol.dev/scope-boundaries/) for normative field definitions.
 
-Upgrading an older `v1.x` or `v2.0.0` document? See the [protocol changelog](https://agentidentityprotocol.dev/releases/) for breaking changes (including `protocol: "agent-identity-protocol"`, `protocol_version: "2.0"`, URL-hosted `terms`, and replacing embedded `rp_attestation` with `attestation: { mode, uri }`).
+Upgrading an older discovery document? See the [protocol changelog](https://agentidentityprotocol.dev/releases/) for breaking changes such as URL-hosted `terms` and `attestation: { mode, uri }`.
 
 ## Serve stable terms at `terms.url`
 

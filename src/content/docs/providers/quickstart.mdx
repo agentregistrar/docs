@@ -46,7 +46,7 @@ Serve `GET /.well-known/agent-signup.json` with `Content-Type: application/json`
 }
 ```
 
-`endpoints.agent_login` is optional (`v2.2.0` additive) and enables Day-2 re-authentication without re-running signup. Keep `terms` to `{ version, url }` only. At signup time (and on terms drift during `identity_login`), the broker fetches `terms.url`, hashes the exact UTF-8 response bytes, and writes that digest into `delegation.accepted_rp_tos_hash` alongside `delegation.accepted_rp_tos_version`. When you complete domain verification in the Provider Portal, add the generated `attestation` object to this file.
+`endpoints.agent_login` is optional and enables Day-2 re-authentication without re-running signup. Keep `terms` to `{ version, url }` only. At signup time (and when terms change during login), the broker fetches `terms.url`, hashes the exact UTF-8 response bytes, and writes that digest into `delegation.accepted_rp_tos_hash` alongside `delegation.accepted_rp_tos_version`. When you complete domain verification in the Provider Portal, add the generated `attestation` object to this file.
 
 ## 2. Add the JWT signup and Day-2 login handlers
 
@@ -111,7 +111,7 @@ In your `POST /api/signup/agent` route:
 In your optional `POST /api/login/agent` route (for returning agents, new laptops, or expired tokens):
 
 1. Call `verifyAgentAssertion(request.headers.get("authorization") ?? "", "login")` and reject replayed `jti` values (`409 assertion_replayed`).
-2. Resolve the account in normative anti-ATO order: check `(iss, sub)` first, then broker-created accounts by `(iss, human.id)` (auto-attaching `sub` or returning `202 human_action_required` with `reason: "agent_link_required"`). **Never** auto-link a pre-existing human-registered account by `human.email` alone: return `403 human_action_required` with `reason: "account_link_required"` and a provider `verification_url`. If no account matches, return `404 account_not_found`.
+2. Resolve the account in order to prevent account takeover: check `(iss, sub)` first, then broker-created accounts by `(iss, human.id)` (auto-attaching `sub` or returning `202 human_action_required` with `reason: "agent_link_required"`). **Never** auto-link a pre-existing human-registered account by `human.email` alone: return `403 human_action_required` with `reason: "account_link_required"` and a provider `verification_url`. If no account matches, return `404 account_not_found`.
 3. Check `delegation.accepted_rp_tos_version` against your current `terms.version`; if stale, return `409 { "error": "terms_reacceptance_required", "expected_terms_version": "...", "terms_url": "..." }`.
 4. Mint a fresh **per-session, revocable token** without invalidating active sessions on other devices, and return `200 OK` with `Cache-Control: no-store` and an optional `handoff` (`session`, `mcp`, declarative `cli`, `human_urls` - never include shell commands).
 
@@ -119,7 +119,7 @@ Ready-to-run handlers for Next.js App Router, Hono, Express, and Cloudflare Work
 
 ## 3. Validate your discovery document
 
-Run the `@agentregistrar/discovery@2.2.0` conformance validator against your live URL (or local file during development):
+Run the `@agentregistrar/discovery` conformance validator against your live URL (or local file during development):
 
 <ValidatorPersonalizer includeProbes />
 

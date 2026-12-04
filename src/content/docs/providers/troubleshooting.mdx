@@ -40,15 +40,15 @@ Use the pre-launch checklist before taking live traffic and after changing keys,
 - [ ] Domain is verified in the [Provider Portal](/providers/portal/) (or you intentionally run unverified for `no_verify` clients only).
 - [ ] Default broker-managed attestation needs no signing key (`keys: []`) and no renewal cron job.
 - [ ] If opted into provider-managed attestation, renewal runs on a 12-hour target against the 24-hour TTL via `POST /api/provider/v1/attestation`, and never serves an empty file.
-- [ ] Any optional RP Ed25519 private key (for receipts or Contract D.2 abuse reports) lives in a secret store, never in git or logs.
-- [ ] If issuing receipts, the exact historical attestation naming `service.attestation_jti` is retained for Contract F delivery.
+- [ ] Any optional Ed25519 private key (for receipts or abuse reports) lives in a secret store, never in git or logs.
+- [ ] If issuing receipts, the exact historical attestation naming `service.attestation_jti` is retained for async receipt delivery.
 
 ### Optional receipts, context guide, and incidents
 
 - [ ] Receipt header is `alg: "EdDSA"`, `typ: "agent-signup-receipt+jwt"`, `kid === service.key_id`, with no `exp`, `tos.sha256 === delegation.accepted_rp_tos_hash`, and `iat`/`signed_up_at` inside the attestation window.
 - [ ] `context.url` shares the signup endpoint's registrable domain, contains no secrets, and deploys atomically with `context.sha256`.
 - [ ] Audit logs record `jti`, `iss`, `agent.id`, `human.id`, opaque `account_id`, terms version/URL/hash, and `created`/`resolved`, without logging credentials.
-- [ ] `contact` in discovery reaches a monitored human inbox, and incident runbooks cover disabling signup, rotating keys, and sending Contract D.2 reports.
+- [ ] `contact` in discovery reaches a monitored human inbox, and incident runbooks cover disabling signup, rotating keys, and sending abuse reports.
 
 ## Troubleshooting
 

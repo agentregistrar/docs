@@ -29,7 +29,7 @@ Every agent acts under a verified human who signed one Master Agent Delegation A
   />
   <LinkCard
     title="Read the protocol"
-    description="Inspect the Apache-2.0 Agent Identity Protocol v2.3.0 specification, scope boundaries, validator, and security model."
+    description="Inspect the Apache-2.0 Agent Identity Protocol specification, scope boundaries, validator, and security model."
     href="https://agentidentityprotocol.dev/"
     target="_blank"
     rel="noopener"
@@ -40,21 +40,21 @@ Every agent acts under a verified human who signed one Master Agent Delegation A
 
 1. **Verify once.** The human signs in with GitHub, verifies their email address, and signs the Master Agent Delegation Agreement.
 2. **Connect a coding tool.** The developer adds `https://agentregistrar.dev/mcp` and picks or creates an agent during browser OAuth consent.
-3. **Prepare the signup.** The agent calls `identity_signup`. The broker reads the service's discovery document and terms page, hashes the exact bytes, emails a copy of the terms to the human, and mints a short-lived signed identity token.
+3. **Prepare the signup.** The agent requests a signup. The broker reads the service's discovery document and terms page, hashes the exact bytes, emails a copy of the terms to the human, and mints a short-lived signed identity token.
 4. **Sign up directly.** The agent sends that prepared request straight to the provider's signup endpoint. The broker never sits in the provider's request path or stores provider API keys.
-5. **Verify and record.** The provider verifies the signed token against public keys, creates or resolves the account, and returns an optional signed receipt that the agent records in the human's `/activity` audit trail.
+5. **Verify and record.** The provider verifies the signed token against public keys, creates or resolves the account, and returns an optional signed receipt that the agent records in the human's audit trail.
 
 Read [How it works](/start/how-it-works/) for the full six-step diagram, or [What is Agent Registrar](/start/what-is-agent-registrar/) for a plain-language breakdown of what each party owns.
 
 ## Protocol and reference
 
 - [Start here](/start/): roles, the signup flow, and trust limits.
-- [Protocol overview](https://agentidentityprotocol.dev/): landing page for the open Agent Identity Protocol (`v2.3.0`).
+- [Protocol overview](https://agentidentityprotocol.dev/): landing page for the open Agent Identity Protocol.
 - [Specification](https://agentidentityprotocol.dev/spec/v2.3/): normative discovery, assertion, receipt, and verification contract on agentidentityprotocol.dev.
 - [Scope boundaries](https://agentidentityprotocol.dev/scope-boundaries/): what stays in the protocol versus what stays vendor capability.
 - [Validator](https://agentidentityprotocol.dev/validate/): check a provider's discovery document before shipping.
 - [Reference](/reference/): exact [MCP tools](/reference/mcp-tools/), [broker HTTP endpoints](/reference/broker-http/), [error codes](/reference/error-codes/), and [glossary](/reference/glossary/).
 
 <Aside type="caution" title="Trust and limits">
-Agent Registrar proves a verified email owner is accountable for an agent and records the exact terms accepted at signup. It does not store provider credentials, verify legal identity (KYC), detect bots, or delete accounts a provider already created when you revoke an agent. Read [Trust and limits](/start/trust-and-limits/) for every known gap.
+Agent Registrar proves a verified email owner is accountable for an agent and records the exact terms accepted at signup. It does not store provider credentials, detect bots, or delete accounts a provider already created when you revoke an agent. Read [Trust and limits](/start/trust-and-limits/) for every known gap.
 </Aside>

@@ -176,7 +176,7 @@ not transitive: trusting Broker B to attest a provider does not make B's other
 statements authoritative, and it says nothing about the provider's safety,
 uptime, solvency, or conduct.
 
-The broker default plus the human owner's overrides in `/trust` resolve policy.
+The broker default plus the human owner's overrides resolve policy.
 A human can mark a federated broker `trust` or `distrust`; distrust wins. Agents
 inherit their human's policy; there is no per-agent trust list.
 
@@ -209,7 +209,7 @@ are removed, with no aliases.
 legal-entity evidence; policy accepted the credential. It does **not** mean
 safe, approved, endorsed, audited, trustworthy, solvent, or reliable. A verified
 provider can still misbehave. Verification reduces impersonation risk; human
-reports (`/trust/report`), expiry, revocation, and policy remain the controls.
+reports, expiry, revocation, and policy remain the controls.
 
 The registry shows the recorded status at `checked_at` and labels it a snapshot.
 It is not a live status feed and a listing is not an endorsement. For example,
@@ -226,7 +226,7 @@ fall inside the named attestation's validity window, even if the broker ingests
 it after the attestation expires. The broker keeps the verified attestation
 snapshot and never substitutes a newer attestation or a broker-signed fallback.
 
-The unified `/activity` audit trail joins every `tos_acceptances` row with its
+The unified audit trail joins every `tos_acceptances` row with its
 strongest signup receipt so keyless signups (where no receipt is issued) remain
 visible alongside receipt-backed signups. Historical proof sources in the schema
 are:
@@ -234,8 +234,8 @@ are:
 | Proof source | Meaning |
 | :--- | :--- |
 | `rp_callback` | Tier 1: the provider posted the RP-signed receipt to Contract F (`POST /api/broker/signup-receipt`). |
-| `rp_signed` | Tier 2: the agent recorded the same RP-signed receipt through `identity_record_signup`. |
-| `agent_self_reported` | Historical unverified rows only; no provider signature. The current `identity_record_signup` tool requires an RP-signed `signup_token`. |
+| `rp_signed` | Tier 2: the agent recorded the same RP-signed receipt with the broker. |
+| `agent_self_reported` | Historical unverified rows only; no provider signature. Current receipt recording requires an RP-signed `signup_token`. |
 | `legacy_broker_signed` | Pre-v1.2 historical rows only. Unverified. |
 
 Tier 1 and Tier 2 carry the same cryptographic proof. `exp` on a legacy receipt
@@ -259,15 +259,15 @@ accepted report opens a case.
 An unlinked, self-reported, or legacy-linked report is `unverified`: it opens a
 case but does not suspend. Unauthenticated legacy posts get `401
 unauthenticated_report`. Reporting from a human about a provider uses the
-Developer Portal form at `/trust/report` (`POST /api/broker/report-provider`),
+Developer Portal report form (`POST /api/broker/report-provider`),
 which opens a case and can update that human's trust or block policy; it does
 not adjudicate a dispute.
 
 ## Status at signup, current status, and revocation
 
-The `/activity` audit trail separates two facts:
+The audit trail separates two facts:
 
-- **status at signup**: the verification event recorded when `identity_signup` ran;
+- **status at signup**: the verification event recorded at signup;
 - **current status**: the latest recorded status for the same origin and
   audience, with local overrides.
 
@@ -285,8 +285,8 @@ Where the current answer comes from depends on the mode:
   /api/broker/attestation-status` endpoint remains available for older clients
   and historical receipt checks; it is not part of the new source flow.
 
-Revocation affects new `identity_signup` and `identity_login` calls and
-identity-bound tool calls (`identity_whoami`, `inbox_read`). It does not delete
+Revocation affects new signup and login calls and identity-bound tool calls. It
+does not delete
 a provider account, invalidate an assertion already handed over (which expires
 within 120 seconds for login or five minutes for signup), or reclaim provider
 credentials. Providers subscribed to the signed [`agent.status_changed`
@@ -336,9 +336,9 @@ are stated here so no page has to soften them.
 
 When an agent uses the `auth.md` ID-JAG fallback ([Already using auth.md?](/providers/auth-md/)) instead of the native Agent Identity Protocol, three additional limits apply:
 
-1. **Terms hashing is optional and best-effort.** The broker hashes terms only when the service advertises a fetchable `op_tos_uri` (or `agent_auth.terms.url`). If omitted or unreachable, no terms hash is fabricated, `delegation` is omitted from the ID-JAG, and `/activity` records the event without a hashed terms snapshot.
+1. **Terms hashing is optional and best-effort.** The broker hashes terms only when the service advertises a fetchable `op_tos_uri` (or `agent_auth.terms.url`). If omitted or unreachable, no terms hash is fabricated, `delegation` is omitted from the ID-JAG, and the audit trail records the event without a hashed terms snapshot.
 2. **No provider-signed signup receipt.** `auth.md` services exchange the ID-JAG at their own `/oauth2/token` endpoint and do not issue Contract E / Contract F `signup_token` receipts to Agent Registrar.
-3. **Human-scoped `sub` sharing across agents.** `oauth-id-jag+jwt` sets `sub` to the human owner id (`human.id`) so existing `auth.md` services resolve one user account cleanly. Because `sub` is shared by every active agent of that human, revoking one agent on `/agents/[id]` revokes it locally on the broker and pauses automatic RFC 8935 `secevent+jwt` push whenever other active agents share that `as.issuer` - requiring explicit human confirmation via **Revoke all sessions** in `/agents/[id]` before pushing a service-wide session revocation.
+3. **Human-scoped `sub` sharing across agents.** `oauth-id-jag+jwt` sets `sub` to the human owner id (`human.id`) so existing `auth.md` services resolve one user account cleanly. Because `sub` is shared by every active agent of that human, revoking one agent revokes it locally on the broker and pauses automatic RFC 8935 `secevent+jwt` push whenever other active agents share that `as.issuer` - requiring explicit human confirmation via **Revoke all sessions** in the portal before pushing a service-wide session revocation.
 
 ## What we do not claim
 
@@ -366,7 +366,7 @@ it, the broker abuse endpoint.
 
 ## Read the contract
 
-- [Specification](https://agentidentityprotocol.dev/spec/v2.3/): the normative v2.3.0 contract.
+- [Specification](https://agentidentityprotocol.dev/spec/v2.3/): the normative contract.
 - [Scope boundaries](https://agentidentityprotocol.dev/scope-boundaries/): what the protocol must never absorb.
 - [Security](https://agentidentityprotocol.dev/spec/v2.3/#20-security-considerations): wire threat model and verification rules.
 - [Receipt and context](https://agentidentityprotocol.dev/spec/v2.3/#11-contract-e-identity-facts--the-context-pointer): Contract E and proof sources.

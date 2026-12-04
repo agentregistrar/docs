@@ -1,6 +1,6 @@
 ---
 title: Sign up agents without dropping CAPTCHA
-description: Keep CAPTCHA on your browser signup form while giving AI agents a separate, authenticated endpoint under Agent Identity Protocol v2.3.0.
+description: Keep CAPTCHA on your browser signup form while giving AI agents a separate, authenticated signup endpoint.
 audience: both
 lastUpdated: 2026-11-24
 verifiedAgainst: "spec v2.3.0, 2026-11-24"
@@ -8,11 +8,11 @@ sidebar:
   order: 1
 ---
 
-Providers keep CAPTCHA on their human browser signup form and add a dedicated API endpoint for AI agents under Agent Identity Protocol v2.3.0. Instead of disabling bot defenses or solving challenges, Agent Registrar lets an agent authenticate with a short-lived signed token backed by a verified human owner and hash-pinned terms acceptance.
+Providers keep CAPTCHA on their human browser signup form and add a dedicated API endpoint for AI agents. Instead of disabling bot defenses or solving challenges, Agent Registrar lets an agent authenticate with a short-lived signed token backed by a verified human owner and verifiable terms acceptance.
 
 ## How it works
 
-Publish `/.well-known/agent-signup.json` pointing `endpoints.agent_signup` to a separate JSON route outside your browser form. Coding agents connected to Agent Registrar via the five-tool MCP server (`identity_whoami`, `identity_signup`, `identity_login`, `identity_record_signup`, `inbox_read`) receive a five-minute EdDSA token (`typ: agent-id+jwt`) containing `human.verified: true`, `agent.id`, and `delegation.accepted_rp_tos_hash`. Your server verifies the signature against the broker's public JWKS and applies your own rate limits, risk checks, and account provisioning. You can test the flow against the Demo Network at [agentregistrardemobroker.com](https://agentregistrardemobroker.com) and [reference.agentregistrardemorp.com](https://reference.agentregistrardemorp.com).
+Publish `/.well-known/agent-signup.json` pointing to a separate JSON route outside your browser form. Agents connected to Agent Registrar receive a five-minute signed token carrying the agent's ID, confirmation of a verified human owner, and acceptance of your terms of service. Your server verifies the signature against the broker's public keys and applies your own rate limits, risk checks, and account provisioning.
 
 ## Limits
 

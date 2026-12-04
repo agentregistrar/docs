@@ -37,7 +37,7 @@ string, and no example contains a real token.
 
 | Method | Path | Status | Content type | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `GET` | `/.well-known/agent-broker.json` | `200` | `application/json` | Contract I broker metadata (`v2.3.0` adds optional `signup_receipt_endpoint`). |
+| `GET` | `/.well-known/agent-broker.json` | `200` | `application/json` | Contract I broker metadata (optional `signup_receipt_endpoint`). |
 | `GET` | `/.well-known/oauth-protected-resource` | `200` | `application/json` | RFC 9728 protected resource metadata for `/mcp`. |
 | `GET` | `/.well-known/oauth-authorization-server` | `200` | `application/json` | RFC 8414 authorization server metadata. |
 | `GET` | `/.well-known/jwks.json` | `200` | `application/json` | Public Ed25519 keys. `Cache-Control: public, max-age=300`. |
@@ -46,7 +46,7 @@ string, and no example contains a real token.
 All four set `Access-Control-Allow-Origin: *`. Only the JWKS sets an explicit
 cache directive; the OAuth and broker metadata documents carry no cache header.
 
-`GET /.well-known/agent-broker.json` (Contract I, `v2.3.0`):
+`GET /.well-known/agent-broker.json` (Contract I):
 
 ```json
 {
@@ -66,7 +66,7 @@ cache directive; the OAuth and broker metadata documents carry no cache header.
 | `jwks_uri` | required | Absolute HTTPS URL (no userinfo), same origin as `issuer`. |
 | `attestation_status_uri` | required | Absolute HTTPS URL (no userinfo) for legacy signed attestation status queries. |
 | `abuse_endpoint` | required | Absolute HTTPS URL (no userinfo) accepting Contract D.2 abuse reports. |
-| `signup_receipt_endpoint` | optional (`v2.3.0`) | Absolute HTTPS URL (no userinfo) accepting Contract F signup receipts. Cross-origin allowed under SSRF rules; same-origin recommended. Fallback when omitted: `<issuer>/api/broker/signup-receipt`. |
+| `signup_receipt_endpoint` | optional | Absolute HTTPS URL (no userinfo) accepting Contract F signup receipts. Cross-origin allowed under SSRF rules; same-origin recommended. Fallback when omitted: `<issuer>/api/broker/signup-receipt`. |
 | `protocol_versions` | required | Non-empty unique array containing `"2.0"`. |
 | `contact` | required | Email address or absolute HTTPS URL. |
 
@@ -382,7 +382,7 @@ suspended or revoked provider.
 ### POST /api/broker/signup-receipt
 
 Contract F server-to-server receipt ingestion, advertised as
-`signup_receipt_endpoint` in `GET /.well-known/agent-broker.json` (`v2.3.0`).
+`signup_receipt_endpoint` in `GET /.well-known/agent-broker.json`.
 Relying parties should discover the URL from Contract I metadata (falling back
 to `<issuer>/api/broker/signup-receipt`) and deliver asynchronously from a
 durable outbox. Both body fields are required:
@@ -564,6 +564,6 @@ never stored or returned.
 
 - [Receive signed webhooks](/providers/webhooks/) for HMAC verification code and secret rotation.
 - [Pull events and audit log](/providers/events-and-audit/) for cursor backfill examples and the full event catalog.
-- [MCP tools](/reference/mcp-tools/) for the five tool contracts.
+- [MCP tools](/reference/mcp-tools/) for the MCP tool contracts.
 - [Error codes](/reference/error-codes/) for every HTTP, OAuth, and MCP error code.
 - [Changelog](https://agentidentityprotocol.dev/releases/) and [Specification](https://agentidentityprotocol.dev/spec/v2.3/) for protocol versioning rules.

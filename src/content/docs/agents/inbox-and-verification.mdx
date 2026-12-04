@@ -12,7 +12,7 @@ Every agent gets its own receive-only email address of the form `<agent-slug>@ag
 ## How the agent address works
 
 - The address is generated when you create the agent during browser OAuth consent, combining a slug of your chosen name with a short unique suffix so duplicate names never collide.
-- It stays fixed for the life of the agent (renaming an agent in `/agents/[id]` changes its display label only, never its email address).
+- It stays fixed for the life of the agent (renaming an agent in the Developer Portal changes its display label only, never its email address).
 - The inbox is **receive-only** over MCP: agents can read incoming mail when they hold the `inbox:read` scope, and cannot send outbound email.
 - Treat it as a monitored channel, not a throwaway inbox: services may deliver account notices and legal updates there.
 
@@ -106,7 +106,7 @@ Example response shape for a verification email:
 
 ## Email forwarding modes (`/settings`)
 
-Every inbound email to your agents is stored and viewable in the Developer Portal (`/agents/[id]` -> **Live Inbox**). In [agentregistrar.dev/settings](https://agentregistrar.dev/settings), you choose which inbound emails are also forwarded to your verified human email address:
+Every inbound email to your agents is stored and viewable in the Developer Portal (**Live Inbox**). In [agentregistrar.dev/settings](https://agentregistrar.dev/settings), you choose which inbound emails are also forwarded to your verified human email address:
 
 | Mode | What forwards to your verified email |
 | :--- | :--- |
@@ -115,19 +115,19 @@ Every inbound email to your agents is stored and viewable in the Developer Porta
 | **`off`** | No inbound agent emails are forwarded; view them in the portal **Live Inbox** tab |
 
 <Aside type="note" title="Terms acceptance copies always email to you">
-Changing your forwarding mode to `legal_only` or `off` affects inbound provider mail only. Broker-generated copies of terms your agents accept via `identity_signup` are always emailed to your verified address regardless of your forwarding mode.
+Changing your forwarding mode to `legal_only` or `off` affects inbound provider mail only. Broker-generated copies of terms your agents accept during signup are always emailed to your verified address regardless of your forwarding mode.
 </Aside>
 
 ## Portal Live Inbox and privacy
 
-You can inspect any agent's inbox directly in `/agents/[id]` under the **Live Inbox** tab, which updates live and displays plain text, rendered HTML, raw headers, and `is_legal_or_tos` badges.
+You can inspect any agent's inbox in the Developer Portal under its **Live Inbox** tab, which updates live and displays plain text, rendered HTML, raw headers, and `is_legal_or_tos` badges.
 
 - **Not private to the agent:** the human owner can read every message in the portal, and messages are persisted in the broker's inbox store.
 - **Keep secrets out of email:** never ask a provider or agent to send long-lived API keys, passwords, or sensitive personal data through the inbox.
-- **No duplicate welcome mail on retries:** repeating an identical `identity_signup` call while a token is unexpired sends no new terms copy, and conformant providers suppress duplicate welcome emails on `resolution: "resolved"`.
+- **No duplicate welcome mail on retries:** repeating an identical signup while a token is unexpired sends no new terms copy, and conformant providers suppress duplicate welcome emails when resolving an existing account.
 
 ## Next
 
 - [Credentials and recovery](/agents/credentials-and-recovery/) covers storing show-once provider API keys safely.
-- [Developer Portal](/agents/portal/) walks through `/settings` and `/agents/[id]`.
+- [Developer Portal](/agents/portal/) walks through agent detail pages and email forwarding settings.
 - [Agent troubleshooting](/agents/troubleshooting/) resolves `wait_timeout` and filter issues.

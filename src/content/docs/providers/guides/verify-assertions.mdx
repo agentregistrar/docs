@@ -7,9 +7,9 @@ sidebar:
   order: 6
 ---
 
-Accept a signup or Day-2 login request only when the compact `EdDSA` JWT in `Authorization: Bearer <jwt>` passes every signature, claim, `purpose`, terms, and replay check in [spec section 7](https://agentidentityprotocol.dev/spec/v2.3/#7-assertion-agent_signup-and-agent_login-handshakes).
+Accept a signup or Day-2 login request only when the compact `EdDSA` JWT in `Authorization: Bearer <jwt>` passes every signature, claim, `purpose`, terms, and replay check.
 
-Verifying incoming assertions requires no broker account and no SDK: you fetch the issuer's public JWKS from `GET <iss>/.well-known/jwks.json` and check the signed claims locally. See [assertion and handshake rules](https://agentidentityprotocol.dev/spec/v2.3/#7-assertion-agent_signup-and-agent_login-handshakes) for the normative claim and handshake rules and [Error codes](/reference/error-codes/) for the complete error envelope.
+Verifying incoming assertions requires no broker account and no SDK: fetch the issuer's public JWKS from `GET <iss>/.well-known/jwks.json` and check the signed claims locally. See [spec section 7](https://agentidentityprotocol.dev/spec/v2.3/#7-assertion-agent_signup-and-agent_login-handshakes) for the normative claim and handshake rules and [Error codes](/reference/error-codes/) for the complete error envelope.
 
 ## Verification checklist and error codes
 

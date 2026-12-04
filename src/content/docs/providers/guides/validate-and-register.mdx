@@ -1,6 +1,6 @@
 ---
 title: Validate and register
-description: Validate agent-signup.json with @agentregistrar/discovery@2.2.0, check optional attestations, and submit to the registry.
+description: Validate agent-signup.json with @agentregistrar/discovery, check optional attestations, and submit to the registry.
 audience: human
 verifiedAgainst: "spec v2.2.0, 2026-11-23"
 sidebar:
@@ -13,13 +13,13 @@ Conformance and verification are **two independent verdicts**: a document can be
 
 ## Run the conformance validator
 
-Validate a live HTTPS discovery URL (or a local JSON file during development) using `@agentregistrar/discovery@2.2.0`:
+Validate a live HTTPS discovery URL, or a local JSON file during development, using `@agentregistrar/discovery`:
 
 ```bash
 npx @agentregistrar/discovery@2.2.0 validate https://example.com/.well-known/agent-signup.json --json
 ```
 
-Add opt-in non-destructive probes to verify that every issuer in `issuer_allowlist` publishes a valid JWKS and that `endpoints.agent_signup` (plus optional `endpoints.agent_login`) is reachable (`HEAD`/`OPTIONS`, never `POST`):
+Add opt-in non-destructive probes using `HEAD`/`OPTIONS` (never `POST`) to verify that every issuer in `issuer_allowlist` publishes a valid JWKS and that `endpoints.agent_signup` and optional `endpoints.agent_login` are reachable:
 
 <ValidatorPersonalizer includeProbes />
 
@@ -90,7 +90,7 @@ To include verified status in your registry entry, add all five fields from a li
 
 ### Pull request steps
 
-1. Run `@agentregistrar/discovery@2.2.0 validate` against your public HTTPS URL with `--json` and save the output.
+1. Run `npx @agentregistrar/discovery@2.2.0 validate` against your public HTTPS URL with `--json` and save the output.
 2. Open a pull request against `agentregistrar/spec` adding one object to `implementations` in `registry/implementations.json` with `name`, `url`, `discovery_url`, `audience`, `protocol`, `capabilities`, `contact`, `validated_at`, `validator_version`, `validator_evidence`, and optional `verification`.
 3. Update the table in `registry/README.md` to stay in lockstep.
 4. Run `pnpm --silent validate:registry registry/implementations.json --json` and confirm it exits `0` with `"valid": true`.

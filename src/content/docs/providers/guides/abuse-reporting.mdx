@@ -1,15 +1,15 @@
 ---
 title: Report abuse
-description: Submit authenticated Contract D.2 abuse reports with signed JWS payloads and understand verified standing versus case-only review.
+description: Submit authenticated abuse reports with signed JWS payloads and understand verified standing versus case-only review.
 audience: human
 verifiedAgainst: "spec v2.1.0, broker D22, 2026-11-22"
 sidebar:
   order: 9
 ---
 
-Report a compromised or abusive agent sub-identity to the broker using Contract D.2 (`POST /api/broker/report-abuse`). Reports are cryptographically authenticated so the broker can attribute the report to your verified service, open a case, and apply a protective suspension pending operator review where standing is verified.
+Report a compromised or abusive agent sub-identity to the broker at `POST /api/broker/report-abuse`. Reports are cryptographically authenticated so the broker can attribute each report to your verified service, open a case, and apply a protective suspension pending operator review when standing is verified.
 
-Contract D.2 requires an active Ed25519 RP signing key registered with the `abuse` purpose in the [Provider Portal Credentials tab](/providers/portal/#credentials-tab) and a **current** provider attestation. Do not use it for billing disputes, ordinary support, or routine account cancellations.
+Reporting abuse requires an active Ed25519 signing key registered with the `abuse` purpose in the [Provider Portal Credentials tab](/providers/portal/#credentials-tab) and a **current** provider attestation. Do not use this endpoint for billing disputes, ordinary support, or routine account cancellations.
 
 ## Request shape
 
@@ -58,7 +58,7 @@ Transient RP-broker JWKS or metadata outages return retryable `503 rp_broker_una
 | Verified attestation with no linked signup receipt (or only `agent_self_reported` / legacy link) | `unverified` | Opens an abuse case for review; does **not** suspend the agent. |
 | Missing, expired, invalid, untrusted, or unavailable attestation | rejected | Returns an error and opens no case. |
 
-A protective suspension is temporary and pending operator review - it is not a legal adjudication. Only a broker operator can restore a suspended agent (the human owner cannot clear a protective suspension with the ordinary kill switch).
+A protective suspension is temporary and pending operator review, not a legal adjudication. Only a broker operator can restore a suspended agent; the human owner cannot clear it with the ordinary kill switch.
 
 ## Responses and limits
 
@@ -81,13 +81,13 @@ An accepted new report returns `202`:
 
 ## Scope and boundaries
 
-- **What the broker does:** Authenticates the provider, verifies receipt standing, records the case and timeline, notifies the operator, and (when verified and receipt-linked) may suspend the agent identity to stop new assertions and inbox access.
+- **What the broker does:** Authenticates the provider, verifies receipt standing, records the case and timeline, notifies the operator, and, when verified and receipt-linked, may suspend the agent identity to stop new assertions and inbox access.
 - **What the broker does not do:** Adjudicate disputes, issue refunds, delete accounts or resources on your service, or invalidate already-minted short-lived assertions before `exp`. Always apply your own account suspension, credential revocation, and rate limits immediately.
 - **Evidence minimization:** Send only the minimum facts needed (`agent_id`, relevant timestamps, `assertion_jti` or `signup_token_jti`, factual `reason`). Never include API keys, passwords, payment data, or full request dumps.
 
 ## Human reports about a provider
 
-Contract D.2 is strictly for providers reporting an agent. A human developer who needs to report a misbehaving provider does so from the [Developer Portal](/agents/portal/), which calls the session-authenticated `POST /api/broker/report-provider` path and lets that human update their own local trust settings.
+This endpoint is strictly for providers reporting an agent. Human developers report a misbehaving provider from the [Developer Portal](/agents/portal/), where they can also update their local trust settings.
 
 ## Next steps
 

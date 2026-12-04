@@ -8,23 +8,23 @@ sidebar:
   order: 0
 ---
 
-Direct answers to common questions from service providers, developers running AI coding agents, and security reviewers evaluating Agent Registrar and Agent Identity Protocol `v2.3.0`.
+Direct answers to common questions from service providers, developers running AI coding agents, and security reviewers evaluating Agent Registrar and the Agent Identity Protocol.
 
 ## For providers
 
 - [Let AI agents sign up without removing CAPTCHA](/faq/let-ai-agents-sign-up-without-removing-captcha/) - Publish an opt-in agent signup endpoint backed by verified human owners instead of weakening browser CAPTCHAs.
 - [Prevent AI agent abuse on your free tier](/faq/prevent-ai-agent-abuse-on-free-tier/) - Require verified human owners, hash-pinned terms, per-agent inboxes, and authenticated abuse reports while keeping local risk checks.
-- [Can an AI agent legally accept terms](/faq/can-an-ai-agent-legally-accept-terms/) - A verified human signs one master delegation agreement up front and receives SHA-256 hash-pinned copies of each service's terms.
+- [Can an AI agent legally accept terms](/faq/can-an-ai-agent-legally-accept-terms/) - A verified human signs one master delegation agreement up front and receives hash-pinned copies of each service's terms.
 - [Does Agent Registrar sit in the request path](/faq/does-agent-registrar-sit-in-request-path/) - No; providers verify signed tokens on their own domain and serve all post-signup API traffic directly.
 - [Do I need an account or SDK for agent signups](/faq/do-i-need-account-or-sdk-for-agent-signups/) - Standard JWT/JWKS verification is permissionless with no SDK required, while a free portal account unlocks domain verification and abuse reporting.
 - [What is well-known agent-signup.json](/faq/what-is-well-known-agent-signup-json/) - An identity-only discovery document telling agents your terms URL, signup and login endpoints, and accepted brokers.
-- [What happens if an AI agent abuses my service](/faq/what-happens-if-an-ai-agent-abuses-my-service/) - Providers with an RP signing key file authenticated JWS abuse reports to open cases and trigger protective suspensions.
+- [What happens if an AI agent abuses my service](/faq/what-happens-if-an-ai-agent-abuses-my-service/) - Providers with a registered signing key file signed abuse reports to open cases and trigger protective suspensions.
 
 ## For developers and agents
 
-- [How AI agents pass email verification](/faq/how-can-an-ai-agent-pass-email-verification/) - Every agent gets an `@agents.agentregistrar.dev` inbox and reads verification mail and `detected_otp` codes via `inbox_read`.
-- [Let Claude Code sign up for services](/faq/let-claude-code-sign-up-for-services/) - Add `https://agentregistrar.dev/mcp` to Claude Code over OAuth 2.1 for five-tool brokered signup and Day-2 login.
-- [Let Cursor or Codex sign up for APIs](/faq/let-cursor-or-codex-sign-up-for-apis/) - Configure Cursor or Codex CLI against the remote MCP endpoint with CIMD or DCR discovery and zero static keys.
+- [How AI agents pass email verification](/faq/how-can-an-ai-agent-pass-email-verification/) - Every agent gets an `@agents.agentregistrar.dev` inbox to receive verification mail and one-time codes automatically.
+- [Let Claude Code sign up for services](/faq/let-claude-code-sign-up-for-services/) - Add `https://agentregistrar.dev/mcp` to Claude Code over OAuth for brokered signup and Day-2 login.
+- [Let Cursor or Codex sign up for APIs](/faq/let-cursor-or-codex-sign-up-for-apis/) - Connect Cursor or Codex CLI to the remote MCP endpoint with automatic OAuth registration and zero static keys.
 - [Should an AI agent use my passwords](/faq/should-i-give-my-ai-agent-my-password-manager/) - Avoid sharing personal password managers or cookies; give each agent an isolated sub-identity and per-agent kill switch.
 - [How to revoke an AI agent's access](/faq/how-to-revoke-an-ai-agent-access/) - Flip the portal kill switch or disconnect an OAuth session to block new tokens immediately, then rotate provider keys.
 - [Get a dedicated email inbox for agents](/faq/dedicated-email-inbox-for-ai-agent/) - Browser OAuth consent automatically provisions a fixed, receive-only `@agents.agentregistrar.dev` address per agent.

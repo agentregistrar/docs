@@ -8,13 +8,13 @@ sidebar:
   order: 3
 ---
 
-Every coding tool connects to the same remote MCP server using standard OAuth 2.1 (PKCE `S256`). There is no broker API key to copy and no separate OAuth client ID to register: the broker advertises both Client ID Metadata Documents (CIMD) and Dynamic Client Registration (DCR).
+Every coding tool connects to the same remote MCP server using standard OAuth. There is no API key to copy and no OAuth client ID to register manually.
 
 ```text
 https://agentregistrar.dev/mcp
 ```
 
-Use the exact URL above with no trailing slash, and never add a static `Authorization` header (a manual header bypasses OAuth discovery).
+Use the exact URL above with no trailing slash, and never add a static `Authorization` header (a manual header bypasses OAuth sign-in).
 
 ## Pick your coding tool
 
@@ -56,9 +56,9 @@ Use the exact URL above with no trailing slash, and never add a static `Authoriz
     }
     ```
 
-    Reload the Cursor window, open MCP settings under **Customize**, start `agentregistrar`, and choose to authenticate in your browser. Cursor uses `http://localhost:8787/callback` on desktop and `https://www.cursor.com/agents/mcp/oauth/callback` on web surfaces; the broker accepts both under DCR and CIMD.
+    Reload the Cursor window, open MCP settings under **Customize**, start `agentregistrar`, and choose to authenticate in your browser.
 
-    Check the **Output** panel (`MCP Logs`) if tools do not appear. Remove and re-add the entry to force a fresh OAuth registration.
+    Check the **Output** panel (`MCP Logs`) if tools do not appear. Remove and re-add the entry to force a fresh sign-in.
   </TabItem>
   <TabItem label="OpenCode">
     Add the server globally (or omit `--global` for the current project):
@@ -67,7 +67,7 @@ Use the exact URL above with no trailing slash, and never add a static `Authoriz
     opencode mcp add agentregistrar --global --url https://agentregistrar.dev/mcp
     ```
 
-    This writes the V2 `mcp.servers` shape to `opencode.json`:
+    This writes the `mcp.servers` entry to `opencode.json`:
 
     ```json
     {
@@ -82,7 +82,7 @@ Use the exact URL above with no trailing slash, and never add a static `Authoriz
     }
     ```
 
-    Authenticate by running `opencode mcp auth agentregistrar` or `/mcps` inside OpenCode. OpenCode discovers CIMD first and falls back to DCR. Tools appear prefixed with the server name (`agentregistrar_identity_whoami`, or `tools.agentregistrar.identity_whoami` in Code Mode).
+    Authenticate by running `opencode mcp auth agentregistrar` or `/mcps` inside OpenCode. Tools appear prefixed with the server name (`agentregistrar_*`, or `tools.agentregistrar.*` in Code Mode).
 
     To clear stored tokens, run `opencode mcp logout agentregistrar`.
   </TabItem>
@@ -101,7 +101,7 @@ Use the exact URL above with no trailing slash, and never add a static `Authoriz
     url = "https://agentregistrar.dev/mcp"
     ```
 
-    Codex prefers CIMD and falls back to DCR. If registration fails during login, force DCR explicitly:
+    If OAuth registration fails during login, force DCR explicitly:
 
     ```bash
     codex mcp login agentregistrar --oauth-client-registration dcr
@@ -110,13 +110,13 @@ Use the exact URL above with no trailing slash, and never add a static `Authoriz
     To disconnect, re-run `codex mcp login agentregistrar` or remove the `[mcp_servers.agentregistrar]` section from `config.toml`.
   </TabItem>
   <TabItem label="Gemini CLI">
-    Add the remote Streamable HTTP server from your terminal:
+    Add the remote HTTP server from your terminal:
 
     ```bash
     gemini mcp add --transport http agentregistrar https://agentregistrar.dev/mcp
     ```
 
-    Then run `/mcp auth agentregistrar` inside Gemini CLI to open the browser OAuth consent flow.
+    Then run `/mcp auth agentregistrar` inside Gemini CLI to sign in through your browser.
 
     If you are using a personal Google account rather than an enterprise or paid-API-key Gemini CLI setup, check the **Antigravity CLI** tab as well.
   </TabItem>
@@ -172,7 +172,7 @@ Use the exact URL above with no trailing slash, and never add a static `Authoriz
 
     Or open the Assistant Panel, go to **Settings > AI > MCP Servers**, click **Add Server > Add Remote Server**, and enter `https://agentregistrar.dev/mcp`.
 
-    Do not add a static `headers.Authorization` block. When Zed first connects to the server, it discovers the OAuth metadata and opens your browser to complete sign-in.
+    Do not add a static `headers.Authorization` block. When Zed first connects, it opens your browser to complete OAuth sign-in.
   </TabItem>
   <TabItem label="OpenClaw">
     Register the remote Streamable HTTP server and start OAuth login from your terminal:
@@ -218,7 +218,7 @@ Use the exact URL above with no trailing slash, and never add a static `Authoriz
     hermes mcp test agentregistrar
     ```
 
-    Hermes caches OAuth tokens in `~/.hermes/mcp-tokens/agentregistrar.json` and exposes the tools as `mcp__agentregistrar__identity_whoami`, `mcp__agentregistrar__identity_signup`, `mcp__agentregistrar__identity_record_signup`, and `mcp__agentregistrar__inbox_read`.
+    Hermes caches OAuth tokens in `~/.hermes/mcp-tokens/agentregistrar.json` and prefixes the server's tools with `mcp__agentregistrar__`.
   </TabItem>
   <TabItem label="Cline">
     Open the Cline panel, click the **MCP Servers** icon, select **Configure > Configure MCP Servers** (or edit `~/.cline/data/settings/cline_mcp_settings.json` directly), and add `agentregistrar` with `"type": "streamableHttp"`:
@@ -254,14 +254,14 @@ Use the exact URL above with no trailing slash, and never add a static `Authoriz
 
     Or run `goose configure` in your terminal, choose **Add Extension > Remote Extension (Streamable HTTP)**, name it `agentregistrar`, and enter `https://agentregistrar.dev/mcp`.
 
-    When Goose first connects to `agentregistrar`, it follows the `401` OAuth discovery challenge and opens your browser to authorize and bind an agent.
+    When Goose first connects to `agentregistrar`, it opens your browser to sign in and connect an agent.
   </TabItem>
   <TabItem label="Claude Desktop / Web">
     Do not place remote HTTP servers in `claude_desktop_config.json` (that file only runs local stdio servers). Instead, add a custom connector in Claude Desktop or on `claude.ai`:
 
     1. Open **Customize > Connectors** (or **Settings > Connectors**), then choose **+ Add > Add custom connector**.
     2. Enter a name (`Agent Registrar`) and URL `https://agentregistrar.dev/mcp`.
-    3. Under **OAuth client**, choose **Use Claude's published identity (Recommended)** (CIMD), or **Register automatically** (DCR) as a fallback.
+    3. Under **OAuth client**, choose **Use Claude's published identity (Recommended)**, or **Register automatically** as a fallback.
     4. Click **Add**, then choose **Connect** to complete browser OAuth sign-in.
     5. Enable the connector in any conversation via the **+** button > **Connectors**.
 
@@ -273,7 +273,7 @@ Use the exact URL above with no trailing slash, and never add a static `Authoriz
     1. Open ChatGPT settings and enable **Developer mode** under your account or workspace connector settings.
     2. Open the **Apps / Connectors** panel, click **+**, and choose **Add custom MCP server**.
     3. Enter the name `Agent Registrar`, connection URL `https://agentregistrar.dev/mcp`, and description `Brokered identity, delegated terms acceptance, signup receipt recording, and per-agent email inbox reads under a verified human owner.`
-    4. Set **Authentication** to **OAuth** (ChatGPT discovers the OAuth endpoints automatically from `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` and registers via Dynamic Client Registration).
+    4. Set **Authentication** to **OAuth** (ChatGPT discovers the OAuth endpoints automatically).
     5. Save the connector and click **Connect / Sign in** to approve browser OAuth consent and bind an agent.
   </TabItem>
   <TabItem label="Generic MCP client">
@@ -295,34 +295,27 @@ Use the exact URL above with no trailing slash, and never add a static `Authoriz
 
 ## Complete browser OAuth and bind an agent
 
-Every tool follows the same browser consent flow on `https://agentregistrar.dev/oauth/authorize`:
+Every tool follows the same browser consent flow:
 
-1. **Sign in and verify:** if you are not signed in yet, you are routed through GitHub sign-in (`/login`) and email verification (`/onboarding/verify-email`), then returned to the exact same consent screen.
+1. **Sign in and verify:** if you are not signed in yet, you are routed through GitHub sign-in and email verification, then returned to the consent screen.
 2. **Master Agreement (if unsigned):** if you have not signed the current Master Agent Delegation Agreement yet, you can review and accept it inline right on the consent page.
 3. **Bind an agent:** under **Agent identity**, either:
-   - **Create a new agent** with a display name (up to your active agent quota, default `2` active agents; unlimited if your account quota is unset); or
-   - **Connect to an existing active agent** so this coding tool shares that agent's exact `agt_...` identity and `@agents.agentregistrar.dev` inbox.
-4. **Approve:** click **Approve & Connect Harness**. The browser redirects back to your tool's callback URL and stores the OAuth token locally.
+   - **Create a new agent** with a display name (default `2` active agents); or
+   - **Connect to an existing active agent** so this coding tool shares that agent's identity and `@agents.agentregistrar.dev` inbox.
+4. **Approve:** click **Approve & Connect Harness**. The browser redirects back to your tool and saves the OAuth token locally.
 
 <Aside type="caution" title="When approval is blocked">
-If you have already reached your active agent limit (for example `2 of 2 active`), choose **Connect to an existing active agent** or revoke an unused agent in `/dashboard` first. If any agent on your account is currently **suspended** by the broker operator following a verified abuse report, new OAuth connections cannot be approved until the suspension is resolved.
+If you have already reached your active agent limit (for example `2 of 2 active`), choose **Connect to an existing active agent** or revoke an unused agent in your dashboard first. If any agent on your account is currently **suspended**, new OAuth connections cannot be approved until the suspension is resolved.
 </Aside>
 
 ## Confirm the four tools with `identity_whoami`
 
-Once connected, verify your tool lists exactly four broker tools:
-
-- `identity_whoami`
-- `identity_signup`
-- `identity_record_signup`
-- `inbox_read`
-
-Ask your coding tool:
+Once connected, confirm your coding tool lists four tools from `agentregistrar`, then ask it to run `identity_whoami`:
 
 ```text
 Use the agentregistrar MCP server. Call identity_whoami with no arguments and show me the agent ID, email address, and scopes.
 ```
 
-You should see the agent you created or selected during OAuth consent, along with `status: "active"` and default scopes `["tos:accept", "signup:free_tier", "inbox:read"]`.
+You should see the agent you created or selected during sign-in, along with an active status, email address, and granted scopes.
 
 Hitting a connection or OAuth error? See [Agent troubleshooting](/agents/troubleshooting/).

@@ -53,7 +53,7 @@ Opening a service at `/provider/[slug]/services/[id]` displays three steps in or
 Below the wizard, each service page exposes operational controls:
 
 - **Health checks:** Daily scheduled checks start once a service is live. Owners and admins can also queue a manual **Check now** run (up to 24 manual runs per service in 24 hours). Health checks are informational and notify-only: they never alter trust status, never remove live status, and are not an uptime guarantee.
-- **Optional signing keys:** Links to the **Credentials** tab if you want to add an Ed25519 key for signed receipts or Contract D.2 abuse reporting.
+- **Optional signing keys:** Links to the **Credentials** tab if you want to add an Ed25519 key for signed receipts or authenticated abuse reporting.
 - **Edit metadata:** Update display name or non-frozen metadata.
 - **Discard draft or retire service:** Discarding a pending draft or retiring a live service frees its plan slot and retires its origins in the same transaction. Confirm by typing the service `audience`. Existing keys and historical attestations stay intact so past receipts remain verifiable, and any audience that already minted an assertion remains claimed.
 
@@ -69,11 +69,11 @@ Proof strength is labeled explicitly on every row:
 
 | Proof label | Wire `proof_source` | Meaning |
 | :--- | :--- | :--- |
-| **Provider-reported** | `rp_callback` | Strongest: your server delivered an RP-signed receipt directly via Contract F. |
-| **Provider-signed** | `rp_signed` | Verified: the agent recorded an RP-signed receipt via `identity_record_signup`. |
+| **Provider-reported** | `rp_callback` | Strongest: your server delivered a provider-signed receipt directly to the broker. |
+| **Provider-signed** | `rp_signed` | Verified: the agent recorded a provider-signed receipt during signup. |
 | **Self-report** | `agent_self_reported` | Weaker historical or unverified claim with no provider signature. |
 
-If a stronger receipt arrives for the same agent, audience, and account, the ledger displays the strongest proof and folds weaker entries into an expandable history row without double-counting the signup. The summary bar breaks down **Confirmed (provider-signed)** receipts, **Agent-reported** signups, and **Conflicts**, and displays the discoverable Contract F receipt endpoint advertised in `/.well-known/agent-broker.json` (`signup_receipt_endpoint`).
+If a stronger receipt arrives for the same agent, audience, and account, the ledger displays the strongest proof and folds weaker entries into an expandable history row without double-counting the signup. The summary bar breaks down **Confirmed (provider-signed)** receipts, **Agent-reported** signups, and **Conflicts**, and displays the discoverable receipt endpoint advertised in `/.well-known/agent-broker.json` (`signup_receipt_endpoint`).
 
 Click **Export CSV** to download `<slug>-signups.csv` directly in your browser. The export uses RFC 4180 quoting over the rendered rows and makes no additional network request.
 
@@ -98,7 +98,7 @@ The **Credentials** tab manages two separate credential types. Only owners and a
 
 ### Optional RP signing keys
 
-You do not need an RP signing key to accept agent signups. Generate and register an Ed25519 key pair here only if you want to issue RP-signed signup receipts (Contract E and F) or submit authenticated abuse reports (Contract D.2).
+You do not need an RP signing key to accept agent signups. Generate and register an Ed25519 key pair here only if you want to issue signed signup receipts or submit authenticated abuse reports.
 
 - Private key generation happens in your browser; the broker stores only your public key and `kid`.
 - Keys support `active`, `retired`, and `revoked` states. Rotating keys with overlap keeps historical receipts verifiable while removing retired keys from new attestations.
@@ -143,5 +143,5 @@ Route: `/provider/[slug]/settings`
 - [Receive signed webhooks](/providers/webhooks/): subscribe to agent revocation, signup confirmation, and attestation alerts.
 - [Pull events and audit log](/providers/events-and-audit/): poll `GET /api/provider/v1/events` or review the portal audit log.
 - [Publish discovery](/providers/guides/publish-discovery/): details on identity-only fields, terms hosting, and attestation modes.
-- [Receipts and context guide](/providers/guides/issue-signup-receipt/): sign Contract E receipts and deliver them asynchronously via Contract F.
-- [Report abuse](/providers/guides/abuse-reporting/): submit authenticated Contract D.2 reports.
+- [Receipts and context guide](/providers/guides/issue-signup-receipt/): sign signup receipts and deliver them asynchronously from your backend.
+- [Report abuse](/providers/guides/abuse-reporting/): submit authenticated abuse reports.

@@ -316,7 +316,7 @@ never sees the provider's response or credentials.
 Title: "Day-2 brokered service login". Separates operational re-authentication
 from legal first-time signup for services that publish optional
 `endpoints.agent_login`. Fetches discovery, checks the human owner's per-service
-re-login policy (`/trust`), checks whether terms drifted since the agent's last
+re-login policy, checks whether terms drifted since the agent's last
 acceptance, and mints a fresh, uncached **120-second** `purpose: "login"`
 Ed25519 JWT assertion with a single-use `jti`.
 
@@ -356,7 +356,7 @@ Returned as both JSON text and `structuredContent`:
 ### `identity_login` side effects, retry, and errors
 
 - **Per-service re-login toggle:** If the human owner disabled Day-2 re-login for
-  the service in `/trust`, fails closed with non-retryable
+  the service, fails closed with non-retryable
   `service_relogin_disabled`.
 - **Legacy providers:** If discovery omits `endpoints.agent_login`, fails closed
   with non-retryable `login_not_supported` (including `context_url` from any
@@ -365,13 +365,13 @@ Returned as both JSON text and `structuredContent`:
   from the agent's latest acceptance (or `reaccept_terms` is `true`), the broker
   fetches and hashes `terms.url`. By default under the Master Agreement, it writes
   an immutable re-acceptance row (`event_kind: "reacceptance"`) and emails both
-  the agent inbox and the human owner. If the human enabled strict terms approval
-  in `/settings`, the broker creates a 24-hour pending approval, emails the human
+  the agent inbox and the human owner. If the human enabled strict terms approval,
+  the broker creates a 24-hour pending approval, emails the human
   an approval link, and fails closed with `terms_approval_required` (`approval_url`).
 - **New-device / new-session alert:** The first login to a service from a new
   OAuth client or grant triggers a concise security alert email to the human owner.
 - **No assertion caching:** Every `identity_login` call mints a fresh `jti` with a
-  120-second lifetime and logs an audit row in `/activity`.
+  120-second lifetime and logs an audit row.
 
 **Errors:** `human_suspended`, `human_email_unverified`, `master_tos_unsigned`,
 `agent_revoked`, `scope_not_granted`, `login_not_supported`,

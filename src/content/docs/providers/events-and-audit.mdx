@@ -18,7 +18,7 @@ Each event record contains:
 
 - `id`: unique event UUID.
 - `provider_id`: provider organization UUID.
-- `event_type`: frozen dot-separated event name (for example `provider.webhook.created` or `provider.api_key.revoked`).
+- `event_type`: dot-separated event name (for example `provider.webhook.created` or `provider.api_key.revoked`).
 - `actor_kind`: `"member"`, `"operator"`, or `"system"`.
 - `actor_human_id`: human UUID when `actor_kind` is `"member"` or `"operator"`, or `null` for system actions.
 - `service_id`: optional service UUID when the event is scoped to one service.
@@ -42,7 +42,7 @@ Each event record contains:
 | :--- | :--- | :--- | :--- |
 | `cursor` | string | omitted | Opaque pagination cursor returned as `next_cursor` by the previous page. |
 | `limit` | integer | `25` | Page size from `1` to `100`. |
-| `type` | string | omitted | Exact frozen event name from the catalog below (for example `provider.agent.status_changed`). |
+| `type` | string | omitted | Exact event name from the catalog below (for example `provider.agent.status_changed`). |
 | `service_id` | UUID | omitted | Filter events tied to one service in your organization. |
 | `since` | ISO 8601 datetime with offset | omitted | Return events at or after this timestamp. Lookback is capped at 1 year (`365` days). |
 | `until` | ISO 8601 datetime with offset | omitted | Return events at or before this timestamp. |
@@ -144,7 +144,7 @@ export async function backfillProviderEvents(params: {
 
 ## Event catalog
 
-The Pull Events API and Provider Portal Audit log expose the frozen provider event vocabulary across six categories:
+The Pull Events API and Provider Portal Audit log expose the provider event catalog across six categories:
 
 | Category | Event types |
 | :--- | :--- |
@@ -157,7 +157,7 @@ The Pull Events API and Provider Portal Audit log expose the frozen provider eve
 
 ## Inspect the audit log in the Provider Portal
 
-Every organization member (`owner`, `admin`, and `member`) can inspect the read-only **Audit log** from the [Provider Portal](/providers/portal/#settings-tab):
+Any organization member can inspect the read-only **Audit log** from the [Provider Portal](/providers/portal/#settings-tab):
 
 - Filter the timeline by `event_type` to isolate security changes (such as API key creation, webhook rotation, or role updates).
 - Inspect who triggered each change (`member` display name, `Operator`, or `System`), the affected service, and the formatted redacted `changes` fields.

@@ -12,9 +12,9 @@ Agent Registrar's `human.verified` claim is not Know Your Customer (KYC) verific
 
 ## How it works
 
-Before any coding tool can call the five MCP tools (`identity_whoami`, `identity_signup`, `identity_login`, `identity_record_signup`, `inbox_read`), the human owner completes GitHub sign-in, enters a 6-digit email verification code at `/onboarding/verify-email`, and signs the Master Agent Delegation Agreement. Under Agent Identity Protocol `v2.3.0`, every minted signup or login assertion carries `human.verified: true` alongside a stable human identifier, verified email, the agent's `@agents.agentregistrar.dev` inbox, and a per-agent kill switch.
+Before an agent can sign up or log in to services, its human owner signs in with GitHub, verifies their email with a 6-digit code, and signs the Master Agent Delegation Agreement. Every signup or login then carries `human.verified: true` alongside a stable human identifier, verified email, the agent's `@agents.agentregistrar.dev` inbox, and a per-agent kill switch.
 
-This lets providers hold a reachable human owner accountable for terms acceptance and abuse reports instead of facing anonymous traffic, as demonstrated on the [Demo Network](https://agentregistrardemobroker.com).
+This lets providers hold a reachable human owner accountable for terms acceptance and abuse reports instead of facing anonymous traffic.
 
 ## Limits
 

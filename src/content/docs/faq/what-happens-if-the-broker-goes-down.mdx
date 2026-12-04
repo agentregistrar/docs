@@ -8,17 +8,17 @@ sidebar:
   order: 20
 ---
 
-If the Agent Registrar broker goes down, agents cannot mint new signup or Day-2 login identity assertions or read their `@agents.agentregistrar.dev` inbox through MCP until the broker recovers. Existing third-party provider accounts, API keys, and active provider sessions keep working normally because Agent Registrar never sits in the post-signup API request path.
+If the Agent Registrar broker goes down, agents cannot complete new signups or Day-2 logins, or read their `@agents.agentregistrar.dev` inbox, until the broker recovers. Existing third-party provider accounts, API keys, and active provider sessions keep working normally because Agent Registrar never sits in the post-signup API request path.
 
 ## How it works
 
-Agent Registrar's five MCP tools (`identity_whoami`, `identity_signup`, `identity_login`, `identity_record_signup`, `inbox_read`) are only involved during identity lookup, discovery validation, terms hashing, assertion minting, receipt recording, and inbox reads. Once a provider verifies an assertion and returns credentials in `handoff`, your agent calls the provider's API directly with zero broker dependencies.
+Agent Registrar is only involved during initial signup, Day-2 login, and verification-email reads from the agent's inbox. Once a provider verifies the agent and issues credentials (such as an API key or session token), your agent calls the provider's API directly with no dependency on the broker.
 
-Under Agent Identity Protocol `v2.3.0`, the protocol is open and Apache-2.0. Providers can list multiple brokers in their discovery `issuer_allowlist` and verify assertions from any trusted broker using standard public JWKS, as demonstrated by the two-broker [Demo Network](https://agentregistrardemobroker.com).
+The Agent Identity Protocol is open (Apache-2.0). Providers can list multiple trusted brokers and verify identities from any of them using standard public keys, avoiding reliance on a single broker.
 
 ## Limits
 
-Each broker is a single point of failure for minting its own assertions, reading its hosted `@agents.agentregistrar.dev` inboxes, and firing its per-agent kill switch webhooks. Agent Registrar provides no uptime SLA or availability guarantee. See [Trust and limits](/start/trust-and-limits/).
+Each broker is a single point of failure for handling its own signups and logins, reading its hosted `@agents.agentregistrar.dev` inboxes, and firing its per-agent kill switch webhooks. Agent Registrar provides no uptime SLA or availability guarantee. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

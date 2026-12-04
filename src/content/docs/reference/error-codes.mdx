@@ -105,16 +105,16 @@ All 35 codes defined by the broker's MCP error schema:
 | `rp_unverified` | `identity_signup`, `identity_login` | no | Human policy (`verify` or `strict`) requires a verified provider and this service has no valid attestation. | Choose a verified provider or ask the human owner to change the verification policy. |
 | `rp_attestation_invalid` | `identity_signup`, `identity_login`, `identity_record_signup` | no | Provider attestation source was malformed, rejected, failed signature/origin/audience/key binding, or the exact historical attestation is unavailable. | Ask the provider to publish a valid attestation, or supply the exact historical `rp_attestation` for a receipt. |
 | `rp_attestation_expired` | `identity_signup`, `identity_login` | no | Provider attestation passed `exp` plus 60 seconds of skew. Expired means expired or unverified, never unsafe. | Ask the provider to renew its attestation before retrying. |
-| `rp_broker_untrusted` | `identity_signup`, `identity_login`, `identity_record_signup` | no | Attestation issuer is outside the human's and broker's trusted RP-broker list. No JWKS fetch was made. | Ask the human owner to review the broker trust list in `/trust`. |
+| `rp_broker_untrusted` | `identity_signup`, `identity_login`, `identity_record_signup` | no | Attestation issuer is outside the human's and broker's trusted RP-broker list. No JWKS fetch was made. | Ask the human owner to review the broker trust list in trust settings. |
 | `rp_broker_unavailable` | `identity_signup`, `identity_login`, `identity_record_signup` | yes | Attestation source or trusted broker metadata/JWKS was temporarily unavailable or rate limited. | Retry later, honoring any retry hint; never downgrade trust. |
 | `rp_suspended` | `identity_signup`, `identity_login` | no | Provider is suspended by its broker (`403 provider_suspended`) or local provider record. | Stop; choose another provider. |
-| `rp_blocked` | `identity_signup`, `identity_login` | no | Human owner explicitly blocked this relying party. Checked before any verification mode. | Stop unless the human removes the block in `/trust`. |
+| `rp_blocked` | `identity_signup`, `identity_login` | no | Human owner explicitly blocked this relying party. Checked before any verification mode. | Stop unless the human removes the block in trust settings. |
 | `discovery_source_not_allowed` | `identity_signup`, `identity_login`, `identity_record_signup` | no | Caller passed forbidden `rp_discovery`, `rp_discovery_url`, or `rp_attestation` to `identity_signup`/`identity_login`, or passed `rp_attestation` without `signup_token` to `identity_record_signup`. | Pass only `service` (plus allowed optional fields) to `identity_signup` or `identity_login`, or pass `signup_token` with optional `rp_attestation` to `identity_record_signup`. |
 | `rp_attestation_mode_not_allowed` | `identity_signup`, `identity_login` | no | Human `strict` mode requires a broker-managed attestation, but the provider publishes a provider-managed source. | Ask the human to switch to `verify` or the provider to use broker-managed mode. |
 | `rp_attestation_revoked` | `identity_signup`, `identity_login` | no | Broker-managed attestation lookup returned `410 attestation_revoked`. | Stop; the provider must obtain a new attestation before retrying. |
 | `login_not_supported` | `identity_login` | no | Relying party discovery omits `endpoints.agent_login`. | Do not retry `identity_login`; follow the provider's `SKILL.md` (if returned) or human-facing re-auth flow. |
-| `service_relogin_disabled` | `identity_login` | no | Human owner disabled Day-2 re-login for this service in `/trust`. | Do not retry unless the human re-enables re-login for this service in `/trust`. |
-| `terms_approval_required` | `identity_login` | no | Human owner enabled strict terms approval in `/settings`, and service terms changed. | Direct the human to `approval_url` (or the emailed approval link), then retry `identity_login` once approved. |
+| `service_relogin_disabled` | `identity_login` | no | Human owner disabled Day-2 re-login for this service. | Do not retry unless the human re-enables re-login for this service in trust settings. |
+| `terms_approval_required` | `identity_login` | no | Human owner enabled strict terms approval in account settings, and service terms changed. | Direct the human to `approval_url` (or the emailed approval link), then retry `identity_login` once approved. |
 | `auth_md_approval_required` | `identity_signup`, `identity_login` | no | Human approval is required before sharing an ID-JAG assertion with an `auth.md` service (`extra` includes `approval_id`, `approval_url`, `service_origin`, `as_issuer`, `resource`, `op_tos_uri`, `terms_sha256`, `fallback_login_hint`, `expires_at`). | Direct the human to `error.extra.approval_url`, wait for approval, and retry the same tool call. If the service does not trust this broker, guide the human using `error.extra.fallback_login_hint`. |
 | `auth_md_reauth_required` | `identity_signup`, `identity_login` | no | Caller passed `require_fresh_auth: true` after `401 login_required`, and the human's `auth_time` is older than 15 minutes (`extra` includes `approval_id`, `approval_url`, `service_origin`, `as_issuer`, `resource`, `expires_at`, `fallback_login_hint`). | Direct the human to `error.extra.approval_url` to confirm fresh re-authentication, then retry the same tool call without `require_fresh_auth`. |
 | `auth_md_fallback_available` | `identity_signup`, `identity_login` | no | Detected `auth.md` service does not support or trust ID-JAG assertions from this broker (`extra` includes `fallback_login_hint` and any available service fallback metadata). | Do not retry ID-JAG. Follow `error.next_step` to use `fallback_login_hint` or the service's `claim_token` / `service_auth` / `anonymous` flow. |
@@ -144,7 +144,7 @@ endpoints.agent_login` using the envelope `{ "error": "<code>",
 "error_description": "...", "retryable": false }`. When `retryable` is omitted,
 infer it from the table below. Normative source: [spec section
 7.2](https://agentidentityprotocol.dev/spec/v2.3/#72-error-envelope-and-stable-codes) and [section
-7.4–7.5](https://agentidentityprotocol.dev/spec/v2.3/#74-post-endpointsagent_login-handshake--anti-ato-account-resolution-v220).
+7.4-7.5](https://agentidentityprotocol.dev/spec/v2.3/#74-post-endpointsagent_login-handshake--anti-ato-account-resolution-v220).
 
 | Code | HTTP | Retryable | Meaning | Next action |
 | :--- | :-: | :-: | :--- | :--- |
@@ -229,7 +229,7 @@ Returned by `/oauth/authorize`, `/api/oauth/*`, and operator webhooks using RFC
 | `unauthorized` | `401` | Consent decision | No authenticated human session. | Sign in and approve again. |
 | `access_denied` | `403` | Consent decision | Human account suspended, an agent on the account is operator-suspended, or human clicked Deny. | Resolve any suspension in the Developer Portal or contact support. |
 | `email_verification_required` | `403` | Consent decision | Human email address is not verified. | Verify email before approving an MCP client. |
-| `agent_limit_reached` | `403` | Consent decision | Active agent count reached `max_active_agents` (default `2`). | Bind an existing active agent or revoke an unused agent in `/agents`. |
+| `agent_limit_reached` | `403` | Consent decision | Active agent count reached `max_active_agents` (default `2`). | Bind an existing active agent or revoke an unused agent in the Developer Portal. |
 | `server_error` | `500` | `/api/oauth/*` | Broker failed to persist the client, agent, code, or token pair. | Retry later without tight looping. |
 | `invalid_webhook_signature` | `401` | `/api/webhooks/resend` | Missing or invalid mail webhook signature. | Operator only; verify webhook secret. |
 
@@ -239,12 +239,12 @@ Returned by `/oauth/authorize`, `/api/oauth/*`, and operator webhooks using RFC
 | :--- | :--- | :--- |
 | `tos_version_mismatch` or `tos_hash_mismatch` | Retry the same pinned version or assertion | Re-read `terms.url` and call `identity_signup` with the current version (or omit `terms_version`) |
 | `terms_reacceptance_required` | Re-run `identity_signup` for an existing account | Call `identity_login` with `reaccept_terms: true` and resend `login_request` |
-| `terms_approval_required` | Retry `identity_login` before approval | Direct the human to `approval_url` (or `/approvals/[id]`), then retry `identity_login` |
+| `terms_approval_required` | Retry `identity_login` before approval | Direct the human to `approval_url`, then retry `identity_login` |
 | `auth_md_approval_required` / `auth_md_reauth_required` | Mint or retry in a loop without approval | Direct the human to `error.extra.approval_url`, then retry (`auth_md_reauth_required` retries without `require_fresh_auth`) |
 | `auth_md_fallback_available` | Keep retrying ID-JAG or claim broker trust | Follow `error.next_step` with `error.extra.fallback_login_hint` or the service's own claim flow |
-| `service_relogin_disabled` / `login_not_supported` | Retry `identity_login` unchanged | Ask human to check `/trust` (`service_relogin_disabled`) or follow `SKILL.md` (`login_not_supported`) |
+| `service_relogin_disabled` / `login_not_supported` | Retry `identity_login` unchanged | Ask the human to check trust settings (`service_relogin_disabled`) or follow `SKILL.md` (`login_not_supported`) |
 | `human_action_required` | Auto-retry in a loop | Direct the human to `verification_url` (plus `user_code` if provided) |
-| `rp_unverified` under `verify` or `strict` | Treat the provider as invalid or unsafe | Ask the human to adjust `/trust` policy or choose a verified provider |
+| `rp_unverified` under `verify` or `strict` | Treat the provider as invalid or unsafe | Ask the human to adjust trust policy or choose a verified provider |
 | `rp_attestation_mode_not_allowed` | Force `strict` on a provider-managed source | Ask the human to switch to `verify` or the provider to use broker-managed mode |
 | `rp_attestation_revoked` / `rp_suspended` / `rp_blocked` | Retry or fall back to cached state | Stop; policy or provider status blocks signup |
 | `rp_broker_unavailable` | Downgrade trust to unverified | Retry later; the gate fails closed |
@@ -253,7 +253,7 @@ Returned by `/oauth/authorize`, `/api/oauth/*`, and operator webhooks using RFC
 | `signup_token_invalid` | Substitute a newer attestation or retry unchanged | Obtain a fresh Contract E receipt (and exact historical attestation if needed) |
 | `wait_timeout` on `inbox_read` | Poll in a tight loop | Retry with a larger `wait_seconds` (up to `25`) or call `inbox_read` without `wait_seconds` to list recent mail |
 | Lost provider credential | Re-run signup | Use the provider's documented recovery path in its `context.url` guide |
-| `agent_revoked` | Retry or silently create another agent | Report to the human owner to check `/agents` (or operator if suspended) |
+| `agent_revoked` | Retry or silently create another agent | Report to the human owner to check the agent in the Developer Portal (or operator if suspended) |
 | `-32001` on `/mcp` | Retry the expired or revoked token | Re-run the MCP client's OAuth sign-in flow |
 
 ## Related

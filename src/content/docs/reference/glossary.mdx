@@ -17,8 +17,8 @@ backticks. For a plain-language overview of how the pieces fit together, see
 **Human owner.** The verified person accountable behind every agent. The human
 verifies an email address, accepts the Master Agent Delegation Agreement, and
 is attributed for what their agents sign up for. The broker identifies the human
-with `human.id`, and assertions carry `human.verified` (which proves email
-verification, never KYC). See [Trust and limits](/start/trust-and-limits/).
+with `human.id`, and assertions carry `human.verified` (confirming email
+verification). See [Trust and limits](/start/trust-and-limits/).
 
 **Agent (agent sub-identity).** A broker identity record (`agt_...`) with a
 display name, harness label, dedicated `<agent-slug>@<domain>` inbox address,
@@ -70,7 +70,7 @@ identifier is `agent-identity-protocol`; its wire version is `2.0`
 `GET /.well-known/agent-signup.json` on the provider's canonical origin:
 protocol name and version, `audience`, `provider_name`, `issuer_allowlist`,
 `required_scopes`, `terms` (`version`, `url`), optional `attestation`,
-`endpoints.agent_signup`, and optional `endpoints.agent_login` (`v2.2.0` Day-2
+`endpoints.agent_signup`, and optional `endpoints.agent_login` (Day-2
 re-authentication). It never carries catalogs, pricing, or provisioning
 endpoints. See [Discovery fields](https://agentidentityprotocol.dev/spec/v2.3/#5-discovery-document-reference-identity-only).
 
@@ -113,12 +113,12 @@ acceptance ledger (`tos_acceptances`) per agent, audience, and fetched terms
 hash. Assertions are short-lived proofs referencing an acceptance; re-minting an
 assertion does not create a new legal consent.
 
-**Activity (audit trail).** The unified `/activity` view in the Developer Portal
+**Activity (audit trail).** The unified audit trail in the Developer Portal
 joining every recorded terms acceptance (`tos_acceptances`) with its strongest
 signup receipt (`service_signups`). Neither table is a resource or credential
 inventory. See [Developer Portal](/agents/portal/).
 
-**Email forwarding mode.** The Developer Portal `/settings` preference
+**Email forwarding mode.** The Developer Portal preference
 controlling which inbound agent inbox messages forward to the human owner's
 verified email: `all` (default), `legal_only`, or `off`. Terms acceptance
 receipts are always emailed to the human owner regardless of forwarding mode.
@@ -166,7 +166,7 @@ evidence only; it is never a safety, endorsement, or uptime guarantee. A
 conformant provider without `attestation` is unverified, not invalid. See
 [Trust and limits](/start/trust-and-limits/).
 
-**Trust list and verification policy.** Per-human settings in `/trust` combining
+**Trust list and verification policy.** Per-human Developer Portal settings combining
 trusted RP-broker issuers with a verification policy mode: `verify` (default;
 requires a valid credential in either publication mode), `no_verify` (allows
 unverified providers), or `strict` (requires broker-managed credentials only).
@@ -216,7 +216,7 @@ OAuth](/reference/broker-http/#oauth-21-with-agent-binding).
 ## Operations and controls
 
 **Kill switch (revocation).** The per-agent revocation control in the Developer
-Portal (`/agents/[id]`). Revoking an agent sets its status to `revoked`,
+Portal. Revoking an agent sets its status to `revoked`,
 immediately stops new assertions and inbox access (`agent_revoked`), and rejects
 OAuth refreshes for that agent without affecting other agents. Revocation does
 not delete existing provider accounts, revoke provider API keys, or undo

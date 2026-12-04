@@ -74,7 +74,7 @@ Subscribe each endpoint to one or more of the seven live event types. All payloa
 | Event type | Trigger | Target scope | `data` fields |
 | :--- | :--- | :--- | :--- |
 | `agent.status_changed` | Human revokes or reactivates an agent; operator suspends or restores an agent. | Every provider with at least one attributed signup for `agent_id`. | `agent_id`, `previous_status`, `status` (`active`, `revoked`, `suspended`), `reason_category` (`human_kill_switch`, `human_reactivated`, `abuse_suspension`, `operator_restored`), `affected_accounts` (`[{ service_id, service_audience, provider_account_id }]` scoped strictly to your organization). |
-| `abuse.case.updated` | Contract D.2 abuse case opened, updated, resolved, or dismissed. | Reporting provider. | `case_id`, `report_jti`, `agent_id`, `status`, `verification_status`, `resolution_action`. |
+| `abuse.case.updated` | Abuse case opened, updated, resolved, or dismissed. | Reporting provider. | `case_id`, `report_jti`, `agent_id`, `status`, `verification_status`, `resolution_action`. |
 | `service.health_changed` | Scheduled or manual service health check transitions state. | Owning provider. | `service_id`, `service_audience`, `previous_status`, `status`, `reason_code`, `origin_id`. |
 | `signup.confirmed` | New provider-signed receipt (`rp_callback` or `rp_signed`) persisted (not deduplicated replays). | Attributed provider. | `signup_id`, `signup_token_jti`, `assertion_jti`, `agent_id`, `service_id`, `service_audience`, `provider_account_id`, `proof_source`, `signed_up_at`. |
 | `signup.conflict` | Account mismatch (`account_id_mismatch`) flagged during receipt ingestion. | Attributed provider. | `signup_id`, `agent_id`, `service_id`, `service_audience`, `conflict_reason`. |
@@ -369,4 +369,4 @@ Terminal delivery records (`delivered`, `dead_letter`, `canceled`) are retained 
 
 - [Pull events and audit log](/providers/events-and-audit/): backfill missed events via `GET /api/provider/v1/events` and review the 1-year audit trail.
 - [Broker HTTP and OAuth](/reference/broker-http/#provider-portal-api-apiproviderv1): exact schemas and status codes for `/api/provider/v1/webhooks/*`.
-- [Receipts and context guide](/providers/guides/issue-signup-receipt/): deliver async Contract F signup receipts so `signup.confirmed` webhooks fire cleanly.
+- [Receipts and context guide](/providers/guides/issue-signup-receipt/): deliver async signup receipts so `signup.confirmed` webhooks fire cleanly.

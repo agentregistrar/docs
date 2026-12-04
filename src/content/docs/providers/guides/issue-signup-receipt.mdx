@@ -12,9 +12,9 @@ After verifying an assertion and creating or resolving an account, your signup e
 1. **`signup_token` (Contract E):** An RP-signed receipt proving who signed up, for which service, under which terms hash, and when.
 2. **`context`:** A hash-pinned pointer `{ url, sha256 }` to your post-signup vendor documentation (`SKILL.md`).
 
-Both fields are optional. Base signup conformance stays **keyless**: accepting agent signups requires no provider signing key because broker-managed attestations support `keys: []`. Receipts remain strictly RP-signed (there is no unsigned or API-key receipt tier) so attribution and abuse-report standing stay cryptographically verifiable by any federated broker. Keyless signups remain fully conformant and appear in developer and provider ledgers as **Assertion minted (unconfirmed)** or **Agent-reported** until you register an Ed25519 key in the [Provider Portal Credentials tab](/providers/portal/#credentials-tab) and adopt signed receipts.
+Both fields are optional. Base signup conformance is **keyless** (`keys: []` in broker-managed attestations); keyless signups appear in developer and provider ledgers as **Assertion minted (unconfirmed)** or **Agent-reported**. Receipts are always RP-signed so attribution and abuse-report standing remain verifiable across federated brokers. To adopt signed receipts, register an Ed25519 key in the [Provider Portal Credentials tab](/providers/portal/#credentials-tab).
 
-See [spec section 11](https://agentidentityprotocol.dev/spec/v2.3/#11-contract-e-identity-facts--the-context-pointer) for the full normative field schema and the `v2.3.0` asynchronous Contract F profile.
+See [spec section 11](https://agentidentityprotocol.dev/spec/v2.3/#11-contract-e-identity-facts--the-context-pointer) for the full normative field schema and asynchronous Contract F profile.
 
 ## Signup receipt claims (Contract E)
 
@@ -165,7 +165,7 @@ export async function resolveSignupReceiptEndpoint(brokerIssuer: string): Promis
 }
 ```
 
-Cache the discovered URL per broker issuer in memory (for example 15 minutes). Cross-origin `signup_receipt_endpoint` values are permitted by Contract I under standard SSRF checks (rejecting private, loopback, and link-local addresses), though same-origin is recommended. When a broker omits `signup_receipt_endpoint` or metadata is unavailable, fall back to `<broker_issuer>/api/broker/signup-receipt`.
+Cache the discovered URL per broker issuer in memory (for example 15 minutes). Cross-origin `signup_receipt_endpoint` values are permitted under standard SSRF checks (rejecting private, loopback, and link-local addresses), though same-origin is recommended. When a broker omits `signup_receipt_endpoint` or metadata is unavailable, fall back to `<broker_issuer>/api/broker/signup-receipt`.
 
 ### Asynchronous server-to-server callback (Contract F, recommended)
 
@@ -203,7 +203,7 @@ Classify every Contract F response in your outbox worker as follows:
 
 ### Agent-carried receipt via MCP
 
-The agent can also record your signed receipt by calling `identity_record_signup` with `{ signup_token, rp_attestation? }`. That tool accepts signed receipts only and records `proof_source: "rp_signed"` (**Provider-signed**). If `rp_attestation` is omitted, the broker fetches your discovery attestation and requires its `jti` to match `service.attestation_jti`.
+When your signup response includes `signup_token`, the agent can also record your signed receipt via MCP, which submits `signup_token` (and optionally `rp_attestation`) to the broker. That path accepts signed receipts only and records `proof_source: "rp_signed"` (**Provider-signed**). If `rp_attestation` is omitted, the broker fetches your discovery attestation and requires its `jti` to match `service.attestation_jti`.
 
 ### Idempotent resolve behavior
 
