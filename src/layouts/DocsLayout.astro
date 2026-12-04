@@ -98,7 +98,8 @@ const hasPagination = Astro.slots.has("pagination");
         <slot />
       </main>
     ) : (
-      <div class="flex-1 mx-auto w-full max-w-(--width-docs)">
+      <Fragment>
+        <div class="flex-1 mx-auto w-full max-w-(--width-docs)">
         {breadcrumbs && breadcrumbs.length > 0 && (
           <div class="px-4 pt-4 md:px-6">
             <Breadcrumbs items={breadcrumbs} />
@@ -292,8 +293,9 @@ const hasPagination = Astro.slots.has("pagination");
             </aside>
           )}
         </div>
+        </div>
         <Footer />
-      </div>
+      </Fragment>
     )}
 
   </div>
