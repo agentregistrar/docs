@@ -19,14 +19,14 @@ function buildMarkdown404(pathname) {
   return [
     "# Error 404: Documentation page not found",
     "",
-    `The path \`${pathname}\` does not exist on \`https://docs.agentregistrar.dev\`.`,
+    `The path \`${pathname}\` does not exist on \`https://agentregistrar.dev/docs\`.`,
     "",
     "## Documentation indexes",
     "",
-    "- Agent documentation index: [https://docs.agentregistrar.dev/llms.txt](https://docs.agentregistrar.dev/llms.txt)",
-    "- Full documentation Markdown bundle: [https://docs.agentregistrar.dev/llms-full.txt](https://docs.agentregistrar.dev/llms-full.txt)",
-    "- Documentation home: [https://docs.agentregistrar.dev/](https://docs.agentregistrar.dev/)",
-    "- Sitemap: [https://docs.agentregistrar.dev/sitemap-index.xml](https://docs.agentregistrar.dev/sitemap-index.xml)",
+    "- Agent documentation index: [https://agentregistrar.dev/docs/llms.txt](https://agentregistrar.dev/docs/llms.txt)",
+    "- Full documentation Markdown bundle: [https://agentregistrar.dev/docs/llms-full.txt](https://agentregistrar.dev/docs/llms-full.txt)",
+    "- Documentation home: [https://agentregistrar.dev/docs/](https://agentregistrar.dev/docs/)",
+    "- Sitemap: [https://agentregistrar.dev/docs/sitemap-index.xml](https://agentregistrar.dev/docs/sitemap-index.xml)",
     "- Broker index: [https://agentregistrar.dev/llms.txt](https://agentregistrar.dev/llms.txt)",
     "",
   ].join("\n");
@@ -53,7 +53,7 @@ export default {
       });
     }
 
-    const assetResponse = await env.ASSETS.fetch(new URL("/404.html", request.url));
+    const assetResponse = await env.ASSETS.fetch(new URL("/docs/404.html", request.url));
     const headers = new Headers(assetResponse.headers);
     headers.set("Vary", "Accept, User-Agent");
 

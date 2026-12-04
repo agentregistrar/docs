@@ -85,7 +85,7 @@ export function getBrokerOrigin(): string {
     return DEFAULT_BROKER_ORIGIN;
   }
   const hostname = window.location.hostname;
-  if (hostname === "docs.agentregistrar.dev" || !isLocalHostname(hostname)) {
+  if (hostname === "agentregistrar.dev" || !isLocalHostname(hostname)) {
     return DEFAULT_BROKER_ORIGIN;
   }
   try {
@@ -103,7 +103,7 @@ export function getSignInUrl(returnUrl?: string): string {
     returnUrl ??
     (typeof window !== "undefined"
       ? window.location.href
-      : "https://docs.agentregistrar.dev/");
+      : "https://agentregistrar.dev/docs/");
   return `${origin}/login?next=${encodeURIComponent(nextUrl)}`;
 }
 

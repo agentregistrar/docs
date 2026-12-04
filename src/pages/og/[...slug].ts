@@ -13,8 +13,8 @@ export const { getStaticPaths, GET } = await OGImageRoute({
     title: page.title,
     // Keep the docs host in the card; page descriptions are optional.
     description: page.description
-      ? `${page.description} | docs.agentregistrar.dev`
-      : "docs.agentregistrar.dev",
+      ? `${page.description} | agentregistrar.dev/docs`
+      : "agentregistrar.dev/docs",
     ...ogCardConfig,
   }),
 });

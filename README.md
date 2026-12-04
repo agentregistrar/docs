@@ -6,7 +6,7 @@ The public documentation site for Agent Registrar. The Agent Identity Protocol
 [Cloudflare Nimbus](https://nimbus-docs.com) on Astro and deploys as static
 output.
 
-- Live site: <https://docs.agentregistrar.dev>
+- Live site: <https://agentregistrar.dev/docs>
 - Product site: <https://agentregistrar.dev>
 - Protocol site: <https://agentidentityprotocol.dev>
 - Specification repository: <https://github.com/agentregistrar/spec>
@@ -179,11 +179,11 @@ The full runbook is in [`MAINTENANCE.md`](./MAINTENANCE.md) section 2 and
 
 ## Deployment
 
-The site is live at `https://docs.agentregistrar.dev`, served by the Cloudflare
-Worker `agentregistrar-docs` as static assets (no Worker script). The build is
-static and `wrangler.jsonc` points `assets.directory` at `dist`, serves the
-Nimbus 404 page for unknown paths, keeps trailing slashes canonical, and
-attaches the custom domain `docs.agentregistrar.dev`.
+The site is live at `https://agentregistrar.dev/docs`, served by the Cloudflare
+Worker `agentregistrar-docs` as static assets. The build is
+static and `wrangler.jsonc` points `assets.directory` at `.cf-dist` (staged with
+`docs/` mounted under `/docs`), keeps trailing slashes canonical, and
+attaches the routes `agentregistrar.dev/docs` and `agentregistrar.dev/docs/*`.
 
 Workers Builds is the deploy path: it is connected to this repository
 (production branch `main`) and runs `pnpm build` then `pnpm exec wrangler deploy`

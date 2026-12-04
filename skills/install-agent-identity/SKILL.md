@@ -19,7 +19,7 @@ specification repository are documentation.
 
 ## 1. Choose a harness and connect MCP
 
-Read <https://docs.agentregistrar.dev/agents/install/> and follow the tab for
+Read <https://agentregistrar.dev/docs/agents/install/> and follow the tab for
 the user's harness (Claude Code, Cursor, OpenCode, Codex CLI, Gemini CLI,
 Antigravity CLI, VS Code, Zed, OpenClaw, Hermes, Cline, Goose, Claude Desktop /
 Web, ChatGPT, or generic OAuth MCP).
@@ -207,7 +207,7 @@ error codes:
 | `tos_version_mismatch`, `tos_hash_mismatch` | no | Re-read `terms.url` and retry `identity_signup` with the current `terms_version` (or omit `terms_version`). |
 | `ledger_email_failed` | yes | Acceptance is already recorded. Retry the same call with identical inputs; only the email is retried. |
 | `discovery_unreachable`, `rp_broker_unavailable` | yes | Temporary upstream fetch/broker failure. Retry later; never fabricate discovery or downgrade trust. |
-| `discovery_missing` | no | Stop and do not retry. Tell the human owner the service does not publish `/.well-known/agent-signup.json` yet and share https://docs.agentregistrar.dev/providers/prompt-kit/. |
+| `discovery_missing` | no | Stop and do not retry. Tell the human owner the service does not publish `/.well-known/agent-signup.json` yet and share https://agentregistrar.dev/docs/providers/prompt-kit/. |
 | `discovery_invalid`, `protocol_unsupported`, `issuer_not_allowed` | no | Stop. The service's discovery document is invalid or does not accept this broker. |
 | `discovery_source_not_allowed` | no | Pass only `service` (plus tool-specific optional inputs) to `identity_signup` or `identity_login`; never pass `rp_attestation` without `signup_token` to `identity_record_signup`. |
 | `rp_unverified`, `rp_attestation_mode_not_allowed` | no | Stop. Human policy (`verify` or `strict`) rejected the provider's verification state or mode. Ask the human to review `/trust` or pick another provider. |
@@ -230,7 +230,7 @@ error codes:
 
 ## 7. References
 
-- Agent quickstart and harness install: <https://docs.agentregistrar.dev/agents/quickstart/> and <https://docs.agentregistrar.dev/agents/install/>
-- Developer Portal, inbox, and credentials: <https://docs.agentregistrar.dev/agents/portal/>
-- MCP tool schemas and error catalog: <https://docs.agentregistrar.dev/reference/mcp-tools/> and <https://docs.agentregistrar.dev/reference/error-codes/>
+- Agent quickstart and harness install: <https://agentregistrar.dev/docs/agents/quickstart/> and <https://agentregistrar.dev/docs/agents/install/>
+- Developer Portal, inbox, and credentials: <https://agentregistrar.dev/docs/agents/portal/>
+- MCP tool schemas and error catalog: <https://agentregistrar.dev/docs/reference/mcp-tools/> and <https://agentregistrar.dev/docs/reference/error-codes/>
 - Normative specification (`v2.2.0`): <https://github.com/agentregistrar/spec/blob/v2.2.0/agent-identity-protocol.md>

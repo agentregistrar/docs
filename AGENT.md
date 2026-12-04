@@ -17,7 +17,7 @@ operating detail; where the two overlap, the stricter rule wins. Do not copy
 The public documentation site for Agent Registrar. The Agent Identity Protocol
 (`agent-identity-protocol`) specification and guides live at
 <https://agentidentityprotocol.dev>. The site is a static Astro build via
-Cloudflare Nimbus, live at <https://docs.agentregistrar.dev> on the Cloudflare
+Cloudflare Nimbus, live at <https://agentregistrar.dev/docs> on the Cloudflare
 Worker `agentregistrar-docs` (static assets; section 15). Apache-2.0.
 
 Canonical sources live outside this repo. Do not restate normative text here.
@@ -534,12 +534,12 @@ pnpm run deploy # wrangler deploy; predeploy runs the build again
                 # `pnpm run` is required: bare `pnpm deploy` is a pnpm built-in
 ```
 
-The site is live at `https://docs.agentregistrar.dev`, served by the
-static-assets Cloudflare Worker `agentregistrar-docs` (custom domain attached;
-no Worker script). Workers Builds is connected to `agentregistrar/docs` and
+The site is live at `https://agentregistrar.dev/docs`, served by the
+static-assets Cloudflare Worker `agentregistrar-docs` (custom route attached;
+`worker.js`). Workers Builds is connected to `agentregistrar/docs` and
 builds the production branch `main` on push, so the live site tracks `main` and
-not an unmerged branch. `wrangler.jsonc` sets the assets directory (`./dist`),
-`404-page` handling, `auto-trailing-slash`, the custom-domain route,
+not an unmerged branch. `wrangler.jsonc` sets the assets directory (`./.cf-dist`),
+`none` not-found handling (served via `worker.js`), `auto-trailing-slash`, the route patterns,
 `preview_urls`, and observability. `public/_headers` supplies the
 agent-endpoint content types, cache policy, CORS, and baseline security headers.
 

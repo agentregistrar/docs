@@ -20,12 +20,14 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
-const DIST = join(ROOT, "dist");
-const SITE_ORIGIN = "https://docs.agentregistrar.dev";
+const CF_DIST = join(ROOT, ".cf-dist");
+const DOCS_DIST = join(CF_DIST, "docs");
+const SITE_ORIGIN = "https://agentregistrar.dev";
 const SITE_HOST = new URL(SITE_ORIGIN).host;
+const DOCS_BASE = "/docs";
 
-if (!existsSync(DIST)) {
-  console.error("check:links: dist/ is missing. Run `pnpm build` first.");
+if (!existsSync(DOCS_DIST)) {
+  console.error("check:links: .cf-dist/docs is missing. Run `pnpm build` first.");
   process.exit(1);
 }
 
@@ -63,17 +65,22 @@ function decodePath(value) {
 
 /** Redirect sources from the emitted Workers `_redirects` file. */
 const redirects = new Map();
-const redirectsFile = join(DIST, "_redirects");
+const redirectSources = new Set();
+const redirectsFile = join(CF_DIST, "_redirects");
 if (existsSync(redirectsFile)) {
   for (const line of readFileSync(redirectsFile, "utf8").split("\n")) {
     const [from, to] = line.trim().split(/\s+/);
-    if (from?.startsWith("/") && to?.startsWith("/")) {
-      redirects.set(from.replace(/\/$/, "") || "/", to);
+    if (from?.startsWith("/") && to) {
+      const cleanFrom = from.replace(/\/$/, "") || "/";
+      redirectSources.add(cleanFrom);
+      if (to.startsWith("/")) {
+        redirects.set(cleanFrom, to);
+      }
     }
   }
 }
 
-const htmlFiles = walk(DIST).filter((file) => extname(file) === ".html");
+const htmlFiles = walk(DOCS_DIST).filter((file) => extname(file) === ".html");
 const anchorCache = new Map();
 
 function anchorIds(file) {
@@ -90,18 +97,18 @@ function anchorIds(file) {
 }
 
 function sitePath(file) {
-  const rel = relative(DIST, file).split("\\").join("/");
+  const rel = relative(CF_DIST, file).split("\\").join("/");
   return `/${rel}`.replace(/\/index\.html$/, "/");
 }
 
 function candidatesFor(pathname) {
   const clean = pathname.replace(/\/+$/, "") || "/";
-  if (clean === "/") return [join(DIST, "index.html")];
-  const exact = join(DIST, clean);
+  if (clean === "/") return [join(CF_DIST, "index.html")];
+  const exact = join(CF_DIST, clean);
   const list = [];
   if (existsSync(exact) && statSync(exact).isFile()) list.push(exact);
-  list.push(join(DIST, clean, "index.html"));
-  list.push(join(DIST, `${clean}.html`));
+  list.push(join(CF_DIST, clean, "index.html"));
+  list.push(join(CF_DIST, `${clean}.html`));
   const redirected = redirects.get(clean);
   if (redirected) list.unshift(...candidatesFor(redirected.split("#")[0]));
   return list;
@@ -133,6 +140,11 @@ function resolveHref(href, fromFile) {
   }
   if (url.host !== SITE_HOST) return null;
   const pathname = decodePath(url.pathname);
+  const isDocsPath = pathname === DOCS_BASE || pathname.startsWith(`${DOCS_BASE}/`);
+  if (!isDocsPath) {
+    const isRootRelative = raw.startsWith("/") && !raw.startsWith("//");
+    return isRootRelative ? { file: null, fragment: "", href: raw } : null;
+  }
   const resolved = candidatesFor(pathname);
   const file = resolved.find((candidate) => existsSync(candidate));
   return {
@@ -144,8 +156,22 @@ function resolveHref(href, fromFile) {
 
 const problems = [];
 let checked = 0;
+let checkedPages = 0;
+
+for (const [from, to] of redirects) {
+  checked += 1;
+  const resolved = candidatesFor(to.split("#")[0]);
+  if (!resolved.some((candidate) => existsSync(candidate))) {
+    problems.push(`_redirects: ${from} -> ${to} (no built file)`);
+  }
+}
 
 for (const file of htmlFiles) {
+  const pageClean = sitePath(file).replace(/\/$/, "") || "/";
+  // Workers Static Assets matches `_redirects` before serving Astro's
+  // fallback meta-refresh stub HTML files (whose internal href lacks base).
+  if (redirectSources.has(pageClean)) continue;
+  checkedPages += 1;
   const html = readFileSync(file, "utf8");
   const rel = relative(ROOT, file);
   for (const match of html.matchAll(/\bhref="([^"]*)"/g)) {
@@ -182,5 +208,5 @@ if (problems.length > 0) {
 }
 
 console.log(
-  `check:links: ok (${checked} links across ${htmlFiles.length} HTML pages)`,
+  `check:links: ok (${checked} links across ${checkedPages} HTML pages)`,
 );

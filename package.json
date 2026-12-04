@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "postbuild": "node scripts/check-links.mjs && node scripts/check-sitemap.mjs",
+    "postbuild": "node scripts/stage-cf-assets.mjs && node scripts/check-links.mjs && node scripts/check-sitemap.mjs",
     "preview": "astro preview",
     "check": "nimbus-docs check",
     "typecheck": "astro check",
@@ -22,7 +22,7 @@
     "check:sitemap": "node scripts/check-sitemap.mjs",
     "fetch-history": "node scripts/fetch-history.mjs",
     "prebuild": "pnpm fetch-history && pnpm check:seo",
-    "prepreview:cf": "astro build",
+    "prepreview:cf": "pnpm build",
     "preview:cf": "wrangler dev",
     "predeploy": "pnpm build",
     "deploy": "wrangler deploy"

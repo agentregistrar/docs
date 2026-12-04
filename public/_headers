@@ -1,4 +1,4 @@
-# Headers for docs.agentregistrar.dev.
+# Headers for agentregistrar.dev/docs.
 #
 # Nimbus writes a generated block at build time, in two shapes:
 #
@@ -38,10 +38,10 @@
 
 # Authored MDX source of each page. Not linked from reader UI; served so an
 # agent can see components and imports when the clean Markdown is not enough.
-/index.mdx
+/docs/index.mdx
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=300
-/*/index.mdx
+/docs/*/index.mdx
   Content-Type: text/markdown; charset=utf-8
   Cache-Control: public, max-age=300
 
@@ -50,46 +50,55 @@
 # so the build adds the headers it owns under the same path. Five minutes is
 # short enough that a deploy is picked up by a re-fetch and long enough to
 # absorb an agent's repeated reads in one task.
-/llms.txt
+/docs/llms.txt
   Cache-Control: public, max-age=300
-/llms-full.txt
+/docs/llms-full.txt
   Cache-Control: public, max-age=300
-/index.md
+/docs/index.md
   Cache-Control: public, max-age=300
-/*/index.md
+/docs/*/index.md
   Cache-Control: public, max-age=300
-/.well-known/ard.json
+/docs/.well-known/ard.json
+  Content-Type: application/json
+  Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
-/.well-known/ai-catalog.json
+/docs/.well-known/ai-catalog.json
+  Content-Type: application/json
+  Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
-/.well-known/agent-skills/*
+/docs/.well-known/agent-skills/*
+  Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
-/robots.txt
+/docs/.well-known/agent-skills/index.json
+  Content-Type: application/json
+/docs/.well-known/agent-skills/*/SKILL.md
+  Content-Type: text/markdown; charset=utf-8
+/docs/robots.txt
   Cache-Control: public, max-age=300
 
 # Published API citation manifest.
-/nimbus-api/coordinates.json
+/docs/nimbus-api/coordinates.json
   Content-Type: application/json; charset=utf-8
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=3600
 
 # Sitemaps.
-/*.xml
+/docs/*.xml
   Content-Type: application/xml; charset=utf-8
   Cache-Control: public, max-age=3600
 
 # Content-hashed build assets and self-hosted fonts: immutable.
-/_astro/*
+/docs/_astro/*
   Cache-Control: public, max-age=31536000, immutable
-/fonts/*
+/docs/fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
 # Brand assets and social cards: stable names, rare changes.
-/brand/*
+/docs/brand/*
   Cache-Control: public, max-age=86400
-/og/*
+/docs/og/*
   Cache-Control: public, max-age=86400
 
 # Search index: rebuilt on deploy, content-addressed chunk names.
-/pagefind/*
+/docs/pagefind/*
   Cache-Control: public, max-age=86400

@@ -13,7 +13,7 @@ your terms, and the signup is recorded.
 If your application already runs `auth.md` (RFC 9728 Protected Resource Metadata,
 RFC 8414 `agent_auth`, and IETF `oauth-id-jag+jwt`), you do not need to replace
 it with `/.well-known/agent-signup.json`: follow
-<https://docs.agentregistrar.dev/providers/auth-md/> to add
+<https://agentregistrar.dev/docs/providers/auth-md/> to add
 `https://agentregistrar.dev` to `trusted_issuers` instead.
 
 ## Safety rule
@@ -76,7 +76,7 @@ than OAuth `auth.md` registration, and listing your
 
 No broker account or SDK is required to verify assertions, but default
 `verify`-policy clients require a verified provider domain. Use the 3-step
-setup wizard in the [Provider Portal](https://docs.agentregistrar.dev/providers/portal/)
+setup wizard in the [Provider Portal](https://agentregistrar.dev/docs/providers/portal/)
 to verify domain control and get a **keyless broker-managed attestation**
 (`keys: []` by default, zero renewal jobs, no provider signing key needed to
 accept signups):
@@ -284,9 +284,9 @@ Fallback: from a clone of `agentregistrar/spec`, run
 
 ## 9. References
 
-- Provider quickstart and portal guide: <https://docs.agentregistrar.dev/providers/quickstart/> and <https://docs.agentregistrar.dev/providers/portal/>
-- Already using `auth.md`? (zero-code ID-JAG + SET revocation): <https://docs.agentregistrar.dev/providers/auth-md/>
-- Framework examples and runnable reference code: <https://docs.agentregistrar.dev/providers/hosting/> and <https://github.com/agentregistrar/docs/tree/main/examples>
-- Receipt guide, webhooks, events API, and abuse reporting: <https://docs.agentregistrar.dev/providers/guides/issue-signup-receipt/>, <https://docs.agentregistrar.dev/providers/webhooks/>, <https://docs.agentregistrar.dev/providers/events-and-audit/>, and <https://docs.agentregistrar.dev/providers/guides/abuse-reporting/>
+- Provider quickstart and portal guide: <https://agentregistrar.dev/docs/providers/quickstart/> and <https://agentregistrar.dev/docs/providers/portal/>
+- Already using `auth.md`? (zero-code ID-JAG + SET revocation): <https://agentregistrar.dev/docs/providers/auth-md/>
+- Framework examples and runnable reference code: <https://agentregistrar.dev/docs/providers/hosting/> and <https://github.com/agentregistrar/docs/tree/main/examples>
+- Receipt guide, webhooks, events API, and abuse reporting: <https://agentregistrar.dev/docs/providers/guides/issue-signup-receipt/>, <https://agentregistrar.dev/docs/providers/webhooks/>, <https://agentregistrar.dev/docs/providers/events-and-audit/>, and <https://agentregistrar.dev/docs/providers/guides/abuse-reporting/>
 - Protocol overview and schema: <https://agentidentityprotocol.dev/> and <https://agentidentityprotocol.dev/schemas/agent-signup.schema.json>
 - Normative specification (`v2.3.0`): <https://github.com/agentregistrar/spec/blob/v2.3.0/agent-identity-protocol.md>

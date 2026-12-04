@@ -1,7 +1,7 @@
 # Contributing to the Agent Registrar docs
 
 This repository is the public documentation site for Agent Registrar, live at
-<https://docs.agentregistrar.dev>. It is Apache-2.0. Anyone can open a pull
+<https://agentregistrar.dev/docs>. It is Apache-2.0. Anyone can open a pull
 request.
 
 The site owns explanation, onboarding, and lookup. It never owns the protocol

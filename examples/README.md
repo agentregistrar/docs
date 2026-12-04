@@ -120,7 +120,7 @@ are testing that path.
 
 ## Documentation
 
-- [Hosting and framework examples](https://docs.agentregistrar.dev/providers/hosting/)
-- [Provider prompt kit](https://docs.agentregistrar.dev/providers/prompt-kit/)
-- [Receipts and context guide](https://docs.agentregistrar.dev/providers/guides/issue-signup-receipt/) (discover `signup_receipt_endpoint` from `/.well-known/agent-broker.json` and deliver Contract F receipts asynchronously)
-- [Receive signed webhooks](https://docs.agentregistrar.dev/providers/webhooks/) (HMAC-SHA256 verification for Cloudflare Workers and Node.js)
+- [Hosting and framework examples](https://agentregistrar.dev/docs/providers/hosting/)
+- [Provider prompt kit](https://agentregistrar.dev/docs/providers/prompt-kit/)
+- [Receipts and context guide](https://agentregistrar.dev/docs/providers/guides/issue-signup-receipt/) (discover `signup_receipt_endpoint` from `/.well-known/agent-broker.json` and deliver Contract F receipts asynchronously)
+- [Receive signed webhooks](https://agentregistrar.dev/docs/providers/webhooks/) (HMAC-SHA256 verification for Cloudflare Workers and Node.js)

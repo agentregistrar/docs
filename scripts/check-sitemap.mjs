@@ -18,11 +18,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
-const DIST = join(ROOT, "dist");
-const SITE_ORIGIN = "https://docs.agentregistrar.dev";
-const SITEMAP_INDEX = join(DIST, "sitemap-index.xml");
-const SITEMAP_ALIAS = join(DIST, "sitemap.xml");
-const ROBOTS = join(DIST, "robots.txt");
+const CF_DIST = join(ROOT, ".cf-dist");
+const DOCS_DIST = join(CF_DIST, "docs");
+const SITE_ORIGIN = "https://agentregistrar.dev/docs/";
+const SITEMAP_INDEX = join(DOCS_DIST, "sitemap-index.xml");
+const SITEMAP_ALIAS = join(DOCS_DIST, "sitemap.xml");
+const ROBOTS = join(DOCS_DIST, "robots.txt");
 
 const LAST_MOD = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z)?$/;
 
@@ -44,8 +45,8 @@ function localFileFor(url) {
   const pathname = new URL(url).pathname;
   const clean = pathname.replace(/\/+$/, "") || "/";
   return clean === "/"
-    ? join(DIST, "index.html")
-    : join(DIST, clean, "index.html");
+    ? join(CF_DIST, "index.html")
+    : join(CF_DIST, clean.replace(/^\//, ""), "index.html");
 }
 
 const indexXml = read(SITEMAP_INDEX, "sitemap-index.xml");
@@ -57,7 +58,7 @@ if (indexXml) {
   if (childMaps.length === 0) problems.push("sitemap-index.xml lists no child sitemap");
 
   for (const childUrl of childMaps) {
-    const childPath = join(DIST, new URL(childUrl).pathname.replace(/^\//, ""));
+    const childPath = join(CF_DIST, new URL(childUrl).pathname.replace(/^\//, ""));
     const childXml = read(childPath, `sitemap child ${childUrl}`);
     if (!childXml) continue;
 

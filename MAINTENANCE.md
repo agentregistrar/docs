@@ -1,6 +1,6 @@
 # Maintaining the Agent Registrar docs
 
-This is the runbook for keeping <https://docs.agentregistrar.dev> true after a
+This is the runbook for keeping <https://agentregistrar.dev/docs> true after a
 change. It covers spec releases, broker and portal changes, harness updates,
 renames and redirects, freshness audits, incidents, rollback, and theme changes.
 

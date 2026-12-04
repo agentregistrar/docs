@@ -7,7 +7,7 @@ import { tableScroll } from "@cloudflare/nimbus-docs/markdown";
 import { terminalShikiTheme } from "./src/styles/shiki-terminal";
 
 const nimbusConfig = defineNimbusConfig({
-  site: "https://docs.agentregistrar.dev",
+  site: "https://agentregistrar.dev",
   title: "Agent Registrar Docs",
   description:
     "Documentation for the Agent Identity Protocol, the Agent Registrar broker, and the harnesses that use them.",
@@ -17,8 +17,8 @@ const nimbusConfig = defineNimbusConfig({
   socialImage: "/og/docs-default.png",
   socialImageAlt: "agentregistrar_ docs - agent identity, brokered.",
   head: [
-    { tag: "link", attrs: { rel: "apple-touch-icon", href: "/apple-touch-icon.png" } },
-    { tag: "link", attrs: { rel: "manifest", href: "/site.webmanifest" } },
+    { tag: "link", attrs: { rel: "apple-touch-icon", href: "/docs/apple-touch-icon.png" } },
+    { tag: "link", attrs: { rel: "manifest", href: "/docs/site.webmanifest" } },
     // Ahrefs Site Analytics. The key is public: it ships in the page HTML.
     {
       tag: "script",
@@ -96,6 +96,7 @@ function permanentRedirectPairs(
 }
 
 export default defineConfig({
+  base: "/docs",
   output: "static",
   // The Terminal voice is ASCII-only; keep straight quotes in rendered text.
   // One neutral syntax theme: D8 tokens only, no rainbow highlighting.

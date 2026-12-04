@@ -224,7 +224,7 @@ Each is intentional. None changes a D8 value.
 5. **Per-page OG generation** (the broker's OG is deferred; D11 owns the public
    default). Reason: every docs page needs a title card. Nimbus's OG page type
    does not expose the sidebar section, so cards use the page title plus
-   `docs.agentregistrar.dev`; recorded as a known limitation, not a new design.
+   `agentregistrar.dev/docs`; recorded as a known limitation, not a new design.
 6. **Docs `h1` is 26/32** rather than the public landing's 34/40 bold hero.
    Reason: D8 reserves `text-3xl` for landing only; docs pages are working
    surfaces, not marketing pages.
@@ -270,7 +270,7 @@ muted label beside the wordmark. D8 values win; no other conflict was found.
 | Wordmark | Text-rendered `agentregistrar_` in IBM Plex Mono 600, trailing `_` accent. `src/components/Wordmark.astro` for the shell; `public/brand/wordmark.svg` is a text export for third parties. No image wordmark is used in the UI. |
 | Favicon / app icon | D8 section 2.2 geometry: `#0a0a0a` 32x32, `#3fb950` bar `x=8 y=19 w=16 h=3`. `public/brand/favicon.svg` is the source; `public/favicon.svg` is the served copy. |
 | PWA / touch icons | Generated from the same rectangles with Pillow: `favicon.ico` (16/32), `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`. `public/site.webmanifest` references them. |
-| OG default | `public/og/docs-default.svg` (source), rendered 1:1 at 1200x630 to `public/og/docs-default.png` with the installed headless Chromium. Solid `#0a0a0a`, 1px `#242424` side rules, `agentregistrar_`, `/ docs`, `agent identity, brokered.`, `docs.agentregistrar.dev`. No gradient, shadow or illustration. |
+| OG default | `public/og/docs-default.svg` (source), rendered 1:1 at 1200x630 to `public/og/docs-default.png` with the installed headless Chromium. Solid `#0a0a0a`, 1px `#242424` side rules, `agentregistrar_`, `/ docs`, `agent identity, brokered.`, `agentregistrar.dev/docs`. No gradient, shadow or illustration. |
 | Per-page OG | Nimbus route `src/pages/og/[...slug].ts` + `_og-card-config.ts`, one solid-color card per page, IBM Plex Mono. Fallback `src/pages/og.png.ts`. |
 | Fonts | IBM Plex Mono 400/500/600/700. Site: `@fontsource/ibm-plex-mono` 5.3.0 (woff2, self-hosted). OG/canvas: TTF from the IBM Plex repository (`packages/plex-mono/fonts/complete/ttf`), stored in `public/fonts/`. OFL-1.1. No other family is installed. |
 | Social metadata | `astro.config.ts`: `socialImage: /og/docs-default.png`, `socialImageAlt`; NimbusHead emits `og:type`, title, description, image, dimensions and `twitter:card`; canonical URL comes from `site`. No tracking pixels. |

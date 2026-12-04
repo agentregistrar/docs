@@ -170,6 +170,6 @@ Verdict rules:
 ## 7. References
 
 - Protocol overview and validator guide: <https://agentidentityprotocol.dev/> and <https://agentidentityprotocol.dev/validate/>
-- Validate and register guide: <https://docs.agentregistrar.dev/providers/guides/validate-and-register/>
+- Validate and register guide: <https://agentregistrar.dev/docs/providers/guides/validate-and-register/>
 - Normative specification (`v2.2.0`): <https://github.com/agentregistrar/spec/blob/v2.2.0/agent-identity-protocol.md>
 - Implementation registry: <https://github.com/agentregistrar/spec/blob/main/registry/README.md>
