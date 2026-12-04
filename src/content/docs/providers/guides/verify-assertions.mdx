@@ -2,14 +2,14 @@
 title: Verify assertions
 description: Verify EdDSA agent assertions against broker JWKS, enforce claim, purpose, and replay rules, and test locally with a fixture.
 audience: human
-verifiedAgainst: "spec v2.2.0, 2026-11-23"
+verifiedAgainst: "spec v2.4.0, 2026-12-04"
 sidebar:
   order: 6
 ---
 
 Accept a signup or Day-2 login request only when the compact `EdDSA` JWT in `Authorization: Bearer <jwt>` passes every signature, claim, `purpose`, terms, and replay check.
 
-Verifying incoming assertions requires no broker account and no SDK: fetch the issuer's public JWKS from `GET <iss>/.well-known/jwks.json` and check the signed claims locally. See [spec section 7](https://agentidentityprotocol.dev/spec/v2.3/#7-assertion-agent_signup-and-agent_login-handshakes) for the normative claim and handshake rules and [Error codes](/reference/error-codes/) for the complete error envelope.
+Verifying incoming assertions requires no broker account and no SDK: fetch the issuer's public JWKS from `GET <iss>/.well-known/jwks.json` and check the signed claims locally. See [spec section 7](https://agentidentityprotocol.dev/spec/v2.4/#7-assertion-agent_signup-and-agent_login-handshakes) for the normative claim and handshake rules and [Error codes](/reference/error-codes/) for the complete error envelope.
 
 ## Verification checklist and error codes
 
@@ -18,7 +18,7 @@ Map each failed check to its fixed error code in `{ "error": "<code>", "error_de
 | Check | Requirement | Failure status and code |
 | :--- | :--- | :--- |
 | Bearer header | `Authorization: Bearer <jwt>` is present. | `400 invalid_request` |
-| JOSE header and signature | `alg` is `EdDSA`, `typ` is `agent-id+jwt`, key selected by `kid` from `<iss>/.well-known/jwks.json`. Reject `jku` and `x5u` headers. | `401 invalid_assertion` |
+| JOSE header and signature | Enforce an explicit algorithm allowlist (`alg` is `EdDSA`; never `alg: "none"`), `typ` is `agent-id+jwt`, key selected by `kid` from `<iss>/.well-known/jwks.json`. Reject `jku` and `x5u` headers. | `401 invalid_assertion` |
 | Expiry | `exp` has not passed (at most 60 seconds of clock skew). | `401 assertion_expired` |
 | Lifetime | `exp - iat` is positive and at most 300 seconds (5 minutes). | `401 invalid_assertion` |
 | Issued at | `iat` is not more than 60 seconds in the future. | `401 invalid_assertion` |
@@ -30,7 +30,7 @@ Map each failed check to its fixed error code in `{ "error": "<code>", "error_de
 | Terms binding | `delegation.accepted_rp_tos_url` matches your current `terms.url` (trailing slashes normalized). Also compare `delegation.accepted_rp_tos_hash` when `terms.url` serves deterministic UTF-8 bytes, and check `delegation.accepted_rp_tos_version` on `agent_login` (`409 terms_reacceptance_required`). | `409 tos_hash_mismatch` |
 | Replay and idempotency | Unique account key `(iss, human.id)` (or `(iss, agent.id)`). On `agent_signup`, same `jti` for the same account resolves (`200`, `resolution: "resolved"`, no credential) while conflicting reuse rejects. On `agent_login`, enforce single-use `jti` (`409 assertion_replayed`). | `409 assertion_replayed` |
 
-If a JWKS fetch fails transiently, return a retryable `503` response rather than caching a failure or bypassing verification. Always read identity and delegation claims strictly from the verified JWT payload; never trust unverified identity fields in the request body.
+When loading `<iss>/.well-known/jwks.json`, ignore unknown `kty`, `crv`, or `alg` entries without failing the JWKS load, enforce an explicit algorithm allowlist (never accepting `alg: "none"`), and support JWKS response bodies up to at least 256 KiB. If a JWKS fetch fails transiently, return a retryable `503` response rather than caching a failure or bypassing verification. Always read identity and delegation claims strictly from the verified JWT payload; never trust unverified identity fields in the request body.
 
 ## Reference verifier
 

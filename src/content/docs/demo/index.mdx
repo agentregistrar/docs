@@ -112,19 +112,19 @@ Run the published [`@agentregistrar/discovery` validator](https://agentidentityp
 
 ```bash
 # Reference Provider: Alpha attestation, broker-managed
-npx @agentregistrar/discovery@2.3.0 validate \
+npx @agentregistrar/discovery@2.4.0 validate \
   https://reference.agentregistrardemorp.com/.well-known/agent-signup.json \
   --json --probe-jwks --verify-attestation --require-attestation \
   --trusted-rp-broker https://alpha.agentregistrardemobroker.com
 
 # Federated Provider: Beta attestation, provider-managed
-npx @agentregistrar/discovery@2.3.0 validate \
+npx @agentregistrar/discovery@2.4.0 validate \
   https://federated.agentregistrardemorp.com/.well-known/agent-signup.json \
   --json --probe-jwks --verify-attestation --require-attestation \
   --trusted-rp-broker https://beta.agentregistrardemobroker.com
 
 # Unverified Provider: conformant, unverified
-npx @agentregistrar/discovery@2.3.0 validate \
+npx @agentregistrar/discovery@2.4.0 validate \
   https://unverified.agentregistrardemorp.com/.well-known/agent-signup.json \
   --json --probe-jwks
 ```
@@ -228,6 +228,6 @@ pnpm dev
 - [Provider quickstart](/providers/quickstart/): implement discovery and assertion verification on your own service.
 - [Trust and limits](/start/trust-and-limits/): policy, verification boundaries, and known gaps.
 - [Validate and register](/providers/guides/validate-and-register/): validator usage and registry snapshots.
-- [Specification](https://agentidentityprotocol.dev/spec/v2.3/): the normative protocol contract.
+- [Specification](https://agentidentityprotocol.dev/spec/v2.4/): the normative protocol contract.
 - [Demo Network Hub](https://agentregistrardemobroker.com): live runner, Wire Inspector, and Provider Workbench.
 - [Demo RP Directory](https://agentregistrardemorp.com): live host status for the simulated relying parties.

@@ -67,7 +67,7 @@ Native providers do not need OAuth `auth.md` endpoints. If you also want
 `auth.md`-aware coding agents that fetch `/auth.md` directly to discover your
 native signup endpoint, serve `GET /auth.md` (`200 OK`,
 `Content-Type: text/markdown; charset=utf-8`) stating that this service uses the
-Agent Identity Protocol (wire `protocol_version: "2.0"`, spec `v2.3.0`) rather
+Agent Identity Protocol (wire `protocol_version: "2.0"`, spec `v2.4.0`) rather
 than OAuth `auth.md` registration, and listing your
 `/.well-known/agent-signup.json`, signup/login/terms URLs, and
 `https://agentregistrar.dev/mcp` (`identity_signup`).
@@ -268,16 +268,16 @@ If you configure outbound webhooks in the Provider Portal or via
 
 ## 8. Validate and register
 
-Run the `@agentregistrar/discovery@2.3.0` conformance validator with `npx`
+Run the `@agentregistrar/discovery@2.4.0` conformance validator with `npx`
 before publishing:
 
 ```bash
-npx @agentregistrar/discovery@2.3.0 validate https://your-service.example/.well-known/agent-signup.json --verify-attestation --trusted-rp-broker https://agentregistrar.dev --json
+npx @agentregistrar/discovery@2.4.0 validate https://your-service.example/.well-known/agent-signup.json --verify-attestation --trusted-rp-broker https://agentregistrar.dev --json
 ```
 
 Exit `0` means conformant, `1` means not conformant (or failed attestation
 under `--require-attestation`), `2` means transport/availability failure.
-Report the validator version (`2.3.0`) with the result.
+Report the validator version (`2.4.0`) with the result.
 
 Fallback: from a clone of `agentregistrar/spec`, run
 `pnpm validate:discovery` with the same arguments.
@@ -289,4 +289,4 @@ Fallback: from a clone of `agentregistrar/spec`, run
 - Framework examples and runnable reference code: <https://agentregistrar.dev/docs/providers/hosting/> and <https://github.com/agentregistrar/docs/tree/main/examples>
 - Receipt guide, webhooks, events API, and abuse reporting: <https://agentregistrar.dev/docs/providers/guides/issue-signup-receipt/>, <https://agentregistrar.dev/docs/providers/webhooks/>, <https://agentregistrar.dev/docs/providers/events-and-audit/>, and <https://agentregistrar.dev/docs/providers/guides/abuse-reporting/>
 - Protocol overview and schema: <https://agentidentityprotocol.dev/> and <https://agentidentityprotocol.dev/schemas/agent-signup.schema.json>
-- Normative specification (`v2.3.0`): <https://github.com/agentregistrar/spec/blob/v2.3.0/agent-identity-protocol.md>
+- Normative specification (`v2.4.0`): <https://github.com/agentregistrar/spec/blob/v2.4.0/agent-identity-protocol.md>

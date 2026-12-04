@@ -2,7 +2,7 @@
 title: Publish discovery
 description: Author an identity-only agent-signup.json document, host stable UTF-8 terms bytes, and configure optional attestation modes.
 audience: human
-verifiedAgainst: "spec v2.2.0, 2026-11-23"
+verifiedAgainst: "spec v2.4.0, 2026-12-04"
 sidebar:
   order: 5
 ---
@@ -46,11 +46,13 @@ This example passes the conformance validator with zero errors and zero warnings
 }
 ```
 
+You may also include optional `signing_algs_supported` (a non-empty unique array of whitespace-free JWS `alg` strings, defaulting to `["EdDSA"]` when omitted) to advertise supported signing algorithms.
+
 ### What stays out of discovery
 
 Do not include product catalogs, SKUs, pricing tiers, quotas, provisioning endpoints, OTP/email-signup routes, or credentials anywhere in `agent-signup.json` - including under `extensions`. The validator rejects vendor capability fields at any nesting depth.
 
-Use `extensions` only for reverse-DNS non-capability metadata such as a status page or support URL. Product APIs and usage guides belong in an optional post-signup [context guide](/providers/guides/issue-signup-receipt/#post-signup-context-guide). See [Discovery fields](https://agentidentityprotocol.dev/spec/v2.3/#5-discovery-document-reference-identity-only) and [Scope boundaries](https://agentidentityprotocol.dev/scope-boundaries/) for normative field definitions.
+Use `extensions` only for reverse-DNS non-capability metadata such as a status page or support URL. Product APIs and usage guides belong in an optional post-signup [context guide](/providers/guides/issue-signup-receipt/#post-signup-context-guide). See [Discovery fields](https://agentidentityprotocol.dev/spec/v2.4/#5-discovery-document-reference-identity-only) and [Scope boundaries](https://agentidentityprotocol.dev/scope-boundaries/) for normative field definitions.
 
 Upgrading an older discovery document? See the [protocol changelog](https://agentidentityprotocol.dev/releases/) for breaking changes such as URL-hosted `terms` and `attestation: { mode, uri }`.
 
@@ -114,7 +116,7 @@ Verification proves domain control (or legal-entity evidence where reviewed), no
 Check the live document before taking traffic:
 
 ```bash
-npx @agentregistrar/discovery@2.2.0 validate https://example.com/.well-known/agent-signup.json --probe-jwks --json
+npx @agentregistrar/discovery@2.4.0 validate https://example.com/.well-known/agent-signup.json --probe-jwks --json
 ```
 
 ## Next steps

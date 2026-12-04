@@ -52,19 +52,19 @@ domain; a conformant provider without one is unverified, not invalid. See
 **Delegated scopes.** The permissions stored on an agent sub-identity and
 embedded in assertions as `delegation.scopes`. Newly created agents start with
 `tos:accept`, `signup:free_tier`, and `inbox:read`. See [Assertion
-claims](https://agentidentityprotocol.dev/spec/v2.3/#7-assertion-agent_signup-and-agent_login-handshakes).
+claims](https://agentidentityprotocol.dev/spec/v2.4/#7-assertion-agent_signup-and-agent_login-handshakes).
 
 ## Protocol artifacts
 
 **Agent Identity Protocol.** The open Apache-2.0 agent-signup and Day-2
 re-login contract. Its prose name is Agent Identity Protocol; its wire
 identifier is `agent-identity-protocol`; its wire version is `2.0`
-(`protocol_version: "2.0"`). The current specification release is `v2.3.0`. See
+(`protocol_version: "2.0"`). The current specification release is `v2.4.0`. See
 [Protocol](https://agentidentityprotocol.dev/).
 
 **Protocol version.** The wire version carried in discovery `protocol_version`
 (`"2.0"`), distinct from the specification document and package release tag
-(`v2.3.0`).
+(`v2.4.0`).
 
 **Discovery document.** The identity-only JSON served at
 `GET /.well-known/agent-signup.json` on the provider's canonical origin:
@@ -72,23 +72,23 @@ protocol name and version, `audience`, `provider_name`, `issuer_allowlist`,
 `required_scopes`, `terms` (`version`, `url`), optional `attestation`,
 `endpoints.agent_signup`, and optional `endpoints.agent_login` (Day-2
 re-authentication). It never carries catalogs, pricing, or provisioning
-endpoints. See [Discovery fields](https://agentidentityprotocol.dev/spec/v2.3/#5-discovery-document-reference-identity-only).
+endpoints. See [Discovery fields](https://agentidentityprotocol.dev/spec/v2.4/#5-discovery-document-reference-identity-only).
 
 **Issuer allowlist.** The `issuer_allowlist` array in discovery naming exact
 broker origins the provider accepts. The assertion's `iss` must match one entry
 exactly or the provider rejects it with `issuer_not_allowed`. See [Discovery
-fields](https://agentidentityprotocol.dev/spec/v2.3/#51-required-fields).
+fields](https://agentidentityprotocol.dev/spec/v2.4/#51-required-fields).
 
 **Required scopes.** The `required_scopes` array in discovery naming scopes the
 provider requires at signup (always including `tos:accept`). Missing any entry
 produces `insufficient_scope`. See [Discovery
-fields](https://agentidentityprotocol.dev/spec/v2.3/#51-required-fields).
+fields](https://agentidentityprotocol.dev/spec/v2.4/#51-required-fields).
 
 **Terms.** The provider's agreement identified in discovery by `terms.url` and
 `terms.version`. At signup, the broker fetches `terms.url` and computes a
 SHA-256 hash over the exact UTF-8 response bytes, recording it in
 `delegation.accepted_rp_tos_hash` and the Activity audit trail. See [terms
-binding](https://agentidentityprotocol.dev/spec/v2.3/#6-tos-binding).
+binding](https://agentidentityprotocol.dev/spec/v2.4/#6-tos-binding).
 
 **Master Agent Delegation Agreement (Master ToS).** The single agreement a human
 owner accepts with the broker to authorize agents to accept provider terms on
@@ -101,7 +101,7 @@ and limits](/start/trust-and-limits/).
 (`"signup"` with 5-minute default TTL, or `"login"` with uncached 120-second TTL
 and single-use `jti`), and accepted terms for one exact `aud`. Minted by
 `identity_signup` or `identity_login` and sent verbatim inside `signup_request`
-or `login_request`. See [assertion and handshake rules](https://agentidentityprotocol.dev/spec/v2.3/#7-assertion-agent_signup-and-agent_login-handshakes).
+or `login_request`. See [assertion and handshake rules](https://agentidentityprotocol.dev/spec/v2.4/#7-assertion-agent_signup-and-agent_login-handshakes).
 
 **JTI.** The unique identifier on a signed token: `jti_...` on an assertion,
 `srp_...` on a signup receipt, or `abr_...` on an abuse report. A provider
@@ -130,19 +130,19 @@ occurred, signed with a key listed in the provider's historical attestation.
 Submitted asynchronously server-to-server via Contract F (discovered from
 `signup_receipt_endpoint` in `/.well-known/agent-broker.json`, falling back to
 `POST /api/broker/signup-receipt`) or by the agent via `identity_record_signup`.
-Not a provider credential. See [Receipt and context](https://agentidentityprotocol.dev/spec/v2.3/#11-contract-e-identity-facts--the-context-pointer).
+Not a provider credential. See [Receipt and context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-facts--the-context-pointer).
 
 **Context guide (context pointer).** Optional hash-pinned pointer
 (`context.url` and `context.sha256`) returned at signup and inside a receipt,
 linking to the provider's post-signup guide (commonly `SKILL.md`) on the signup
 endpoint's registrable domain. The agent fetches the guide, verifies the
 SHA-256 digest, and treats it as untrusted data. See [Receipt and
-context](https://agentidentityprotocol.dev/spec/v2.3/#11-contract-e-identity-facts--the-context-pointer).
+context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-facts--the-context-pointer).
 
 **Resolution.** Optional signup response field: `"created"` when a new account
 was created, or `"resolved"` when an existing account was matched idempotently.
 `"resolved"` is a success and must not mint duplicate credentials or mail. See
-[Receipt and context](https://agentidentityprotocol.dev/spec/v2.3/#11-contract-e-identity-facts--the-context-pointer).
+[Receipt and context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-facts--the-context-pointer).
 
 **Provider credential.** The vendor secret (such as an API key) returned once by
 the provider in the signup response. The broker never stores, proxies, or sees
@@ -157,7 +157,7 @@ optional `keys[]` (may be empty `[]` for keyless broker-managed verification).
 Discovery publishes only the `attestation` source object (`mode: "broker" |
 "provider"`, `uri`), never the raw token. Public prose uses this term so bare
 "provider credential" keeps its signup-secret meaning. See [Discovery
-fields](https://agentidentityprotocol.dev/spec/v2.3/#5-discovery-document-reference-identity-only).
+fields](https://agentidentityprotocol.dev/spec/v2.4/#5-discovery-document-reference-identity-only).
 
 **Verified provider / unverified provider.** Whether a provider's optional
 verification credential verified under the human owner's trust policy at
@@ -184,7 +184,7 @@ validator](https://agentidentityprotocol.dev/validate/).
 agent submitted the provider-signed receipt via `identity_record_signup`), or
 historical `agent_self_reported`. Only `rp_callback` and `rp_signed` with a
 verified attestation give an abuse report standing. See [Receipt and
-context](https://agentidentityprotocol.dev/spec/v2.3/#11-contract-e-identity-facts--the-context-pointer).
+context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-facts--the-context-pointer).
 
 ## MCP and transport
 
@@ -240,4 +240,4 @@ reporting](/providers/guides/abuse-reporting/).
 
 - [How it works](/start/how-it-works/) for the visual overview of the signup flow.
 - [Error codes](/reference/error-codes/) for the codes named in these definitions.
-- [Specification](https://agentidentityprotocol.dev/spec/v2.3/) for the normative contract behind each term.
+- [Specification](https://agentidentityprotocol.dev/spec/v2.4/) for the normative contract behind each term.
