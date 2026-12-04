@@ -90,7 +90,7 @@
 	--shadow-*: initial;
 
 	/* Layout, not new brand values. */
-	--width-docs: 80rem;
+	--width-docs: 72rem;
 	--width-docs-article: 44rem;
 	--width-docs-sidebar: 15rem;
 	--width-docs-toc: 12rem;

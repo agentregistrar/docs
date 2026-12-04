@@ -42,7 +42,7 @@ const isActive = (href: string): boolean => {
 ---
 
 <header class="sticky top-0 z-30 border-b border-line bg-background">
-  <div class="mx-auto flex h-12 w-full max-w-(--width-docs) items-center justify-between gap-3 px-4 lg:px-6">
+  <div class="mx-auto flex h-12 w-full max-w-(--width-docs) items-center justify-between gap-3 px-6">
     <div class="flex min-w-0 items-center gap-3">
       <slot name="brand">
         <a href={homeHref} class="inline-flex min-h-11 shrink-0 items-center no-underline" aria-label="Agent Registrar docs home">
@@ -51,7 +51,7 @@ const isActive = (href: string): boolean => {
         </a>
       </slot>
 
-      <nav aria-label="Primary" class="ml-2 hidden items-center gap-4 border-l border-line pl-4 lg:flex">
+      <nav aria-label="Primary" class="ml-6 hidden items-center gap-4 lg:flex">
         {primaryNav.map((item) => (
           <a
             href={resolveSectionHref(item.href)}
