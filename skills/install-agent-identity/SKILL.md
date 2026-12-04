@@ -103,19 +103,19 @@ MCP on Sandbox Broker Alpha at `https://alpha.agentregistrardemobroker.com/mcp`)
      and `fallback_login_hint`. When `identity_request` is non-null, execute
      Step 1 (`POST` `identity_request.url` with `Content-Type: application/json`
      and `{ "type": "identity_assertion", "assertion_type": "urn:ietf:params:oauth:token-type:id-jag", "assertion": "<id_jag_jwt>" }`)
-     and read the service-signed `identity_assertion` returned on HTTP `200`,
-     then execute Step 2 (`POST` `token_exchange_request.url` with
+     and read the service-signed assertion (`identity.assertion` or
+     `identity_assertion`) returned on HTTP `200`, then execute Step 2
+     (`POST` `token_exchange_request.url` with
      `Content-Type: application/x-www-form-urlencoded` and
      `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=<service_identity_assertion>`,
      replacing `<identity_assertion_from_identity_request_response>`, or using
      the direct ID-JAG when `identity_request` is `null`). Follow `next_steps`
      for `200`, `401 login_required` (retry with `require_fresh_auth: true`),
-     `401 interaction_required` (service claim/authorization URL), and `400
-     invalid_issuer` / `issuer_not_enabled` or `auth_md_fallback_available`
-     (`service_auth` `{"type":"service_auth","login_hint":"<fallback_login_hint>"}`
-     + `claim_token` polling with
-     `grant_type=urn:workos:agent-auth:grant-type:claim`, or
-     `fallback_login_hint`).
+     `401 interaction_required` (service claim ceremony or `fallback_login_hint`),
+     and `400 invalid_issuer` / `issuer_not_enabled` or
+     `auth_md_fallback_available` (follow `next_steps` / `error.next_step` to
+     run the service's `service_auth` / claim ceremony, or fall back to
+     `fallback_login_hint` / `error.extra.fallback_login_hint`).
 2. Send `signup_request` verbatim: `POST` `signup_request.url` with exact
    `signup_request.headers` (`Authorization: Bearer <jwt>` and
    `Content-Type: application/json`) and raw body `{}`.
@@ -217,7 +217,7 @@ error codes:
 | `terms_approval_required` | no | Human enabled strict terms approval in `/settings`. Direct the human to `approval_url` (or emailed link) to approve, then retry `identity_login`. |
 | `auth_md_approval_required` | no | First-time or expired 24h approval for an `auth.md` service. Direct the human to `error.extra.approval_url`, then retry the same tool call. |
 | `auth_md_reauth_required` | no | `require_fresh_auth: true` was passed and `auth_time` is older than 15m. Direct the human to `error.extra.approval_url` to re-authenticate, then retry without `require_fresh_auth`. |
-| `auth_md_fallback_available` | no | `auth.md` service does not support or trust ID-JAG from this broker. Follow `error.next_step` with `service_auth` (`{"type":"service_auth","login_hint":"<fallback_login_hint>"}`) + `claim_token` polling (`grant_type=urn:workos:agent-auth:grant-type:claim`), or `error.extra.fallback_login_hint`. |
+| `auth_md_fallback_available` | no | `auth.md` service does not support or trust ID-JAG from this broker. Follow `error.next_step` to run the service's `service_auth` / claim ceremony (or fall back to `error.extra.fallback_login_hint`). |
 | `signup_token_invalid` | no | Receipt failed verification. Re-run `identity_signup` + `POST` for a fresh receipt (conformant providers resolve existing accounts idempotently), then record it. |
 | `signup_token_not_linked`, `signup_token_ownership_mismatch` | no | Stop. Ensure `identity_signup` ran for this agent and the receipt belongs to this agent. |
 | `message_not_found` | no | Call `inbox_read` with `{}` to list valid message ids for this agent. |
