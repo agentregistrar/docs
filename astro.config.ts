@@ -60,6 +60,11 @@ const nimbusConfig = defineNimbusConfig({
         collapsed: false,
       },
       {
+        label: "MCP Gateways",
+        autogenerate: { directory: "mcp-gateways" },
+        collapsed: false,
+      },
+      {
         label: "Protocol",
         link: "https://agentidentityprotocol.dev/",
       },
