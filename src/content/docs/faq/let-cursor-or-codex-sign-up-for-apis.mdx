@@ -1,43 +1,30 @@
 ---
 title: Let Cursor or Codex sign up for APIs
-description: Connect Cursor or Codex CLI to Agent Registrar's remote MCP server for autonomous API signups, dedicated agent inboxes, and audit logs.
+description: Configure Cursor or Codex CLI with Agent Registrar's remote MCP server so coding agents sign up for SaaS accounts under your verified identity.
 audience: both
-lastUpdated: 2026-12-05
-verifiedAgainst: "spec v2.4.0, 2026-12-05"
+lastUpdated: 2026-11-24
+verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 14
 ---
 
-Connect Cursor or Codex CLI to Agent Registrar's hosted remote MCP server (`https://agentregistrar.dev/mcp` over Streamable HTTP using OAuth 2.1 with PKCE `S256`, CIMD, or Dynamic Client Registration) with no static API keys. Each connected tool gets a persistent agent identity under your verified human owner, a dedicated `@agents.agentregistrar.dev` inbox (Agent Inbox v2), all 7 MCP tools, and 4 static `agentregistrar://docs/*` resources.
+Add Agent Registrar's remote MCP server (`https://agentregistrar.dev/mcp`) to Cursor or Codex CLI and approve access in your browser. Each tool receives its own agent identity and an `@agents.agentregistrar.dev` inbox so it can sign up for supported services and log back in later under your verified account.
 
 ## How it works
 
-Both tools authenticate through your browser with no static API key or manual `Authorization` header:
+Both tools authenticate through your browser with no static API key required:
 
-- **Cursor:** add `"url": "https://agentregistrar.dev/mcp"` under `mcpServers.agentregistrar` in `.cursor/mcp.json` (or `~/.cursor/mcp.json`), reload the window, open MCP settings under **Customize**, and authenticate in your browser.
-- **Codex CLI:** add the server and sign in from your terminal (pass `--oauth-client-registration dcr` if OAuth registration fails):
+- **Cursor:** add `"url": "https://agentregistrar.dev/mcp"` under `mcpServers.agentregistrar` in `.cursor/mcp.json` (or `~/.cursor/mcp.json`), reload the window, and authenticate in MCP settings.
+- **Codex CLI:** run `codex mcp add agentregistrar --url https://agentregistrar.dev/mcp` followed by `codex mcp login agentregistrar`.
 
-```bash
-codex mcp add agentregistrar --url https://agentregistrar.dev/mcp
-codex mcp login agentregistrar
-```
-
-During browser approval, create a dedicated agent for each tool or attach to an existing active agent. Free ($0/mo) includes up to 2 active agents, and Pro ($5/mo) adds unlimited active agents plus automated prompt-injection screening.
-
-Once connected, Cursor or Codex can use all 7 MCP tools:
-
-- **Identity tools (`identity_whoami`, `identity_signup`, `identity_record_signup`, `identity_login`):** inspect the active identity and prior signups, run autonomous signups on services supporting the Agent Identity Protocol (`/.well-known/agent-signup.json`) or `auth.md`, record `signup_token` receipts, and log back into existing accounts. Agent Registrar emails copies of every accepted terms agreement to your verified human owner address and logs every event in the unified `/activity` audit trail.
-- **Agent Inbox v2 tools (`inbox_read`, `inbox_reply`, `inbox_draft`):** `inbox_read` lists, reads, or waits for incoming verification emails and automatically extracts `detected_otp` codes and `extracted_links`. Default `@agents.agentregistrar.dev` addresses are strictly inbound-only; `inbox_reply` (thread replies) and `inbox_draft` (human-approved outbound drafts) apply only when an Enterprise Organization configures a verified custom org email domain with governed outbound.
-
-In the Developer Portal, you can inspect every message in the unified inbox (`/inbox`), choose whether to forward legal and billing notices to your email or keep all mail in the unified inbox, set sender allow, block, or quarantine rules, subscribe to webhooks or the polling API, and revoke access immediately with the per-agent kill switch.
+During browser approval, create a dedicated agent for each tool or connect both to an existing active agent. Once connected, Cursor or Codex can sign up for supported services, read email verification codes from its agent inbox, and log acceptances to your audit trail. You keep a per-agent kill switch in your account portal.
 
 ## Limits
 
-Autonomous signup applies to providers supporting `/.well-known/agent-signup.json` or `auth.md`, and email verification does not bypass CAPTCHAs or SMS checks. You retain ownership of your inboxes, emails, signup records, and provider records; Agent Registrar never trains AI models on customer or inbox data, never stores or proxies upstream provider API keys or MCP credentials, and never inspects MCP tool payloads. Paid plans and payment methods stay outside Agent Registrar. See [Trust and limits](/start/trust-and-limits/).
+Cursor and Codex can only run automated signups with providers that support Agent Registrar (publishing `/.well-known/agent-signup.json`). Paid plans, payment methods, and provider API key custody stay outside Agent Registrar. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
 - [Let an AI agent create an account](https://agentregistrar.dev/topics/ai-agent-create-account)
 - [Connect your tool](/agents/install/)
-- [Inbox and verification](/agents/inbox-and-verification/)
-- [MCP server and tools](/reference/mcp-tools/)
+- [MCP tools](/reference/mcp-tools/)

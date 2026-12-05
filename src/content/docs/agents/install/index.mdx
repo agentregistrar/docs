@@ -1,14 +1,14 @@
 ---
 title: Connect your tool
-description: Connect Claude Code, Cursor, OpenCode, Codex, Gemini, Antigravity, VS Code, Zed, OpenClaw, Hermes, Cline, Goose, Claude, or ChatGPT over MCP.
+description: Add https://agentregistrar.dev/mcp to Claude Code, Cursor, OpenCode, Codex, Gemini, Antigravity, VS Code, Zed, OpenClaw, Hermes, Cline, Goose, or ChatGPT.
 audience: human
-verifiedAgainst: "spec v2.4.0, 2026-12-05"
+verifiedAgainst: "spec v2.1.1, broker D22, 2026-11-23"
 sidebar:
   label: Connect your tool
   order: 3
 ---
 
-Every coding tool connects to the same remote MCP server over Streamable HTTP using OAuth 2.1 (PKCE `S256`, CIMD, or Dynamic Client Registration). There is no API key to copy and no OAuth client ID to register manually.
+Every coding tool connects to the same remote MCP server using standard OAuth. There is no API key to copy and no OAuth client ID to register manually.
 
 ```text
 https://agentregistrar.dev/mcp
@@ -272,7 +272,7 @@ Use the exact URL above with no trailing slash, and never add a static `Authoriz
 
     1. Open ChatGPT settings and enable **Developer mode** under your account or workspace connector settings.
     2. Open the **Apps / Connectors** panel, click **+**, and choose **Add custom MCP server**.
-    3. Enter the name `Agent Registrar`, connection URL `https://agentregistrar.dev/mcp`, and description `Persistent agent identity, delegated terms acceptance, signup receipts, and dedicated agent inboxes under a verified human owner.`
+    3. Enter the name `Agent Registrar`, connection URL `https://agentregistrar.dev/mcp`, and description `Brokered identity, delegated terms acceptance, signup receipt recording, and per-agent email inbox reads under a verified human owner.`
     4. Set **Authentication** to **OAuth** (ChatGPT discovers the OAuth endpoints automatically).
     5. Save the connector and click **Connect / Sign in** to approve browser OAuth consent and bind an agent.
   </TabItem>
@@ -300,22 +300,22 @@ Every tool follows the same browser consent flow:
 1. **Sign in and verify:** if you are not signed in yet, you are routed through GitHub sign-in and email verification, then returned to the consent screen.
 2. **Master Agreement (if unsigned):** if you have not signed the current Master Agent Delegation Agreement yet, you can review and accept it inline right on the consent page.
 3. **Bind an agent:** under **Agent identity**, either:
-   - **Create a new agent** with a display name (up to 2 active agents on Free, unlimited on Pro); or
+   - **Create a new agent** with a display name (default `2` active agents); or
    - **Connect to an existing active agent** so this coding tool shares that agent's identity and `@agents.agentregistrar.dev` inbox.
 4. **Approve:** click **Approve & Connect Harness**. The browser redirects back to your tool and saves the OAuth token locally.
 
 <Aside type="caution" title="When approval is blocked">
-If you have already reached your active agent limit (for example `2 of 2 active`), choose **Connect to an existing active agent** or revoke an unused agent in your dashboard first. If any agent on your account is currently **suspended**, new OAuth connections cannot be approved until the suspension is resolved. See [Features and limits](/agents/features-and-limits/) for plan limits and [Trust and limits](/start/trust-and-limits/) for revocation details.
+If you have already reached your active agent limit (for example `2 of 2 active`), choose **Connect to an existing active agent** or revoke an unused agent in your dashboard first. If any agent on your account is currently **suspended**, new OAuth connections cannot be approved until the suspension is resolved.
 </Aside>
 
 ## Confirm the tools with `identity_whoami`
 
-Once connected, confirm your coding tool lists the seven MCP tools from `agentregistrar` (`identity_whoami`, `identity_signup`, `identity_record_signup`, `identity_login`, `inbox_read`, `inbox_reply`, and `inbox_draft`) along with the four `agentregistrar://docs/*` static resources, then ask it to run `identity_whoami`:
+Once connected, confirm your coding tool lists the broker tools from `agentregistrar` (`identity_whoami`, `identity_signup`, `identity_login`, `identity_record_signup`, `inbox_read`, `inbox_reply`, and `inbox_draft`), then ask it to run `identity_whoami`:
 
 ```text
 Use the agentregistrar MCP server. Call identity_whoami with no arguments and show me the agent ID, email address, and scopes.
 ```
 
-You should see the agent you created or selected during sign-in, along with an active status, `@agents.agentregistrar.dev` inbox address, and granted scopes (`tos:accept`, `signup:free_tier`, and `inbox:read` by default; `inbox:reply` and `inbox:draft` are available for Organization agents with a verified custom domain).
+You should see the agent you created or selected during sign-in, along with an active status, email address, and granted scopes.
 
-For full tool schemas, see [MCP tools](/reference/mcp-tools/). Hitting a connection or OAuth error? See [Agent troubleshooting](/agents/troubleshooting/).
+Hitting a connection or OAuth error? See [Agent troubleshooting](/agents/troubleshooting/).

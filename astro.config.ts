@@ -10,12 +10,12 @@ const nimbusConfig = defineNimbusConfig({
   site: "https://agentregistrar.dev",
   title: "Agent Registrar Docs",
   description:
-    "Documentation for Agent Registrar, the Agent Identity Protocol, Agent Inbox, and MCP Gateways.",
+    "Documentation for the Agent Identity Protocol, the Agent Registrar broker, and the harnesses that use them.",
   locale: "en",
   github: "https://github.com/agentregistrar/docs",
   editPattern: "https://github.com/agentregistrar/docs/edit/main/{path}",
   socialImage: "/og/docs-default.png",
-  socialImageAlt: "agentregistrar_ docs - Give every AI agent an identity.",
+  socialImageAlt: "agentregistrar_ docs - agent identity, brokered.",
   head: [
     { tag: "link", attrs: { rel: "apple-touch-icon", href: "/docs/apple-touch-icon.png" } },
     { tag: "link", attrs: { rel: "manifest", href: "/docs/site.webmanifest" } },
@@ -252,14 +252,5 @@ export default defineConfig({
     "/contribute/docs": "/",
     "/contribute/local-development": "/",
     "/contribute/spec": "/",
-
-    // Renamed FAQ pages.
-    "/faq/brokered-identity-vs-enterprise-workload-iam":
-      "/faq/agent-identity-vs-enterprise-workload-iam/",
-    "/faq/brokered-signup-vs-oauth-and-mcp": "/faq/agent-signup-vs-oauth-and-mcp/",
-    "/faq/claimable-resources-vs-brokered-signup":
-      "/faq/claimable-resources-vs-direct-agent-signup/",
-    "/faq/what-happens-if-the-broker-goes-down":
-      "/faq/what-happens-if-agent-registrar-goes-down/",
   }),
 });

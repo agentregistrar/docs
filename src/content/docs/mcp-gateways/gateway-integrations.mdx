@@ -7,7 +7,7 @@ sidebar:
   order: 4
 ---
 
-Connect `agentgateway` or **AWS Bedrock AgentCore Gateway** to **Agent Registrar for MCP Gateways** for hosted or in-VPC **Policy checks**, **Guardrails**, and client routing. Agent Registrar never stores or proxies upstream MCP credentials and never inspects MCP tool payloads; see [Trust and limits](/start/trust-and-limits/).
+Connect `agentgateway` or **AWS Bedrock AgentCore Gateway** to **Agent Registrar for MCP Gateways** for hosted or in-VPC **Policy checks**, **Guardrails**, and client routing.
 
 ## Before you start
 
@@ -104,7 +104,7 @@ Choose the deployment configuration that matches your gateway runtime and networ
     ```
   </TabItem>
   <TabItem label="agentgateway (In-VPC Sidecar)">
-    Run the in-VPC policy-sync sidecar (`ghcr.io/agentregistrar/gateway-sidecar:latest`, see [Gateway CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/)) to poll `ES256`-signed policy snapshots from `/api/pdp/v1/sync/snapshot`, evaluate **Policy checks** locally, and upload sanitized audit batches to `/api/pdp/v1/events/ingest`.
+    Run the in-VPC policy-sync sidecar (`ghcr.io/agentregistrar/gateway-sidecar:latest`) to poll `ES256`-signed policy snapshots from `/api/pdp/v1/sync/snapshot`, evaluate **Policy checks** locally, and upload sanitized audit batches to `/api/pdp/v1/events/ingest`.
 
     ```bash
     # Run the optional in-VPC policy-sync sidecar
@@ -113,9 +113,9 @@ Choose the deployment configuration that matches your gateway runtime and networ
     docker run -d --name ar-gateway-sidecar \
       -p 127.0.0.1:4100:4100 \
       -p 127.0.0.1:4101:4101 \
-      -e CONTROL_PLANE_URL="https://agentregistrar.dev" \
-      -e GATEWAY_SYNC_TOKEN="ar_gw_replace_with_gateway_secret" \
-      -e SYNC_INTERVAL_SECONDS="15" \
+      -e BROKER_BASE_URL="https://agentregistrar.dev" \
+      -e GATEWAY_TOKEN="ar_gw_replace_with_gateway_secret" \
+      -e SYNC_INTERVAL_MS="15000" \
       ghcr.io/agentregistrar/gateway-sidecar:latest
     ```
 

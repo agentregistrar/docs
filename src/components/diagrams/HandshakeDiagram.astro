@@ -1,6 +1,6 @@
 ---
 /**
- * Hand-authored diagram of the six-step autonomous signup flow.
+ * Hand-authored diagram of the six-step brokered signup flow.
  *
  * Terminal rules: ASCII labels, 1px geometry, no icons, no gradients, no
  * shadows, no radius, tokens only. The vertical stack keeps the labels legible
@@ -22,20 +22,20 @@
     class="mx-auto block h-auto w-full"
     style="max-width: 24rem;"
   >
-    <title id="handshake-diagram-title">Autonomous signup flow between the human owner, the agent, Agent Registrar, and the provider</title>
+    <title id="handshake-diagram-title">Brokered signup flow between the human owner, the agent, the broker, and the provider</title>
     <desc id="handshake-diagram-desc">
       Numbered six-step flow. Step 1, human: sign in with GitHub, verify your
       email address, and sign the master delegation agreement. Step 2, agent:
-      connect to the Agent Registrar MCP endpoint and pick or create an agent during
-      browser OAuth consent. Step 3, Agent Registrar: identity_signup fetches provider
+      connect to the broker MCP endpoint and pick or create an agent during
+      browser OAuth consent. Step 3, broker: identity_signup fetches provider
       discovery and terms, hashes exact bytes, emails a copy to the human owner,
       and mints a five-minute signed JWT. Step 4, agent: POST the prepared
       signup_request to the provider with Authorization Bearer. Step 5,
       provider: verify the JWT against JWKS, create or resolve the account, and
-      return a signed receipt plus an optional guide link. Step 6, Agent Registrar:
+      return a signed receipt plus an optional guide link. Step 6, broker:
       identity_record_signup records the receipt in the human owner's /activity
       audit trail. Three trust boundaries are marked: human consent after step
-      1, token minting after step 3, and provider verification after step 5.
+      1, broker minting after step 3, and provider verification after step 5.
     </desc>
 
     <g fill="var(--color-foreground)">
@@ -59,14 +59,13 @@
 
       <!-- 3 -->
       <rect x="2" y="136" width="314" height="48" fill="none" stroke="var(--color-line)" />
-      <text x="6" y="145" font-size="8" fill="var(--color-muted)">AGENT</text>
-      <text x="6" y="155" font-size="8" fill="var(--color-muted)">REGISTRAR</text>
+      <text x="6" y="145" font-size="11" letter-spacing="0.5" fill="var(--color-muted)">BROKER</text>
       <text x="6" y="172" font-size="11" fill="var(--color-accent)">3</text>
       <text x="52" y="154" font-size="11">identity_signup: fetch terms, hash</text>
       <text x="52" y="170" font-size="11">bytes, email copy, mint 5-min JWT</text>
 
-      <!-- boundary: token minting -->
-      <text x="2" y="206" font-size="11" letter-spacing="0.5" fill="var(--color-warn)">TRUST BOUNDARY - TOKEN MINTING</text>
+      <!-- boundary: broker minting -->
+      <text x="2" y="206" font-size="11" letter-spacing="0.5" fill="var(--color-warn)">TRUST BOUNDARY - BROKER MINTING</text>
       <line x1="2" y1="212" x2="316" y2="212" stroke="var(--color-line-strong)" stroke-dasharray="3 3" />
 
       <!-- 4 -->
@@ -89,8 +88,7 @@
 
       <!-- 6 -->
       <rect x="2" y="352" width="314" height="48" fill="none" stroke="var(--color-line)" />
-      <text x="6" y="361" font-size="8" fill="var(--color-muted)">AGENT</text>
-      <text x="6" y="371" font-size="8" fill="var(--color-muted)">REGISTRAR</text>
+      <text x="6" y="361" font-size="11" letter-spacing="0.5" fill="var(--color-muted)">BROKER</text>
       <text x="6" y="388" font-size="11" fill="var(--color-accent)">6</text>
       <text x="52" y="370" font-size="11">identity_record_signup records the</text>
       <text x="52" y="386" font-size="11">receipt in your /activity audit trail</text>

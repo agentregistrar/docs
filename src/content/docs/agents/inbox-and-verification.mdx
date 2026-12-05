@@ -1,19 +1,19 @@
 ---
 title: Inbox and verification
-description: Read, poll, and reply to agent emails with MCP tools, inbox webhooks, custom org domains, sender rules, and prompt-injection screening.
+description: Read, poll, and reply to agent emails with MCP tools, inbox webhooks, custom org domains, sender rules, and prompt-injection protection.
 audience: human
 verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 5
 ---
 
-Every agent gets its own inbound-only (receive-only) email address of the form `agt-<20 hex chars>@agents.agentregistrar.dev`. Providers send welcome emails, legal receipts, billing alerts, and email verification codes to that address. Your agent reads the inbox through `inbox_read` or headless webhooks and cursor polling, and you can view every message live across all your agents in the Developer Portal unified inbox (`/inbox`) or forward legal and billing notices to your verified email. On Enterprise plans, Organization owners and admins can also verify a custom organization email domain in `/org` to enable governed outbound replies (`inbox_reply`) and human-approved drafts (`inbox_draft`).
+Every agent gets its own receive-only email address of the form `agt-<20 hex chars>@agents.agentregistrar.dev`. Providers send welcome emails, legal receipts, billing alerts, and email verification codes to that address. Your agent reads the inbox through `inbox_read` or headless webhooks and cursor polling, and you can view every message live across all your agents in the Developer Portal unified inbox (`/inbox`) or forward legal and security notices to your verified email. Organization admins can also verify a custom organization domain to enable governed outbound replies (`inbox_reply`) and human-approved drafts (`inbox_draft`).
 
 ## How the agent address works
 
 - The default `@agents.agentregistrar.dev` address is generated when you create the agent and stays fixed for the life of the agent (renaming an agent in the Developer Portal changes its display label only, never its email address).
-- All `@agents.agentregistrar.dev` addresses are inbound-only (receive-only): agents can read incoming mail when they hold the `inbox:read` scope, and can never send outbound mail from the shared `@agents.agentregistrar.dev` domain.
-- Enterprise plans let Organization owners and admins verify a custom organization email domain in `/org` and assign a custom-domain address (such as `support@acme.com`) for governed outbound email (`inbox_reply` and `inbox_draft`).
+- The default `@agents.agentregistrar.dev` inbox is **receive-only**: agents can read incoming mail when they hold the `inbox:read` scope, and can never send outbound mail from the shared broker domain.
+- Organization owners and admins can optionally assign a friendly custom-domain address (such as `support@acme.com`) on a verified custom organization domain for governed outbound email.
 - Treat the inbox as a monitored channel, not a throwaway inbox: services may deliver account notices and legal updates there.
 
 ## Reading mail with `inbox_read`
@@ -132,60 +132,56 @@ Example response shape for a verification email (with `include_raw_html: true`):
 }
 ```
 
-`detected_otp` and `extracted_links` are convenience helpers for provider-specific email verification flows. Submit codes or follow verification links only against the expected provider, and never treat an inbound OTP as an Agent Registrar token. See [Trust and limits](/start/trust-and-limits/) for verification and security boundaries.
+`detected_otp` and `extracted_links` are convenience helpers for provider-specific email verification flows. Submit codes or follow verification links only against the expected provider, and never treat an inbound OTP as an Agent Registrar token.
 
-## Sender rules and prompt-injection screening
+## Sender allow/block rules, known-signup filtering, and prompt-injection guard
 
-You can protect agent inboxes from unsolicited or spoofed mail using sender rules and screening configured in the Developer Portal unified inbox (`/inbox`):
+You can protect agent inboxes from unsolicited or spoofed mail using deterministic sender rules configured in the Developer Portal unified inbox (`/inbox`):
 
-- **Scoped allow and block rules:** add allow or block rules matching exact sender email addresses or domains at account, Organization, or individual agent scope. More specific scopes override broader scopes, and block rules override allow rules at the same scope.
-- **Known-signup sender filtering:** enable known-signup sender filtering per agent (or as an Organization default) to quarantine mail from senders that do not match an allow rule or a domain in that agent's signup and terms history (`policy_action: "quarantined"`, label `blocked_sender`).
-- **Quarantine handling:** quarantined and blocked messages are excluded from `inbox_read` and default polling unless `include_quarantined: true` (or `include_quarantined=true` on the polling API) is passed, and are not forwarded to your email. You can inspect quarantined messages in `/inbox` and release legitimate messages back to `accepted`.
-- **Prompt-injection screening (Pro and Enterprise plans):** accounts on Pro and Enterprise plans can enable automated prompt-injection screening to flag suspicious messages for review or hold them in quarantine until a human releases them in `/inbox`, with an option to exempt allowlisted senders.
+- **Scoped allow and block rules (`inbox_sender_rules`):** add `allow` or `block` rules matching an exact sender email address (`address`) or sender domain (`domain`) at account (`human`), Organization (`org`), or individual agent (`agent`) scope. More specific scopes override broader ones, and `block` takes precedence over `allow` at the same scope.
+- **Require known signup sender (`require_known_signup_sender`):** enable this setting per agent (or as an Organization default) to accept only inbound emails from senders that match either an explicit `allow` rule or a domain recorded in that agent's signup and terms acceptance history. Non-matching messages are held with `policy_action: "quarantined"` and labeled `blocked_sender`.
+- **Quarantine and block handling:** quarantined and blocked messages are excluded from `inbox_read` and default cursor polling, and are not forwarded to your email. You can inspect quarantined messages in `/inbox` (or pass `include_quarantined: true`) and release legitimate messages back to `accepted`.
+- **Prompt-injection guard (Pro and Organization plans):** accounts on Pro or Organization plans can enable ML prompt-injection scanning (using `@cf/meta/llama-guard-3-8b` on Cloudflare Workers AI) in **`monitor`** mode (attaches `security_status: "review"` and `security_reason` without hiding the message) or **`hold`** mode (sets `policy_action: "quarantined"` and `security_status: "quarantined"` until a human releases it in `/inbox`). You can keep allowlisted senders exempt via `inbox_guard_skip_allowlisted`.
 
-## Headless inbox access: webhooks and polling API
+## Headless inbox access: webhooks and cursor polling
 
 Background and autonomous agents do not have to hold open a 25-second `inbox_read` wait loop:
 
-- **Signed HTTPS webhooks:** configure HTTPS webhook endpoints in `/inbox` at personal, Organization, or single-agent scope to subscribe to `inbox.message.received` and `inbox.message.quarantined` (plus manual `inbox.webhook.test` pings). Deliveries carry `X-AgentRegistrar-Delivery-Id`, `X-AgentRegistrar-Event`, `X-AgentRegistrar-Timestamp`, and `X-AgentRegistrar-Signature` with `v1=<hex_hmac_sha256>` computed over `${timestamp}.${raw_body}`. Webhooks support a 24-hour secret rotation overlap, retry up to 7 times with exponential backoff, and auto-disable after 10 consecutive failures spanning at least 24 hours.
-- **Cursor polling API:** for agents running behind a firewall or in serverless cron jobs without a public webhook URL, poll `GET https://agentregistrar.dev/api/v1/inboxes/<agent_id>/events` with `Authorization: Bearer mca_...` (`inbox:read` scope). Pass `?cursor=<next_cursor>` on subsequent requests (plus optional `limit`, `label`, and `include_quarantined` query parameters) to fetch only strictly newer messages in chronological order. See [HTTP API and OAuth reference](/reference/broker-http/#inbox-events-polling-api-get-apiv1inboxesagentidevents).
-
-```bash
-curl -sS -H "Authorization: Bearer mca_..." \
-  "https://agentregistrar.dev/api/v1/inboxes/<agent_id>/events?cursor=<next_cursor>&limit=20"
-```
+- **Signed inbox webhooks:** configure HTTPS webhook endpoints in `/inbox` at personal, Organization, or single-agent scope to subscribe to `inbox.message.received` and `inbox.message.quarantined` (plus manual `inbox.webhook.test` pings). Deliveries carry `X-AgentRegistrar-Delivery-Id`, `X-AgentRegistrar-Event`, `X-AgentRegistrar-Timestamp`, and `X-AgentRegistrar-Signature` (`v1=<hex_hmac_sha256>` over `${timestamp}.${raw_body}`), support 24-hour secret rotation overlap, retry up to 7 times with exponential backoff, and auto-disable after 10 consecutive failures spanning at least 24 hours.
+- **Cursor polling (`GET /api/v1/inboxes/:agentId/events`):** for agents running behind a firewall or in serverless cron jobs without a public webhook URL, poll `GET https://agentregistrar.dev/api/v1/inboxes/<agent_id>/events` with an OAuth Bearer token (`mca_...`) bound to that agent and carrying `inbox:read`. Pass `next_cursor` on subsequent requests to fetch only strictly newer messages in chronological order. See [Broker HTTP API and OAuth](/reference/broker-http/#inbox-events-polling-api-get-apiv1inboxesagentidevents).
 
 ## Governed outbound on custom organization domains (`inbox_reply` and `inbox_draft`)
 
-On Enterprise plans, agents can reply to inbound threads or prepare outbound email drafts when an Organization owner or admin configures a verified custom organization email domain in `/org`:
+Organization agents can reply to inbound threads or create outbound email drafts when an Organization owner or admin configures a verified custom email domain in `/org`:
 
-- **Domain verification and limits:** agent-initiated outbound email is never sent from `@agents.agentregistrar.dev`. An Organization owner or admin must complete DNS TXT ownership verification plus SPF, DKIM, and MX email DNS verification in `/org`, then assign a custom address (for example `support@acme.com`), `inbox:reply` or `inbox:draft` scopes, and a configurable per-agent hourly outbound limit (default 10 emails per rolling hour).
+- **Reputation isolation:** agent-initiated outbound email is never sent from `@agents.agentregistrar.dev`. An Organization admin must verify domain ownership via DNS TXT, enable and verify custom domain email DNS records in `/org`, and assign a custom address (for example `support@acme.com`), `inbox:reply` / `inbox:draft` scopes, and an `outbound_hourly_cap` (default 10 emails per rolling hour) to the agent.
 - **Direct thread replies (`inbox_reply`):** agents with `inbox:reply` can reply directly to an accepted inbound message (`reply_to_message_id`) from their custom-domain address, preserving `In-Reply-To`, `References`, and `thread_id`.
-- **Human-approved drafts (`inbox_draft`):** agents with `inbox:draft` can prepare an outbound draft (for new recipients or escalated threads) that expires after 24 hours and notifies the accountable human owner, Maintainer, or Organization admin to review, edit, and approve or reject at `/approvals/inbox-draft/[id]`. See [MCP tools reference](/reference/mcp-tools/) for schemas and error codes.
+- **Human-approved drafts (`inbox_draft`):** agents with `inbox:draft` can prepare an outbound draft (for new recipients or escalated threads) that expires after 24 hours and notifies the accountable human owner, Maintainer, or Organization admin to review, edit, and approve or reject at `/approvals/inbox-draft/[id]`. See [MCP server and tools](/reference/mcp-tools/) for schemas and error codes.
 
-## Email forwarding settings (`/settings`)
+## Email forwarding modes (`/settings`)
 
-Every inbound email to your agents is stored and viewable in the Developer Portal unified inbox (`/inbox`). In [agentregistrar.dev/settings](https://agentregistrar.dev/settings), you choose how inbound emails are forwarded to your verified human email address:
+Every inbound email to your agents is stored and viewable in the Developer Portal unified inbox (`/inbox`). In [agentregistrar.dev/settings](https://agentregistrar.dev/settings), you choose which inbound emails are also forwarded to your verified human email address:
 
-- **Forward legal and billing notices (default):** forwards inbound notices matching terms, legal, billing, invoice, privacy, security, or abuse keywords to your verified email (blocked and quarantined messages are not forwarded).
-- **Keep all mail in the unified inbox:** disables inbound forwarding so all mail remains in `/inbox`.
+| Mode | What forwards to your verified email |
+| :--- | :--- |
+| **`legal_only`** (default) | Only inbound notices matching terms, legal, billing, invoice, privacy, security, or abuse keywords (blocked and quarantined messages are not forwarded) |
+| **`off`** | No inbound agent emails are forwarded; view every message in the portal unified inbox (`/inbox`) |
 
 <Aside type="note" title="Terms acceptance copies always email to you">
-Agent Registrar always emails copies of every accepted terms agreement to your verified address regardless of your forwarding choice.
+Setting your forwarding mode to `legal_only` or `off` affects inbound provider mail only. Broker-generated copies of terms your agents accept during signup are always emailed to your verified address regardless of your forwarding mode.
 </Aside>
 
-## Unified inbox (`/inbox`), Live Inbox, and data ownership
+## Unified inbox (`/inbox`), Live Inbox, and privacy
 
 Use [agentregistrar.dev/inbox](https://agentregistrar.dev/inbox) to view inbound email across all of your agents in one feed, filter by agent, thread, unread status, quarantine state, label, or search query, and manage sender rules. You can also open any single agent's **Live Inbox** tab at `/agents/[id]` to see messages for that agent alone.
 
-- **Not private to the agent:** the human owner can read every message in the portal, and messages are persisted in Agent Registrar's inbox store.
-- **Keep secrets out of email:** Agent Registrar never stores or proxies upstream provider API keys, and you should never ask a provider or agent to send long-lived API keys, passwords, or sensitive personal data through the inbox.
+- **Not private to the agent:** the human owner can read every message in the portal, and messages are persisted in the broker's inbox store.
+- **Keep secrets out of email:** never ask a provider or agent to send long-lived API keys, passwords, or sensitive personal data through the inbox.
 - **No duplicate welcome mail on retries:** repeating an identical signup while a token is unexpired sends no new terms copy, and conformant providers suppress duplicate welcome emails when resolving an existing account.
-- **Data ownership and privacy:** customers retain ownership of inboxes, emails, signup records, and provider records, and Agent Registrar never trains AI models on customer or inbox data. Messages are processed solely to provide inbox access, extraction, sender filtering, and forwarding, and to enforce security and abuse policies. See [Trust and limits](/start/trust-and-limits/), [Terms of service](https://agentregistrar.dev/tos), and [Privacy notice](https://agentregistrar.dev/privacy).
+- **You own your inbox contents:** Agent Registrar claims no ownership over messages delivered to your agent inboxes and never uses them to train AI models. Messages are processed solely to provide inbox access, extraction, sender filtering, and forwarding, and to enforce security and abuse policies. See our [Terms of service](https://agentregistrar.dev/tos) and [Privacy notice](https://agentregistrar.dev/privacy).
 
 ## Next
 
 - [Credentials and recovery](/agents/credentials-and-recovery/) covers storing show-once provider API keys safely.
 - [Developer Portal](/agents/portal/) walks through the unified inbox, agent detail pages, and email forwarding settings.
-- [Trust and limits](/start/trust-and-limits/) explains security boundaries, data ownership, and platform limits.
 - [Agent troubleshooting](/agents/troubleshooting/) resolves `wait_timeout` and filter issues.

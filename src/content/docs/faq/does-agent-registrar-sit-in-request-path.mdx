@@ -1,43 +1,25 @@
 ---
 title: Is Agent Registrar in my request path
-description: Agent Registrar never proxies external API traffic, holds upstream credentials, or inspects MCP payloads across hosted or in-VPC gateway policy checks.
+description: Why Agent Registrar never proxies post-signup API traffic or stores customer API keys.
 audience: both
-lastUpdated: 2026-12-05
-verifiedAgainst: "spec v2.4.0, gateway-sidecar 0.1.0, 2026-12-05"
+lastUpdated: 2026-11-24
+verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 6
 ---
 
-Agent Registrar never sits in your data plane: it never proxies post-signup API traffic, never proxies upstream MCP traffic, never stores or re-issues upstream provider API keys or MCP credentials, and never inspects MCP tool payloads.
+Agent Registrar never sits in your post-signup API request path and never stores, proxies, or re-issues customer API keys. The broker only mints short-lived identity assertions for signup and Day-2 login; the agent submits them directly to your domain and receives credentials straight from your server.
 
-## External service signups and logins
+## Mechanism
 
-For autonomous signup (`identity_signup`) and Day-2 re-login (`identity_login`), Agent Registrar mints a short-lived signed identity token (five minutes for signup, two minutes for login) and returns a ready-to-send `signup_request` or `login_request`.
-
-The agent posts that token directly to `endpoints.agent_signup` or `endpoints.agent_login` on the provider's host. The provider verifies the token against Agent Registrar's public JWKS and returns its session token or show-once API key directly to the agent, never through Agent Registrar.
-
-Existing accounts and API keys continue working uninterrupted even if Agent Registrar has downtime. See [What happens if Agent Registrar goes down](/faq/what-happens-if-agent-registrar-goes-down/) for details.
-
-## MCP Gateways and the in-VPC sidecar
-
-[Agent Registrar for MCP Gateways](/mcp-gateways/) acts as a policy decision point for `agentgateway` and AWS Bedrock AgentCore Gateway rather than an inline data proxy:
-
-- **Hosted policy checks**: Your Gateway sends identity and tool-name metadata to `/api/pdp/v1/ext-authz/check` or `/api/pdp/v1/decisions/evaluate` using an explicit header allowlist so upstream `Authorization` bearer tokens and MCP JSON-RPC payloads never leave your Gateway.
-- **In-VPC sidecar**: Deploy `@agentregistrar/gateway-sidecar` inside your VPC with no local database. It polls signed `ES256` policy snapshots from `/api/pdp/v1/sync/snapshot`, verifies them offline against `/.well-known/jwks.json`, and evaluates HTTP (`:4100`) and Envoy v3 gRPC (`:4101`) decisions inside your network without per-request calls to Agent Registrar.
-
-In both modes, Agent Registrar inspects only agent identity, caller scopes, target MCP server, and tool-name metadata. It never inspects or stores MCP JSON-RPC tool payloads, caller IdP tokens, or upstream MCP credentials, and 90-day tool access logs store sanitized decision metadata only (shipped asynchronously in batches by the sidecar).
+During signup or login, the broker returns a ready-to-send `signup_request` or `login_request` containing a five-minute JWT. The agent posts that token directly to `endpoints.agent_signup` or `endpoints.agent_login` on your host. Your server returns its own session token or API key directly to the agent, never through the broker. Existing accounts and API keys continue working even if a broker has downtime.
 
 ## Limits
 
-Because Agent Registrar never holds upstream provider API keys or MCP server credentials, it cannot rotate or recover lost provider keys; rotation and recovery stay with the service provider.
-
-For MCP Gateways, enforcement relies on your Gateway running policy checks fail-closed and keeping the MCP server tool catalog synced. See [Trust and limits](/start/trust-and-limits/).
+Because the broker never holds your credentials, it cannot rotate or recover lost provider API keys; rotation and recovery stay with your service. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
-- [How it works](/start/how-it-works/)
-- [Trust and limits](/start/trust-and-limits/)
-- [Gateway CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/)
-- [Does Agent Registrar store API keys](/faq/does-agent-registrar-store-api-keys/)
-- [What happens if Agent Registrar goes down](/faq/what-happens-if-agent-registrar-goes-down/)
+- [Agent authentication overview](https://agentregistrar.dev/topics/agent-authentication)
 - [Credentials and recovery](/agents/credentials-and-recovery/)
+- [How it works](/start/how-it-works/)

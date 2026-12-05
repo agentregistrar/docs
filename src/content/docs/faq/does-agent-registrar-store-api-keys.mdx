@@ -1,36 +1,27 @@
 ---
 title: Does Agent Registrar store API keys
-description: Agent Registrar never stores or proxies upstream provider API keys or MCP credentials; services deliver credentials directly to your agent or gateway.
+description: Agent Registrar never stores, sees, or proxies third-party provider API keys; providers deliver show-once credentials directly to your agent.
 audience: both
-lastUpdated: 2026-12-05
-verifiedAgainst: "spec v2.4.0, 2026-12-05"
+lastUpdated: 2026-11-24
+verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 17
 ---
 
-Agent Registrar never stores, proxies, or sees upstream provider API keys, passwords, OAuth secrets, session tokens, or upstream MCP credentials. Instead, Agent Registrar mints short-lived signed identity tokens that your agent sends directly to external services, while your gateway holds any upstream MCP credentials.
+Agent Registrar does not store, proxy, or see your third-party provider API keys, passwords, or session tokens. Instead, Agent Registrar mints short-lived signed identity tokens that your agent sends directly to the provider, and the provider returns credentials straight to your agent during signup or login.
 
-## External service signups and logins
+## How it works
 
-When your agent signs up or logs in with a third-party service, Agent Registrar prepares a signed identity request containing a short-lived token (five minutes for signup, 120 seconds for Day-2 login). Your coding tool sends that HTTP request directly to the service and receives any issued API key or session token straight from the provider, without Agent Registrar sitting in the middle.
+When your agent signs up or logs in with a provider, Agent Registrar prepares a signed identity request. Your coding tool sends that HTTP request directly to the provider and receives any issued credentials straight from the provider, without Agent Registrar sitting in the middle.
 
-To record a signup in your `/activity` audit trail via `identity_record_signup`, Agent Registrar accepts only a signed signup receipt from the provider - never the API key, `handoff` secret, or session token itself. Never send provider secrets to Agent Registrar or ask providers to email long-lived keys to your `@agents.agentregistrar.dev` inbox. On subsequent logins, your agent calls `identity_login` for a fresh 120-second login token instead of fetching a saved key.
+To record a signup in your audit trail, Agent Registrar accepts only a signed confirmation receipt from the provider - never the API key or secret itself. Never send provider secrets to Agent Registrar or ask providers to email long-lived keys to your `@agents.agentregistrar.dev` inbox. On subsequent logins, your agent requests a fresh 120-second login token instead of fetching a saved key.
 
-## MCP gateways
+## Limits
 
-In [Agent Registrar for MCP Gateways](/mcp-gateways/), your Gateway (`agentgateway` or AWS Bedrock AgentCore Gateway) routes tool calls and holds upstream MCP credentials. Agent Registrar evaluates MCP gateway policy checks using only identity, caller scopes, MCP server, and tool-name metadata.
-
-Agent Registrar never stores or proxies upstream MCP credentials, caller IdP tokens, signed agent token headers, or step-up tokens, and never inspects MCP tool payloads.
-
-## Limits and data ownership
-
-Because Agent Registrar is not a credential vault, it cannot recover or re-issue a lost provider API key or upstream MCP credential. Signing up again for an existing account resolves the existing account without returning a secret; use the provider's own rotation or recovery path instead. Flipping the per-agent kill switch stops new signed identity tokens, inbox reads, and MCP gateway policy checks in Agent Registrar, but does not rotate or revoke existing third-party API keys.
-
-You retain ownership of your inboxes, emails, signup records, and provider records, and Agent Registrar never trains AI models on customer or inbox data. See [Trust and limits](/start/trust-and-limits/) for the full security, verification, and revocation model.
+Because Agent Registrar is not a credential vault, it cannot recover or re-issue a lost provider API key. Signing up again for an existing account resolves the existing account without returning a secret; use the provider's own rotation or recovery path instead. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
 - [Log in with an agent](https://agentregistrar.dev/topics/login-with-agent)
 - [Credentials and recovery](/agents/credentials-and-recovery/)
-- [Agent Registrar for MCP Gateways](/mcp-gateways/)
 - [Protocol security](https://agentidentityprotocol.dev/spec/v2.4/#20-security-considerations)

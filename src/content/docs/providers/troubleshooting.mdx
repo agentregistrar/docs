@@ -1,8 +1,8 @@
 ---
 title: Checklist and troubleshooting
-description: Pre-launch production readiness checklist and fixes for discovery, JWKS, terms, domain verification, receipts, and transport.
+description: Pre-launch production readiness checklist and symptom, cause, and fix tables for discovery, JWKS, terms, receipts, and transport.
 audience: human
-verifiedAgainst: "spec v2.4.0, 2026-12-05"
+verifiedAgainst: "spec v2.2.0, 2026-11-23"
 sidebar:
   order: 10
 ---
@@ -17,8 +17,8 @@ Use the pre-launch checklist before taking live traffic and after changing keys,
 - [ ] `Cache-Control` is `public, max-age=60` (at most 300) and `Access-Control-Allow-Origin: *` is set where needed.
 - [ ] Discovery body is under 1 MiB, contains no forbidden capability fields at any depth, and is exempt from CDN bot challenges.
 - [ ] Unsupported deployments return `404` or `410` rather than `401` or `403`.
-- [ ] `issuer_allowlist` contains exact identity issuer origins (such as `https://agentregistrar.dev`) with no path, query, or wildcard.
-- [ ] `npx @agentregistrar/discovery@2.4.0 validate https://<origin>/.well-known/agent-signup.json --json` exits `0` in CI or release checks.
+- [ ] `issuer_allowlist` contains exact broker origins with no path, query, or wildcard.
+- [ ] `npx @agentregistrar/discovery@2.2.0 validate https://<origin>/.well-known/agent-signup.json --json` exits `0` in CI or release checks.
 
 ### Terms lifecycle
 
@@ -29,7 +29,7 @@ Use the pre-launch checklist before taking live traffic and after changing keys,
 
 ### Assertion verification and replay
 
-- [ ] Signature verification enforces an explicit algorithm allowlist (`alg: "EdDSA"`, never `alg: "none"`), `typ: "agent-id+jwt"`, `kid` lookup against `<iss>/.well-known/jwks.json`, ignores unknown `kty`/`crv`/`alg` entries in JWKS, and rejects `jku` and `x5u` headers (using `jose` or `@agentregistrar/provider@0.2.0`).
+- [ ] Signature verifies `alg: "EdDSA"`, `typ: "agent-id+jwt"`, and `kid` against `<iss>/.well-known/jwks.json`; `jku` and `x5u` headers are rejected.
 - [ ] `iss`, `aud`, `exp` (at most 60s skew), `iat` (no more than 60s in the future), lifetime (`0 < exp - iat <= 300`), `purpose` (`"signup"` or omitted on `agent_signup`; `"login"` required on `agent_login`), `delegation.scopes`, and `human.verified === true` are enforced strictly from the verified JWT payload.
 - [ ] Account uniqueness `(iss, human.id)` (or `(iss, agent.id)`) and `jti` replay protection are backed by durable database constraints (`agent_login` enforces single-use `jti` and never auto-links pre-existing human-registered accounts by email alone).
 - [ ] `resolution: "resolved"` returns `200` with no credential and sends no duplicate welcome or legal emails; `agent_login` returns `409 terms_reacceptance_required` when `delegation.accepted_rp_tos_version` is stale and mints per-session tokens without revoking other devices.
@@ -37,9 +37,9 @@ Use the pre-launch checklist before taking live traffic and after changing keys,
 
 ### Attestation and optional keys
 
-- [ ] Domain is verified in the [Provider Portal](/providers/portal/) (or you intentionally run unverified for clients configured to allow unverified endpoints).
-- [ ] Default Agent Registrar-managed verification (`attestation.mode: "broker"`) needs no signing key (`keys: []`) and no renewal cron job.
-- [ ] If opted into self-hosted verification (`attestation.mode: "provider"`), renewal runs on a 12-hour target against the 24-hour TTL via `POST /api/provider/v1/attestation`, and never serves an empty file.
+- [ ] Domain is verified in the [Provider Portal](/providers/portal/) (or you intentionally run unverified for `no_verify` clients only).
+- [ ] Default broker-managed attestation needs no signing key (`keys: []`) and no renewal cron job.
+- [ ] If opted into provider-managed attestation, renewal runs on a 12-hour target against the 24-hour TTL via `POST /api/provider/v1/attestation`, and never serves an empty file.
 - [ ] Any optional Ed25519 private key (for receipts or abuse reports) lives in a secret store, never in git or logs.
 - [ ] If issuing receipts, the exact historical attestation naming `service.attestation_jti` is retained for async receipt delivery.
 
@@ -60,34 +60,31 @@ Use the pre-launch checklist before taking live traffic and after changing keys,
 | Validator exits `2` | DNS, TLS, redirect, non-`200`, wrong content type, oversize body, or source/JWKS unavailable under `--require-attestation` | Inspect headers with `curl -sS -D -` and fix transport before editing JSON. |
 | `protocol` or `protocol_version` rejected | Legacy `agent-identity-v1` or missing `protocol_version` | Set `protocol: "agent-identity-protocol"` and `protocol_version: "2.0"`. |
 | `field.rp_attestation` / `rp_attestation_removed` | Document still embeds legacy `rp_attestation` JWS | Remove `rp_attestation` and publish `attestation: { mode, uri }`. |
-| `attestation_uri_host_untrusted` | `attestation.uri` origin for `mode: "broker"` is not in `issuer_allowlist` or the trusted issuer list | Use the trusted issuer origin already listed in `issuer_allowlist` (such as `https://agentregistrar.dev`). |
-| `attestation_uri_host_unbound` | `mode: "provider"` URI points to a third-party host or external CDN | Host the self-hosted verification JSON on your discovery origin or a subdomain. |
+| `attestation_uri_host_untrusted` | `broker` URI origin is not in `issuer_allowlist` or trusted-broker list | Use the broker origin already listed in `issuer_allowlist`. |
+| `attestation_uri_host_unbound` | `provider` URI points to a third-party host or external CDN | Host the provider-managed JSON on your discovery origin or a subdomain. |
 | `terms.url` digest changes between fetches | Per-request nonce, timestamp, bot challenge, or dynamic banner | Serve deterministic UTF-8 bytes with no redirects. See [Publish discovery](/providers/guides/publish-discovery/). |
 
 ### Attestation status
 
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
-| `attestation.status: "unverified"` | No `attestation` object in discovery, or verification endpoint returned `404` | Verify your domain in the [Provider Portal](/providers/portal/) and publish the generated `attestation` block, or accept that clients requiring domain-verified services or Agent Registrar verification will refuse signups. |
-| `attestation.status: "expired"` | Token is past `exp` | For `mode: "broker"`, verify `attestation.uri` and network reachability; for `mode: "provider"`, renew via `POST /api/provider/v1/attestation` before the 24-hour TTL. |
-| `attestation.status: "suspended"` or `403 provider_suspended` | Provider or origin is suspended by Agent Registrar or its attesting issuer | Contact the issuer operator (or `privacy@agentregistrar.dev` for Agent Registrar); do not expect retries to clear suspension. |
-| `attestation.status: "invalid"` with `attestation_revoked` | Verification endpoint answered `410` | Revocation is terminal for that verification credential; check status with Agent Registrar or the issuer operator. |
+| `attestation.status: "unverified"` | No `attestation` object in discovery, or broker returned `404` | Verify your domain in the [Provider Portal](/providers/portal/) and publish the generated `attestation` block, or accept that `verify`/`strict` clients will refuse signups. |
+| `attestation.status: "expired"` | Token is past `exp` | For broker-managed, verify `attestation.uri` and network reachability; for provider-managed, renew via `POST /api/provider/v1/attestation` before the 24-hour TTL. |
+| `attestation.status: "suspended"` or `403 provider_suspended` | Provider or origin is suspended by the broker | Contact the broker operator; do not expect retries to clear suspension. |
+| `attestation.status: "invalid"` with `attestation_revoked` | Broker answered `410` | Revocation is terminal for that attestation; check status with the broker operator. |
 | `attestation.status: "unavailable"` | Network timeout, `429`, or `5xx` | Retry later; do not treat unavailability as `unverified`. |
-| Client requiring Agent Registrar verification rejects a valid token | Service uses self-hosted verification (`mode: "provider"`) | Switch to Agent Registrar-managed verification (`mode: "broker"`). |
-
-See [Trust and limits](/start/trust-and-limits/) for verification and revocation boundaries.
+| `strict` client rejects a valid token | Service uses `mode: "provider"` | Switch to broker-managed attestation (`mode: "broker"`). |
 
 ### Signature, JWKS, terms, and replay
 
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
 | `401 invalid_assertion` on every call | Wrong JWKS URL, local test override left in prod, wrong `alg`/`typ`, or proxy modifying header | Fetch `<iss>/.well-known/jwks.json`, remove `JWKS_URL_OVERRIDE` overrides, and require `EdDSA` plus `typ: "agent-id+jwt"`. |
-| `401 invalid_assertion` after issuer key rotation | JWKS cached without refresh, or unknown JWKS entry rejected | Refresh JWKS once on unknown `kid`, ignore unknown `kty`/`crv`/`alg` entries in JWKS, and never hard-code a key ID. |
+| `401 invalid_assertion` after broker key rotation | JWKS cached without refresh | Refresh JWKS once on unknown `kid`; never hard-code `broker-key-1`. |
 | `401 assertion_expired` immediately | Server clock skew over 60 seconds | Sync host clocks with NTP and allow up to 60 seconds of skew. |
 | `403 issuer_not_allowed` or `audience_mismatch` | Trailing slash, path, or mismatched `audience` string | Match exact origin in `issuer_allowlist` and exact `audience` string. |
 | `409 tos_hash_mismatch` | Terms changed without updating `terms.version`, or assertion carries stale terms URL/hash | Publish new bytes and `terms.version` atomically so agents re-discover and re-accept. |
-| `409 assertion_replayed` on retry | `agent_signup` rejects same `jti` for the same account, or `agent_login` receives a reused `jti` | For `agent_signup`, allow the same `jti` for the same account to resolve idempotently and reject only conflicting contexts; for `agent_login`, enforce single-use `jti`. |
-| `409 terms_reacceptance_required` / `404 account_not_found` on `agent_login` | Stale `delegation.accepted_rp_tos_version` or no matching account for `(iss, sub)` / `(iss, human.id)` | Return `409 terms_reacceptance_required` when terms changed, or `404 account_not_found` (or `403 human_action_required` for explicit account linking) rather than auto-linking by email. |
+| `409 assertion_replayed` on retry | Handler rejects same `jti` even for the same account | Allow same `jti` for the same account to resolve idempotently; reject only conflicting contexts. |
 | Duplicate accounts or reissued credentials | Account key not unique or credentials returned on `resolved` | Enforce unique `(iss, human.id)` in DB; return credentials and welcome email only on `created`. |
 
 ### Context guide and transport
@@ -95,10 +92,10 @@ See [Trust and limits](/start/trust-and-limits/) for verification and revocation
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
 | Context hash mismatch | Guide updated without updating `context.sha256` | Deploy updated guide bytes and new `context.sha256` together. |
-| Agent Registrar rejects receipt `context` pointer | Cross-domain URL or missing `service.provider_url` | Host guide on the signup endpoint's registrable domain and include `service.provider_url`. |
+| Broker rejects receipt `context` pointer | Cross-domain URL or missing `service.provider_url` | Host guide on the signup endpoint's registrable domain and include `service.provider_url`. |
 | `404` on `/.well-known/agent-signup.json` | Host hides dotfiles or framework rewrites route | Add an explicit route (for example `app/.well-known/agent-signup.json/route.ts`). |
-| CDN challenge HTML returned | Bot protection enabled on well-known, signup, or login route | Exempt `/.well-known/agent-signup.json`, `terms.url`, `endpoints.agent_signup`, and `endpoints.agent_login` from interactive challenges. |
-| Signup or login credential cached by CDN | Missing `Cache-Control: no-store` | Send `Cache-Control: no-store` on every `POST` `endpoints.agent_signup` and `endpoints.agent_login` response. |
+| CDN challenge HTML returned | Bot protection enabled on well-known or signup route | Exempt `/.well-known/agent-signup.json`, `terms.url`, and `endpoints.agent_signup` from interactive challenges. |
+| Signup credential cached by CDN | Missing `Cache-Control: no-store` | Send `Cache-Control: no-store` on every `POST` signup response. |
 
 ## Diagnostic sequence
 
@@ -106,7 +103,7 @@ When debugging a broken provider setup, run these six checks in order:
 
 1. `curl -sS -D - https://<origin>/.well-known/agent-signup.json` to confirm `200`, `application/json`, and no redirects.
 2. Fetch `terms.url` twice and compare `sha256sum` to confirm deterministic bytes.
-3. Run `npx @agentregistrar/discovery@2.4.0 validate https://<origin>/.well-known/agent-signup.json --probe-jwks --probe-endpoints --json` (add `--verify-attestation --trusted-rp-broker https://agentregistrar.dev` once domain verification is published) and inspect `errors`.
-4. Run **Test my setup** in the [Provider Portal](/providers/portal/#3-step-setup-wizard) to inspect the unsigned signup probe and signed identity token preview.
+3. Run `npx @agentregistrar/discovery@2.2.0 validate https://<origin>/.well-known/agent-signup.json --probe-jwks --json` and inspect `errors`.
+4. Run **Test my setup** in the [Provider Portal](/providers/portal/#3-step-setup-wizard) to inspect the unsigned signup probe and assertion preview.
 5. Verify `<iss>/.well-known/jwks.json` is reachable from your backend and matches `kid`/`EdDSA`.
-6. Replay a local fixture token from [Verify assertions](/providers/guides/verify-assertions/) and confirm exact status and error codes against [Error codes](/reference/error-codes/).
+6. Replay a local fixture assertion from [Verify assertions](/providers/guides/verify-assertions/) and confirm exact status and error codes against [Error codes](/reference/error-codes/).

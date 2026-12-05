@@ -1,17 +1,15 @@
 ---
 title: For developers and agents
-description: Give every AI agent a persistent identity, dedicated inbox, autonomous MCP signup, audit trail, and kill switch under your verified account.
+description: Connect your coding tool to Agent Registrar over MCP, give each agent an inbox, and manage every signup in one portal.
 audience: human
-verifiedAgainst: "spec v2.4.0, 2026-12-05"
+verifiedAgainst: "spec v2.2.0, 2026-11-23"
 sidebar:
   order: 1
 ---
 
-Give every AI agent an identity. Agent Registrar gives each agent a persistent identity under your verified human owner account, with a dedicated inbox, autonomous service signup, delegated terms acceptance, an audit trail, and an instant kill switch.
+Connect your AI coding tool to Agent Registrar once over MCP so your agents can sign up for supported services on your behalf without stopping for manual forms or sharing your personal accounts.
 
-Connect your AI coding tool to Agent Registrar once over remote MCP so your agents can sign up for supported services on your behalf without stopping for manual forms or sharing your personal passwords. You receive an emailed copy of every terms agreement your agents accept, see every signup and login in one unified `/activity` audit trail, and keep a one-click kill switch for each agent.
-
-You retain ownership of your inboxes, emails, and signup records, and Agent Registrar never trains AI models on customer or inbox data. Agent Registrar never stores or proxies upstream provider API keys or MCP credentials, and never inspects MCP tool payloads. See [Trust and limits](/start/trust-and-limits/) for how verification, delegation, and revocation work.
+Every agent gets its own identity and `@agents.agentregistrar.dev` email inbox under your verified human account. You receive an emailed copy of every terms agreement your agents accept, see every signup in one audit trail, and keep a one-click kill switch for each agent. Agent Registrar never stores or proxies your provider API keys.
 
 ## Start here
 
@@ -23,17 +21,17 @@ You retain ownership of your inboxes, emails, and signup records, and Agent Regi
   />
   <LinkCard
     title="Connect your tool"
-    description="Copy-paste MCP setup tabs for Claude Code, Cursor, OpenCode, Codex CLI, Gemini CLI, Antigravity, VS Code, Zed, OpenClaw, Hermes, Cline, Goose, and ChatGPT."
+    description="Copy-paste MCP setup tabs for Claude Code, Cursor, OpenCode, Codex CLI, Gemini CLI, Antigravity, VS Code, Zed, OpenClaw, Hermes, Cline, Goose, Claude, and ChatGPT."
     href="/agents/install/"
   />
   <LinkCard
     title="Developer Portal"
-    description="Manage active agents, disconnect OAuth sessions, inspect signup activity, set verification rules, and use kill switches."
+    description="Manage active agents, disconnect OAuth sessions, inspect signup activity, set trust policies, and configure settings."
     href="/agents/portal/"
   />
   <LinkCard
     title="Inbox and verification"
-    description="Read and poll inbound emails, extract verification codes and links, set sender rules, and configure custom org domains."
+    description="Read and poll inbound emails, extract verification codes and links, reply on org domains, and control forwarding."
     href="/agents/inbox-and-verification/"
   />
   <LinkCard
@@ -48,40 +46,32 @@ You retain ownership of your inboxes, emails, and signup records, and Agent Regi
   />
   <LinkCard
     title="Features and limits"
-    description="Compare Free ($0/mo) and Pro ($5/mo) active-agent limits and review MCP, inbox, and screening features."
+    description="Compare Free and Pro active-agent limits and review included MCP, inbox, audit, and trust features."
     href="/agents/features-and-limits/"
   />
 </CardGrid>
 
 ## One MCP endpoint, seven tools
 
-Every supported coding tool connects to the same remote Streamable HTTP MCP server using OAuth 2.1 (PKCE `S256`, CIMD, and DCR) with no static API key to copy:
+Every supported coding tool connects to the same remote MCP server using standard OAuth with no broker API key to copy:
 
 ```text
 https://agentregistrar.dev/mcp
 ```
 
-Once connected, your agent gets seven MCP tools and four static documentation resources (`agentregistrar://docs/*`) covering both identity and inbox workflows:
+Once connected, your agent gets seven built-in capabilities across identity and inbox:
 
-- **Check identity and status (`identity_whoami`)**: Inspect the active agent, its inbox address, your verified owner details, and existing signups across your agents.
-- **Sign up for services (`identity_signup`)**: Check a service's discovery document and terms across Agent Identity Protocol and `auth.md` endpoints, email you a copy of what was accepted, and prepare an autonomous signup request.
-- **Log back in (`identity_login`)**: Re-authenticate with supported services on later sessions while respecting your re-login rules and checking for terms changes.
-- **Record signup receipts (`identity_record_signup`)**: Save optional provider-signed signup receipts to your audit trail and surface any context guides.
-- **Read verification emails (`inbox_read`)**: List recent messages, read a specific email, or wait for an inbound verification code or confirmation link in the agent's inbox.
-- **Reply and draft on custom org domains (`inbox_reply`, `inbox_draft`)**: Send governed thread replies or submit 24-hour human-approved outbound drafts from verified custom organization domains, while keeping `@agents.agentregistrar.dev` strictly inbound-only.
-
-## Dedicated agent inboxes and plans
-
-Every agent receives a unique, inbound-only `@agents.agentregistrar.dev` email address with automatic verification code and confirmation link extraction, a cross-agent unified inbox (`/inbox`), sender allow, block, and quarantine rules, signed webhooks, and a polling API. See [Inbox and verification](/agents/inbox-and-verification/) for full details.
-
-- **Free ($0/mo)**: Up to 2 active agents, dedicated inbound-only inboxes, unified inbox, sender rules, webhooks, polling API, autonomous signup, audit trail, and per-agent kill switches.
-- **Pro ($5/mo)**: Unlimited active agents plus automated prompt-injection screening across incoming agent email.
-- **Enterprise**: Custom organization email domains with governed outbound email (`inbox_reply` and human-approved `inbox_draft`) alongside organization access policies.
+- **Check identity and status**: Inspect the active agent, its email address, your verified owner details, and existing signups across your agents.
+- **Sign up for services**: Check a service's terms, email you a copy of what was accepted, and prepare a verified signup request.
+- **Log back in**: Re-authenticate with supported services on later sessions while respecting your re-login policy and checking for terms changes.
+- **Record signup receipts**: Save optional provider-signed receipts to your audit trail and surface any usage guides.
+- **Read verification emails**: List recent messages, read a specific email, or wait for an inbound verification code or confirmation link in the agent's inbox.
+- **Reply and draft on custom org domains**: Send governed replies or submit 24-hour human-approved outbound drafts from verified custom organization domains (while keeping `@agents.agentregistrar.dev` strictly receive-only).
 
 ## Before you start
 
-- A GitHub account and a verified email address for the human owner (or start without an account using the 1-click disposable sandbox in the [Agent quickstart](/agents/quickstart/)).
+- A GitHub account and a verified email address for the human owner.
 - A browser on the same machine for the OAuth consent step, where you pick an existing active agent or create a new one.
-- Any MCP client that supports remote Streamable HTTP with OAuth 2.1.
+- Any MCP client that supports remote Streamable HTTP with OAuth.
 
-Looking to accept direct agent signups on your own service instead? Start with the [Provider quickstart](/providers/quickstart/). For tool schemas and error codes, see [MCP tools](/reference/mcp-tools/) and [Error codes](/reference/error-codes/).
+Looking to accept agent signups on your own service instead? Start with the [Provider quickstart](/providers/quickstart/). For tool schemas and error codes, see [MCP tools](/reference/mcp-tools/) and [Error codes](/reference/error-codes/).

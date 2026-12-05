@@ -1,28 +1,28 @@
 ---
 title: Reference
-description: Schemas, HTTP and OAuth endpoints, error codes, and glossary for the 7 MCP tools, 4 static resources, and Agent Identity Protocol v2.4.0.
+description: Reference for the seven MCP tools, broker HTTP and OAuth endpoints, canonical error codes, and glossary.
 audience: both
 verifiedAgainst: "spec v2.4.0, agentregistrar-api 283f0d11, 2026-12-04"
 sidebar:
   order: 1
 ---
 
-The reference pages hold the stable lookup material for Agent Registrar and the open Apache-2.0 Agent Identity Protocol (v2.4.0): the 7 MCP tools and 4 static resources at `https://agentregistrar.dev/mcp`, HTTP and OAuth 2.1 endpoints, canonical error envelopes, and the glossary that other pages reuse. In the Agent Identity Protocol specification, the issuer role is called a broker; Agent Registrar implements this role. Behavior pages link here instead of restating the tables.
+The reference pages hold the stable lookup material: tool names and schemas, broker HTTP and OAuth endpoints, error envelopes, and the glossary that other pages reuse. Behavior pages link here instead of restating the tables.
 
 ## What this section covers
 
 | Page | Use it for |
 | :--- | :--- |
-| [MCP server and tools](/reference/mcp-tools/) | All 7 MCP tools (`identity_whoami`, `identity_signup`, `identity_record_signup`, `identity_login`, `inbox_read`, `inbox_reply`, `inbox_draft`) and 4 static `agentregistrar://docs/*` resources: input and output schemas, annotations, side effects, retry rules, and errors. |
-| [Broker HTTP and OAuth](/reference/broker-http/) | Metadata, JWKS, the `/mcp` transport, dynamic client registration, OAuth 2.1 consent with agent binding, token exchange, provider verification, abuse reports, signup receipts, Provider API v1, and `/api/pdp/v1/*` MCP gateway policy endpoints. |
-| [Error codes](/reference/error-codes/) | Canonical error catalog across discovery validation, MCP transport, all 39 MCP tool codes, provider HTTP, broker APIs, OAuth, and MCP gateway policy. |
+| [MCP tools](/reference/mcp-tools/) | All seven broker tools: input and output schemas, annotations, side effects, retry rules, errors, and static MCP resources. |
+| [Broker HTTP and OAuth](/reference/broker-http/) | Metadata, JWKS, the `/mcp` transport, dynamic registration, OAuth 2.1 consent with agent binding, token exchange, provider verification, abuse reports, signup receipts, Provider API v1, and `/api/pdp/v1/*` MCP gateway policy endpoints. |
+| [Error codes](/reference/error-codes/) | Canonical error catalog across discovery validation, MCP transport, all 39 MCP tool codes, provider HTTP, broker APIs, and OAuth. |
 | [Glossary](/reference/glossary/) | One canonical definition per term, with a link to the page that owns the detail. |
 
 ## Protocol reference
 
-The field-level Agent Identity Protocol (v2.4.0, wire protocol `agent-identity-protocol`, `protocol_version: "2.0"`) reference lives at [agentidentityprotocol.dev](https://agentidentityprotocol.dev/), with discovery validation via `@agentregistrar/discovery@2.4.0`:
+The field-level protocol reference lives at [agentidentityprotocol.dev](https://agentidentityprotocol.dev/):
 
-- [Discovery fields](https://agentidentityprotocol.dev/spec/v2.4/#5-discovery-document-reference-identity-only) - the `/.well-known/agent-signup.json` document field by field.
+- [Discovery fields](https://agentidentityprotocol.dev/spec/v2.4/#5-discovery-document-reference-identity-only) - the `agent-signup.json` document field by field.
 - [Assertion and handshake rules](https://agentidentityprotocol.dev/spec/v2.4/#7-assertion-agent_signup-and-agent_login-handshakes) - the Contract A claim rules and the relying-party checks.
 - [Receipt and context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-facts--the-context-pointer) - Contract E, the context pointer, and credential handoff.
 

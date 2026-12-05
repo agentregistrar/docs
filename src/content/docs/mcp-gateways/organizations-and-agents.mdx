@@ -88,7 +88,7 @@ Enable `require_signed_agent_token` on an **Access policy** rule to require cryp
 
 Suspend or revoke a single agent from `/agents/<id>` or `/org` to shut down its access immediately:
 
-- Both external autonomous signups and internal **MCP gateway policy** decisions (**Policy checks**) reject calls for that agent (`agent_revoked` or `agent_suspended`).
+- Both external brokered signups and internal **MCP gateway policy** decisions (`Policy checks`) reject calls for that agent (`agent_revoked` or `agent_suspended`).
 - The human owner's or **Maintainer**'s corporate IdP session and all other agents in the **Organization** continue operating without interruption.
 
 ## Verify

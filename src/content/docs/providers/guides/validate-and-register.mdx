@@ -1,8 +1,8 @@
 ---
 title: Validate and register
-description: Validate agent-signup.json with @agentregistrar/discovery@2.4.0, check optional attestations, and submit to the public registry.
+description: Validate agent-signup.json with @agentregistrar/discovery, check optional attestations, and submit to the registry.
 audience: human
-verifiedAgainst: "spec v2.4.0, 2026-12-05"
+verifiedAgainst: "spec v2.2.0, 2026-11-23"
 sidebar:
   order: 8
 ---
@@ -13,10 +13,10 @@ Conformance and verification are **two independent verdicts**: a document can be
 
 ## Run the conformance validator
 
-Validate a live HTTPS discovery URL, or a local JSON file during development, using `@agentregistrar/discovery@2.4.0`:
+Validate a live HTTPS discovery URL, or a local JSON file during development, using `@agentregistrar/discovery`:
 
 ```bash
-npx @agentregistrar/discovery@2.4.0 validate https://example.com/.well-known/agent-signup.json --json
+npx @agentregistrar/discovery@2.2.0 validate https://example.com/.well-known/agent-signup.json --json
 ```
 
 Add opt-in non-destructive probes using `HEAD`/`OPTIONS` (never `POST`) to verify that every issuer in `issuer_allowlist` publishes a valid JWKS and that `endpoints.agent_signup` and optional `endpoints.agent_login` are reachable:
@@ -24,7 +24,7 @@ Add opt-in non-destructive probes using `HEAD`/`OPTIONS` (never `POST`) to verif
 <ValidatorPersonalizer includeProbes />
 
 ```bash
-npx @agentregistrar/discovery@2.4.0 validate https://example.com/.well-known/agent-signup.json \
+npx @agentregistrar/discovery@2.2.0 validate https://example.com/.well-known/agent-signup.json \
   --probe-jwks --probe-endpoints --json
 ```
 
@@ -32,18 +32,18 @@ If you are working from a clone of `agentregistrar/spec`, run `pnpm --silent val
 
 ### Check your attestation (opt-in)
 
-To fetch `attestation.uri` and verify your provider attestation against a trusted verification issuer (such as Agent Registrar):
+To fetch `attestation.uri` and verify the provider verification credential against a trusted broker:
 
 <ValidatorPersonalizer forceVerifyAttestation />
 
 ```bash
-npx @agentregistrar/discovery@2.4.0 validate https://example.com/.well-known/agent-signup.json \
+npx @agentregistrar/discovery@2.2.0 validate https://example.com/.well-known/agent-signup.json \
   --verify-attestation \
   --trusted-rp-broker https://agentregistrar.dev \
   --json
 ```
 
-Add `--require-attestation` in CI if you want any non-`verified` attestation (`unverified`, `expired`, `suspended`, `invalid`, or `unavailable`) to fail the run. Never add an issuer origin to `--trusted-rp-broker` unless you explicitly trust it; the validator checks the trust list before any JWKS fetch.
+Add `--require-attestation` in CI if you want any non-`verified` attestation (`unverified`, `expired`, `suspended`, `invalid`, or `unavailable`) to fail the run. Never add a broker origin to `--trusted-rp-broker` unless you explicitly trust it; the validator checks the trust list before any JWKS fetch.
 
 ### Reading exit codes
 
@@ -84,13 +84,13 @@ To include verified status in your registry entry, add all five fields from a li
 }
 ```
 
-- `level` is `domain` (domain-verified service) or `entity` (entity-verified service).
+- `level` is `domain` or `entity`.
 - `status` is `active`, `suspended`, or `revoked` at `checked_at`.
 - The registry is a static **snapshot**, not a live status feed. Only entries with `status: "active"` at `checked_at` display a verified badge, separate from the conformance badge.
 
 ### Pull request steps
 
-1. Run `npx @agentregistrar/discovery@2.4.0 validate` against your public HTTPS URL with `--json` and save the output.
+1. Run `npx @agentregistrar/discovery@2.2.0 validate` against your public HTTPS URL with `--json` and save the output.
 2. Open a pull request against `agentregistrar/spec` adding one object to `implementations` in `registry/implementations.json` with `name`, `url`, `discovery_url`, `audience`, `protocol`, `capabilities`, `contact`, `validated_at`, `validator_version`, `validator_evidence`, and optional `verification`.
 3. Update the table in `registry/README.md` to stay in lockstep.
 4. Run `pnpm --silent validate:registry registry/implementations.json --json` and confirm it exits `0` with `"valid": true`.

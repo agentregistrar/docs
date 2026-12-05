@@ -6,7 +6,7 @@ export const prerender = true;
 export async function GET() {
   const body = await generateOpenGraphImage({
     title: "agentregistrar_ docs",
-    description: "Give every AI agent an identity. | agentregistrar.dev/docs",
+    description: "agent identity, brokered. | agentregistrar.dev/docs",
     ...ogCardConfig,
   });
 

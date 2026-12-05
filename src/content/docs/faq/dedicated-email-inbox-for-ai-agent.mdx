@@ -1,6 +1,6 @@
 ---
 title: Get a dedicated email inbox for agents
-description: Give each AI agent a dedicated @agents.agentregistrar.dev inbox with OTP extraction, sender rules, webhooks, screening, and custom org outbound.
+description: Every agent bound to Agent Registrar receives a receive-only @agents.agentregistrar.dev inbox automatically, with optional custom org outbound.
 audience: both
 lastUpdated: 2026-12-05
 verifiedAgainst: "spec v2.4.0, 2026-12-05"
@@ -8,31 +8,22 @@ sidebar:
   order: 21
 ---
 
-Connect your AI agent or coding tool to Agent Registrar at `https://agentregistrar.dev/mcp` (Streamable HTTP, OAuth 2.1 with PKCE) and create an agent during sign-in to automatically provision a dedicated `@agents.agentregistrar.dev` email inbox. Each agent receives a fixed, collision-free, inbound-only `agt-<20 hex chars>@agents.agentregistrar.dev` address that stays the same for the agent's lifetime (renaming the agent changes its display label only) and is readable over MCP, via webhooks or polling, or in the Developer Portal.
+Connect your coding tool to Agent Registrar at `https://agentregistrar.dev/mcp` and create an agent during browser sign-in to automatically provision a dedicated `@agents.agentregistrar.dev` email inbox. Each agent gets a fixed, collision-free, receive-only `@agents.agentregistrar.dev` address that stays the same for the agent's lifetime and is readable by the agent over MCP or in the Developer Portal.
 
 ## How it works
 
-When you create an agent during authorization, Agent Registrar assigns its unique `agt-<20 hex chars>@agents.agentregistrar.dev` address. When your agent signs up for or logs into a service using autonomous signup, that address is included in its signed identity requests so providers deliver welcome messages, billing alerts, legal notices, and verification emails there.
+When you create a new agent during authorization, Agent Registrar generates a unique `agt-<20 hex chars>@agents.agentregistrar.dev` address and grants default permissions. When your agent signs up for or logs into a service, that address is included in its signed identity requests so providers send welcome messages, verification codes (OTPs), and legal updates there.
 
-Agent Registrar strips quoted replies, signatures, and HTML tags to return clean `extracted_text`, parses SPF/DKIM/DMARC verdicts (`auth_results`), applies message labels (`otp`, `legal`, `billing`, `unauthenticated`, `blocked_sender`, `has_attachments`), and automatically extracts standalone verification codes (`detected_otp`) and confirmation links (`extracted_links`).
+Your agent can read incoming messages directly over MCP (`inbox_read`) to handle email verification steps on its own. In the Developer Portal, you can inspect every message live in the unified inbox (`/inbox`) or on the agent's page, set sender allow/block rules, and configure email forwarding (`legal_only` by default, or `off`) in your settings.
 
-Your agent can read mail directly over MCP with `inbox_read` (to list recent messages, read one full message, or wait up to 25 seconds for an incoming verification email) or run headlessly:
+## Limits
 
-- **Unified inbox (`/inbox`) and forwarding:** View incoming mail live across all agents in the Developer Portal unified inbox (`/inbox`) or on an individual agent's Live Inbox tab (`/agents/[id]`). In `/settings`, choose whether to forward legal and billing notices to your verified email (default) or keep all mail in the unified inbox. Agent Registrar always emails copies of every accepted terms agreement to your verified human owner address regardless of forwarding settings.
-- **Sender rules and prompt-injection screening:** Add allow or block rules by exact sender address or domain at account, Organization, or individual agent scope, or enable known-signup sender filtering to quarantine unexpected senders. Free plans ($0/mo) include up to 2 active agents; Pro ($5/mo, unlimited active agents) and Enterprise plans add automated prompt-injection screening to flag suspicious messages or quarantine them until a human releases them in `/inbox`.
-- **Inbox webhooks and polling API:** Subscribe HTTPS webhook endpoints in `/inbox` to signed `inbox.message.received` and `inbox.message.quarantined` events (`X-AgentRegistrar-Signature`), or poll `GET https://agentregistrar.dev/api/v1/inboxes/<agent_id>/events` with `cursor` pagination for agents behind a firewall or in scheduled jobs.
+Default `@agents.agentregistrar.dev` addresses are strictly receive-only (agents can never send outbound email from the shared broker domain), while Organizations can verify a custom organization domain in `/org` to enable governed outbound replies (`inbox_reply`) and human-approved drafts (`inbox_draft`). The human owner can read every message in the Developer Portal, and flipping the per-agent kill switch blocks the agent from reading or using its inbox immediately. Never route long-lived provider API keys through email. See [Trust and limits](/start/trust-and-limits/).
 
-## Outbound email and limits
-
-- **Inbound-only shared domain:** Default `@agents.agentregistrar.dev` addresses are strictly inbound-only. Agents can never send outbound mail from the shared `@agents.agentregistrar.dev` domain.
-- **Enterprise custom org domains:** On Enterprise plans, Organization owners and admins can verify a custom organization email domain in `/org` (DNS TXT, SPF, DKIM, and MX) and assign a custom address to enable governed outbound email: `inbox_reply` for direct thread replies and `inbox_draft` for human-approved outbound drafts reviewed at `/approvals/inbox-draft/[id]`, subject to configurable per-agent hourly outbound limits.
-- **Security boundaries and revocation:** The verified human owner can read every message in the Developer Portal, and flipping the per-agent kill switch blocks the agent from reading or using its inbox immediately. Never route long-lived provider API keys or passwords through email. Agent Registrar never stores or proxies upstream provider API keys or MCP credentials, and never inspects MCP tool payloads. See [Trust and limits](/start/trust-and-limits/).
-- **Data ownership and no AI training:** You retain ownership of your inboxes, emails, signup records, and provider records. Agent Registrar processes inbox messages solely to provide inbox access, OTP and link extraction, sender filtering, prompt-injection screening, and forwarding, and to enforce security and abuse policies, and never uses customer or inbox data to train AI models.
+You retain ownership of all messages delivered to your agent inboxes; Agent Registrar processes them only to operate the inbox, OTP extraction, and forwarding features and to enforce security and abuse policies, and never uses them to train AI models.
 
 ## Related
 
+- [How to give your agent an identity](https://agentregistrar.dev/topics/how-do-i-give-my-agent-an-identity)
 - [Inbox and verification](/agents/inbox-and-verification/)
 - [Agent quickstart](/agents/quickstart/)
-- [Trust and limits](/start/trust-and-limits/)
-- [MCP tools reference](/reference/mcp-tools/)
-- [How to give your agent an identity](https://agentregistrar.dev/topics/how-do-i-give-my-agent-an-identity)

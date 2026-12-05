@@ -15,7 +15,7 @@ Each component handles a distinct part of every tool call:
 
 - **Corporate IdP (Okta, Microsoft Entra, WorkOS, Auth0):** Handles corporate SSO and SCIM directory sync, authenticates callers, and issues user or workload tokens carrying caller scopes.
 - **MCP Gateway (`agentgateway` or AWS Bedrock AgentCore Gateway):** Validates caller JWTs locally, identifies the agent via a **Client route** (`/a/<agent_id>/<server>`), **JWT actor claim** (`act.sub`), or **Signed agent token** (`X-Agent-Token`), calls **Policy checks**, enforces **Guardrails**, and holds upstream **MCP server** credentials.
-- **Agent Registrar (MCP gateway policy):** Evaluates four-layer **Access limit** rules (the narrowest of **Allowed callers**, **Organization** **Access limit**, **Team** **Access limit**, and agent **Access policy** across `none`, `read`, and `write`), verifies **Personal agent** ownership or **Service agent** **Maintainer** accountability, gates sensitive tools behind human **Step-up approval** (`X-Stepup-Token`), enforces the per-agent kill switch, and records every allow, deny, and step-up decision in a 90-day **Tool access log**.
+- **Agent Registrar (`MCP gateway policy`):** Evaluates four-layer **Access limit** rules (`min(Allowed callers, Organization Access limit, Team Access limit, Agent Access policy)` across `none`, `read`, and `write`), verifies **Personal agent** ownership or **Service agent** **Maintainer** accountability, gates sensitive tools behind human **Step-up approval** (`X-Stepup-Token`), enforces the per-agent kill switch, and records every allow, deny, and step-up decision in a 90-day **Tool access log**.
 
 ## Limits
 
@@ -26,4 +26,4 @@ Agent Registrar does not replace corporate IdP authentication, SSO, or SCIM, and
 - [Agent Registrar for MCP Gateways](/mcp-gateways/)
 - [Organizations, teams, and agents](/mcp-gateways/organizations-and-agents/)
 - [Trust and limits](/start/trust-and-limits/)
-- [Agent identity vs enterprise IAM](/faq/agent-identity-vs-enterprise-workload-iam/)
+- [Brokered identity vs enterprise workload IAM](/faq/brokered-identity-vs-enterprise-workload-iam/)

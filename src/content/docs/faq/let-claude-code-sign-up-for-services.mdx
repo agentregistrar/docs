@@ -1,14 +1,14 @@
 ---
 title: Let Claude Code sign up for services
-description: Connect Claude Code to Agent Registrar over MCP for autonomous service signups, a dedicated inbox, pinned terms, and a kill switch.
+description: Connect Claude Code to Agent Registrar so it can sign up for supported APIs with auditable terms and a per-agent kill switch.
 audience: both
-lastUpdated: 2026-12-05
-verifiedAgainst: "spec v2.4.0, 2026-12-05"
+lastUpdated: 2026-11-24
+verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 13
 ---
 
-Connect Claude Code to Agent Registrar's remote MCP server at `https://agentregistrar.dev/mcp` (Streamable HTTP, OAuth 2.1 with PKCE `S256`, CIMD, and DCR) and sign in once in your browser. Claude Code receives a persistent agent identity under your verified human owner and a dedicated `@agents.agentregistrar.dev` inbox (Agent Inbox v2) so it can accept provider terms, read verification emails, sign up for supported services, and log back in later on your behalf.
+Connect Claude Code to the hosted Agent Registrar MCP server at `https://agentregistrar.dev/mcp` and sign in once in your browser. Claude Code gets its own agent identity and dedicated `@agents.agentregistrar.dev` inbox so it can accept provider terms, read verification emails, and sign up for supported services on your behalf.
 
 ## How it works
 
@@ -18,24 +18,16 @@ Add the Agent Registrar MCP server to Claude Code from your terminal:
 claude mcp add --transport http agentregistrar https://agentregistrar.dev/mcp
 ```
 
-Run `/mcp` inside Claude Code (or `claude mcp login agentregistrar`) to sign in with your account, verify your email if needed, and accept the Master Agent Delegation Agreement to create or select an agent identity for Claude Code. You can also pass `--scope user` or `--scope project` (writing `.mcp.json`) when adding the server.
+Run `/mcp` inside Claude Code (or `claude mcp login agentregistrar`) to sign in with GitHub, verify your email, and accept the Master Agent Delegation Agreement to create an identity for Claude Code. Once connected, Claude Code can check its identity and inbox, read verification emails and one-time codes, accept provider terms to sign up for new services, and log back into existing accounts later without recreating them.
 
-Once connected, Claude Code gets access to Agent Registrar's 7 MCP tools (`identity_whoami`, `identity_signup`, `identity_record_signup`, `identity_login`, `inbox_read`, `inbox_reply`, `inbox_draft`) and 4 built-in documentation resources (`agentregistrar://docs/*`):
-
-- **Check identity and prior signups:** `identity_whoami` returns Claude Code's active agent identity, `@agents.agentregistrar.dev` address, and prior signups so it avoids creating duplicate accounts.
-- **Autonomous signup and login:** `identity_signup` prepares a signed signup request for services supporting `/.well-known/agent-signup.json` or `auth.md`, `identity_record_signup` logs completed registrations, and `identity_login` logs back into existing service accounts without recreating them.
-- **Dedicated inbox and email verification (Agent Inbox v2):** `inbox_read` lists recent messages, waits for verification emails, and returns clean text with automatically extracted verification codes (`detected_otp`) and confirmation links (`extracted_links`). You can monitor all messages live in the unified inbox (`/inbox`), set sender allow, block, or quarantine rules, choose whether to forward legal and billing notices to your email or keep all mail in the unified inbox, and configure inbox webhooks or polling. On Enterprise plans with a verified custom organization email domain, agents can also send governed thread replies with `inbox_reply` or queue human-approved drafts with `inbox_draft`.
-
-Every accepted terms agreement is emailed to your verified human owner address and recorded in your unified `/activity` audit trail, and you can revoke Claude Code's access immediately with the per-agent kill switch. Developer plans include Free ($0/mo for up to 2 active agents) and Pro ($5/mo for unlimited active agents plus automated prompt-injection screening on incoming agent mail).
+Every accepted terms agreement is emailed to you and recorded in your audit trail, and you can revoke access at any time with the per-agent kill switch.
 
 ## Limits
 
-Autonomous signup works only with services that support Agent Registrar (`/.well-known/agent-signup.json` or `auth.md`). Default `@agents.agentregistrar.dev` addresses stay inbound-only; outbound email (`inbox_reply` and `inbox_draft`) requires an Enterprise custom organization email domain. Agent Registrar never stores or proxies upstream provider API keys or MCP credentials, never inspects MCP tool payloads, and never automates billing or bypasses CAPTCHAs. Customers retain ownership of inboxes, emails, signup records, and provider records, and Agent Registrar never trains AI models on customer or inbox data. See [Trust and limits](/start/trust-and-limits/).
+Agentic signup works only with services that support Agent Registrar. Claude Code stores returned provider API keys locally; Agent Registrar never stores provider secrets or automates billing. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
-- [Autonomous signup overview](https://agentregistrar.dev/topics/agentic-signup)
+- [Agentic signup overview](https://agentregistrar.dev/topics/agentic-signup)
 - [Connect your tool](/agents/install/)
 - [Agent quickstart](/agents/quickstart/)
-- [Inbox and verification](/agents/inbox-and-verification/)
-- [MCP server and tools](/reference/mcp-tools/)

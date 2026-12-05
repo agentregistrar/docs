@@ -1,16 +1,14 @@
 ---
 name: implement-agent-identity
-description: "Implement the Agent Identity Protocol relying-party flow end to end - publish /.well-known/agent-signup.json with optional attestation, verify signed identity tokens with @agentregistrar/provider@0.2.0 or jose, return stable errors, optionally deliver async signup receipts, and optionally verify signed provider webhooks."
+description: "Implement the Agent Identity Protocol relying-party contract end to end - publish identity-only discovery with optional attestation, verify a broker assertion, return stable errors, optionally deliver async Contract E/F receipts via signup_receipt_endpoint, and optionally verify signed provider webhooks."
 ---
 
 # Implement the Agent Identity Protocol
 
-Use this skill when a provider wants direct agent signup on its domain while a
-verified human owner stays accountable. The protocol covers identity, verified
-owner delegation, and terms acceptance only: it ends when the agent is verified,
-delegated, has accepted your terms, and the signup is recorded. Credentials stay
-with your service; Agent Registrar never stores or proxies upstream provider API
-keys.
+Use this skill when a provider wants agents to sign up directly on its domain
+while a verified human owner stays accountable. The protocol is identity and
+brokerage only: it ends when the agent is verified, delegated, has accepted
+your terms, and the signup is recorded.
 
 If your application already runs `auth.md` (RFC 9728 Protected Resource Metadata,
 RFC 8414 `agent_auth`, and IETF `oauth-id-jag+jwt`), you do not need to replace
@@ -44,8 +42,6 @@ Serve `GET /.well-known/agent-signup.json` on your canonical HTTPS origin:
   `Access-Control-Allow-Origin: *`.
 - Public only: no secrets, no internal hostnames, no personal data, body under
   1 MiB.
-- When using `@agentregistrar/provider@0.2.0`, `ar.discoveryResponse()` can serve
-  `GET /.well-known/agent-signup.json` directly.
 
 Required fields:
 
@@ -53,7 +49,7 @@ Required fields:
 - `protocol_version`: exactly `"2.0"`
 - `audience`: stable, case-sensitive identifier with no whitespace (becomes `aud`)
 - `provider_name`: human-readable service name
-- `issuer_allowlist`: non-empty array of exact issuer origins (e.g. `["https://agentregistrar.dev"]`)
+- `issuer_allowlist`: non-empty array of exact broker origins (e.g. `["https://agentregistrar.dev"]`)
 - `required_scopes`: unique non-empty array including `"tos:accept"`
 - `terms`: `{ "version": "<string>", "url": "<https://...>" }` only (no `terms.text` or `terms.sha256`)
 - `endpoints`: `{ "agent_signup": "<https://...>" }` (required), plus optional
@@ -78,11 +74,10 @@ than OAuth `auth.md` registration, and listing your
 
 ### Provider verification (`attestation`, recommended)
 
-No Agent Registrar account or SDK is required to verify assertions, but clients
-that require domain-verified services by default refuse unverified endpoints.
-Use the 3-step setup wizard in the
-[Provider Portal](https://agentregistrar.dev/docs/providers/portal/) to verify
-domain control and get a **keyless Agent Registrar-managed attestation**
+No broker account or SDK is required to verify assertions, but default
+`verify`-policy clients require a verified provider domain. Use the 3-step
+setup wizard in the [Provider Portal](https://agentregistrar.dev/docs/providers/portal/)
+to verify domain control and get a **keyless broker-managed attestation**
 (`keys: []` by default, zero renewal jobs, no provider signing key needed to
 accept signups):
 
@@ -98,9 +93,8 @@ accept signups):
 - `mode` is `"broker"` (default; URI origin must be in `issuer_allowlist`) or
   `"provider"` (opt-in; URI origin must be your discovery origin or subdomain).
 - Register an Ed25519 signing key in the Provider Portal only if you want to
-  issue signed signup receipts or submit authenticated abuse reports.
-- Domain verification confirms domain control at verification time; see
-  <https://agentregistrar.dev/docs/start/trust-and-limits/>.
+  issue signed Contract E signup receipts or submit authenticated Contract D.2
+  abuse reports.
 
 ## 2. Host the terms at a URL
 
@@ -108,57 +102,17 @@ accept signups):
   stable UTF-8 bytes with no redirect and no per-request token or variant.
 - Bump `terms.version` whenever the agreement changes materially; update the
   served bytes and version together.
-- Discovery carries no `terms.text` and no `terms.sha256`. The issuer fetches
-  `terms.url` at signup and hashes the exact UTF-8 response bytes.
+- Discovery carries no `terms.text` and no `terms.sha256`. The broker fetches
+  `terms.url` at signup and hashes the exact response bytes.
 
 ## 3. Verify the assertion at signup
 
 `POST endpoints.agent_signup` receives `Authorization: Bearer <jwt>`. The
-assertion is an Ed25519 (`EdDSA`) JWT (`typ: agent-id+jwt`).
-
-### Option A: `@agentregistrar/provider@0.2.0` (recommended for Node.js 20+, Cloudflare Workers, Deno, and Bun)
-
-Install `@agentregistrar/provider@0.2.0`:
-
-```bash
-npm install @agentregistrar/provider@0.2.0
-```
-
-Construct one shared `AgentRegistrar` instance and verify signup requests:
-
-```ts
-import { AgentRegistrar } from "@agentregistrar/provider";
-
-export const ar = new AgentRegistrar({
-  origin: "https://your-service.example",
-  audience: "your-audience",
-  providerName: "Your Service",
-  issuerAllowlist: ["https://agentregistrar.dev"],
-  terms: { url: "/terms", version: "2026.1" },
-  endpoints: {
-    signup: "/api/signup/agent",
-    login: "/api/login/agent",
-  },
-});
-
-const identity = await ar.verifySignup(request);
-if (identity.ok === false) return identity.response;
-```
-
-- If you prefer standalone verification without constructing `AgentRegistrar`,
-  `@agentregistrar/provider@0.2.0` also exports `verifyAssertion` and `JwksCache`.
-- Enforce database-backed `jti` replay protection and resolve or create accounts
-  by `(identity.issuer, identity.human.id)`.
-
-### Option B: Manual or `jose` verification in order
-
-Verify in order:
+assertion is an Ed25519 (`EdDSA`) JWT (`typ: agent-id+jwt`). Verify in order:
 
 1. Fetch issuer keys from `GET <iss>/.well-known/jwks.json` using an origin
    from `issuer_allowlist`. Never use `jku` or `x5u` headers. Require `alg`
-   `EdDSA` and select the key by `kid` (never hard-code `kid`). Ignore unknown
-   `kty`, `crv`, or `alg` entries in JWKS, and return a retryable `503` on
-   transient JWKS fetch failures.
+   `EdDSA` and select the key by `kid` (never hard-code `kid`).
 2. `iss` matches an `issuer_allowlist` entry exactly.
 3. `aud` equals your `audience`.
 4. `exp` has not passed (at most 60 seconds clock skew) and lifetime is bounded
@@ -176,15 +130,12 @@ Verify in order:
    `agent_login`, also check `delegation.accepted_rp_tos_version` against your
    current `terms.version`.
 
-Always read identity and delegation claims strictly from the verified JWT
-payload (never from unverified request body fields). Record the assertion
-`jti`, accepted terms URL/version/hash, and human/agent attribution for audit.
+Record the assertion `jti`, accepted terms URL/version/hash, and human/agent
+attribution for audit.
 
 ## 4. Return stable errors
 
-Return JSON with a stable machine-readable code (with
-`@agentregistrar/provider@0.2.0`, `ar.termsReacceptanceRequired()` and
-`ar.error(...)` emit matching JSON error responses automatically):
+Return JSON with a stable machine-readable code:
 
 ```json
 { "error": "tos_hash_mismatch", "error_description": "terms changed; re-prove", "retryable": false }
@@ -217,11 +168,6 @@ Repeat signups and retries must not create duplicate accounts or credentials:
 
 ### Optional Day-2 `POST endpoints.agent_login` (`v2.2.0`)
 
-With `@agentregistrar/provider@0.2.0`, call `await ar.verifyLogin(request)`
-(returning `identity.response` if `identity.ok === false`), enforce single-use
-`jti` and account resolution, and check
-`if (identity.terms.current === false) return ar.termsReacceptanceRequired();`.
-
 If you advertise `endpoints.agent_login`, evaluate requests in this normative
 anti-ATO order:
 
@@ -234,11 +180,11 @@ anti-ATO order:
    `{ "error": "terms_reacceptance_required", "expected_terms_version": "...", "terms_url": "..." }`.
    Otherwise mint a **new per-session, revocable token** without revoking
    active sessions on other devices, and return `200 OK`.
-3. If `sub` is not found, look up agent-created accounts by `(iss, human.id)`:
+3. If `sub` is not found, lookup broker-created accounts by `(iss, human.id)`:
    either auto-attach `sub` (`200 OK`, `resolution: "agent_attached"`) or return
    `202` `human_action_required` (`reason: "agent_link_required"`).
 4. If `human.email` matches a pre-existing *human-registered* account (not
-   created via this issuer): **MUST NOT** silently grant access or auto-link by
+   created via this broker): **MUST NOT** silently grant access or auto-link by
    email alone. Return `403` `human_action_required` with
    `reason: "account_link_required"` and a provider-hosted `verification_url`.
 5. If no matching account exists: return `404 { "error": "account_not_found" }`.
@@ -248,25 +194,25 @@ anti-ATO order:
 
 You may return a declarative `handoff` object (`session`, `mcp`, `cli`,
 `human_urls`) strictly between provider and agent (never in discovery or
-signup receipts, and never sent to the issuer). Never include executable shell
+Contract E receipts, never sent to the broker). Never include executable shell
 strings (`command`, `install_script`, etc.); `mcp.url`, `cli.docs_url`, and
 `human_urls.*` must be HTTPS (`localhost` dev exception). For step-up gates,
 return `human_action_required` (`202` or `403`) with `reason`
 (`"account_link_required" | "agent_link_required" | "step_up_required" | "billing_required"`)
 and `verification_url`.
 
-## 6. Issue and deliver async signup receipts (optional)
+## 6. Issue and deliver async Contract E/F signup receipts (optional)
 
 Base signup conformance is keyless (`keys: []` supported). Receipts remain
 strictly RP-signed (no unsigned or API-key receipt tier); register an active
 Ed25519 key in your Provider Portal attestation (`keys[]` with `"receipt"`
-purpose) only when you want signed receipts or authenticated abuse reporting.
+purpose) only when you want signed receipts or Contract D.2 abuse reporting.
 
-1. Sign a compact receipt JWS with header
+1. Sign a compact Contract E JWS with header
    `{"alg":"EdDSA","typ":"agent-signup-receipt+jwt","kid":"<rp key id>"}` and
    identity-only claims:
    - Top-level: `iss` (canonical RP origin), `sub` (`agent.id`), `aud` (human
-     issuer origin), `jti` (`srp_...`), `iat`, `signed_up_at`, `assertion_jti`.
+     broker origin), `jti` (`srp_...`), `iat`, `signed_up_at`, `assertion_jti`.
      **No `exp`** (receipts are historical facts; legacy `exp` is ignored).
    - `service`: `audience`, `origin` (must equal `iss`), `provider_name`,
      optional `provider_url`, opaque `account_id`, `attestation_jti` (exact
@@ -279,11 +225,11 @@ purpose) only when you want signed receipts or authenticated abuse reporting.
      on the signup endpoint's registrable domain pointing to your post-signup
      guide (`SKILL.md`). Never include SKUs, endpoints, or free-form vendor
      metadata in the receipt.
-2. Discover the receipt delivery URL (`v2.3.0`): fetch
-   `GET <issuer>/.well-known/agent-broker.json` (cache ~15 min), verify
-   `issuer === issuer_origin`, read optional `signup_receipt_endpoint` (HTTPS,
+2. Discover the Contract F URL (`v2.3.0`): fetch
+   `GET <broker_issuer>/.well-known/agent-broker.json` (cache ~15 min), verify
+   `issuer === broker_issuer`, read optional `signup_receipt_endpoint` (HTTPS,
    no userinfo, SSRF-checked if cross-origin), and fall back to
-   `<issuer>/api/broker/signup-receipt` when absent.
+   `<broker_issuer>/api/broker/signup-receipt` when absent.
 3. Enqueue `{ "signup_token", "rp_attestation" }` (using the **exact historical
    attestation** named by `service.attestation_jti`) in a durable outbox keyed
    by `signup_token_jti`, and return `201`/`200` (with `signup_token` and
@@ -315,8 +261,8 @@ If you configure outbound webhooks in the Provider Portal or via
 - Deduplicate side effects on `X-AgentRegistrar-Delivery-Id` (stable across
   all 7 retry attempts).
 - On `agent.status_changed`, inspect `data.affected_accounts` (scoped to your
-  organization) and decide local session or API-key action; Agent Registrar
-  notifies only and never deletes provider accounts.
+  organization) and decide local session or API-key action; the broker notifies
+  only and never deletes provider accounts.
 - For missed-event backfill (up to 1 year), poll `GET /api/provider/v1/events`
   with an `events:read` API key.
 
@@ -329,21 +275,16 @@ before publishing:
 npx @agentregistrar/discovery@2.4.0 validate https://your-service.example/.well-known/agent-signup.json --verify-attestation --trusted-rp-broker https://agentregistrar.dev --json
 ```
 
-Optionally pass `--probe-jwks --probe-endpoints` for non-destructive
-`HEAD`/`OPTIONS` checks, and `--require-attestation` for strict CI gating.
-
 Exit `0` means conformant, `1` means not conformant (or failed attestation
 under `--require-attestation`), `2` means transport/availability failure.
 Report the validator version (`2.4.0`) with the result.
 
 Fallback: from a clone of `agentregistrar/spec`, run
-`pnpm --silent validate:discovery` with the same arguments.
+`pnpm validate:discovery` with the same arguments.
 
 ## 9. References
 
 - Provider quickstart and portal guide: <https://agentregistrar.dev/docs/providers/quickstart/> and <https://agentregistrar.dev/docs/providers/portal/>
-- Verifying assertions (`@agentregistrar/provider` and `jose`): <https://agentregistrar.dev/docs/providers/guides/verify-assertions/>
-- Trust model and limits: <https://agentregistrar.dev/docs/start/trust-and-limits/>
 - Already using `auth.md`? (zero-code ID-JAG + SET revocation): <https://agentregistrar.dev/docs/providers/auth-md/>
 - Framework examples and runnable reference code: <https://agentregistrar.dev/docs/providers/hosting/> and <https://github.com/agentregistrar/docs/tree/main/examples>
 - Receipt guide, webhooks, events API, and abuse reporting: <https://agentregistrar.dev/docs/providers/guides/issue-signup-receipt/>, <https://agentregistrar.dev/docs/providers/webhooks/>, <https://agentregistrar.dev/docs/providers/events-and-audit/>, and <https://agentregistrar.dev/docs/providers/guides/abuse-reporting/>

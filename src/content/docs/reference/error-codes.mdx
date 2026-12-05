@@ -8,12 +8,9 @@ sidebar:
 ---
 
 This page is the canonical error catalog across every layer of Agent Registrar
-and the Agent Identity Protocol (`v2.4.0`, wire `protocol: "agent-identity-protocol"`,
-`protocol_version: "2.0"`). In the Agent Identity Protocol specification, the
-issuer role is called a `broker`; Agent Registrar (`https://agentregistrar.dev`)
-implements this role. Identify the layer first, then branch on `code` (or
-`error`) and `retryable`. Human-readable `message` and `error_description`
-strings may change and are not for control flow.
+and the Agent Identity Protocol. Identify the layer first, then branch on
+`code` (or `error`) and `retryable`. Human-readable `message` and
+`error_description` strings may change and are not for control flow.
 
 | Layer | Where it appears | Envelope shape |
 | :--- | :--- | :--- |
@@ -21,7 +18,7 @@ strings may change and are not for control flow.
 | MCP transport | `POST /mcp` before any tool runs | HTTP status plus JSON-RPC `error` object (`id: null`) |
 | MCP tools | Inside a tool result | HTTP `200` with `isError: true` and `{ error: { code, message, retryable, side_effects, next_step?, docs, extra? } }` |
 | Provider handshake | Relying party's `POST endpoints.agent_signup` / `endpoints.agent_login` | HTTP status plus `{ error, error_description?, retryable? }` (plus Day-2 step-up/terms fields) |
-| Protocol, provider, and OAuth HTTP APIs | `/api/broker/*`, `/api/provider/v1/*`, `/api/oauth/*` | HTTP status plus `{ error, error_description, code? }` |
+| Broker APIs and OAuth | `/api/broker/*`, `/api/provider/v1/*`, `/api/oauth/*` | HTTP status plus `{ error, error_description, code? }` |
 | MCP gateway policy | `/api/pdp/v1/*` | HTTP `200` / `403` evaluation metadata (`reason_code`), or HTTP error `{ error, code, message }` |
 
 ## MCP tool error envelope
@@ -83,7 +80,7 @@ Returned with a non-`200` HTTP status from `POST /mcp`, before any tool runs
 
 ## MCP tool errors (39 stable codes)
 
-All 39 codes defined by the Agent Registrar MCP error schema:
+All 39 codes defined by the broker's MCP error schema:
 
 | Code | Tools | Retryable | Meaning | Next action |
 | :--- | :--- | :-: | :--- | :--- |
@@ -95,7 +92,7 @@ All 39 codes defined by the Agent Registrar MCP error schema:
 | `tos_version_mismatch` | `identity_signup` | no | Caller-pinned `terms_version` does not match `terms.version` in the fetched discovery document. | Re-read `terms.url` and retry with the current `terms_version`, or omit `terms_version`. |
 | `ledger_email_failed` | `identity_signup`, `identity_login` | yes | Delegated acceptance or re-acceptance was recorded, but the terms ledger email dispatch failed. | Retry with the same inputs; the acceptance is reused and only the email is retried. |
 | `signup_token_invalid` | `identity_record_signup` | no | `signup_token` is missing, malformed, legacy broker-signed, outside the historical attestation window, or conflicts with an existing receipt. | Obtain an RP-signed Contract E receipt and retry; do not retry the rejected token. |
-| `signup_token_not_linked` | `identity_record_signup` | no | Receipt references an acceptance not recorded by Agent Registrar for this agent and audience. | Call `identity_signup` for this service first, then record the receipt. |
+| `signup_token_not_linked` | `identity_record_signup` | no | Receipt references an acceptance not recorded by this broker for this agent and audience. | Call `identity_signup` for this service first, then record the receipt. |
 | `signup_token_ownership_mismatch` | `identity_record_signup` | no | Receipt belongs to a different agent or human owner. | Stop. Use only receipts issued for this authenticated agent. |
 | `message_not_found` | `inbox_read` | no | No message with that `message_id` exists for this agent. | Call `inbox_read` without `message_id` to list current message ids. |
 | `wait_timeout` | `inbox_read` | yes | No matching inbound email arrived within `wait_seconds` (max `25`). | Retry with a larger `wait_seconds` or `since_seconds_ago`, or list recent messages without `wait_seconds`. |
@@ -103,19 +100,19 @@ All 39 codes defined by the Agent Registrar MCP error schema:
 | `outbound_rate_limited` | `inbox_reply` | yes | Agent reached its rolling hourly `outbound_hourly_cap`. | Wait for the rolling 1-hour window to advance, or ask an Organization admin to adjust `outbound_hourly_cap`. |
 | `invalid_reply_target` | `inbox_reply`, `inbox_draft` | no | `reply_to_message_id` does not match an accepted inbound message owned by this agent (or lacks a valid sender address). | Call `inbox_read` to find a valid accepted inbound message id, or omit `reply_to_message_id` in `inbox_draft`. |
 | `draft_not_found` | `inbox_draft` | no | Requested outbound email draft does not exist or is not accessible. | Verify the draft id before retrying. |
-| `internal_error` | all 7 tools | yes | Unexpected server, database, or issuance error. | Check `side_effects` and retry; if it persists, report it. |
+| `internal_error` | all 7 tools | yes | Unexpected broker, database, or issuance error. | Check `side_effects` and retry; if it persists, report it. |
 | `discovery_unreachable` | `identity_signup`, `identity_login` | yes | Relying party discovery document or `terms.url` timed out, returned 5xx, or could not be reached. Nothing was minted. | Retry later when the origin is reachable; never fabricate a document. |
 | `discovery_missing` | `identity_signup`, `identity_login` | no | The relying party returned HTTP 404 or 410 for `/.well-known/agent-signup.json` and does not support `agent-identity-protocol` yet. Nothing was minted. | Do not retry. Tell the human owner the service is not yet supported and share the provider prompt kit (`/providers/prompt-kit/`). |
 | `discovery_invalid` | `identity_signup`, `identity_login` | no | Discovery document failed schema/rule validation, `terms.url` is unreadable, or an advertised endpoint is not fetchable. | Ask the provider to fix discovery or `terms.url`. |
 | `protocol_unsupported` | `identity_signup`, `identity_login` | no | Service advertises an unsupported `protocol` or `protocol_version`. | Stop; the service does not support `agent-identity-protocol` `2.0`. |
-| `issuer_not_allowed` | `identity_signup`, `identity_login` | no | This issuer is not listed in the provider's `issuer_allowlist`. | Stop; this provider does not accept assertions from this issuer. |
+| `issuer_not_allowed` | `identity_signup`, `identity_login` | no | This broker is not listed in the provider's `issuer_allowlist`. | Stop; this provider does not accept assertions from this broker. |
 | `tos_hash_mismatch` | `identity_signup`, `identity_login` | no | Accepted terms URL or hash no longer matches the provider's current terms. | Re-read `terms.url` and retry with a fresh acceptance, or report the mismatch to the provider. |
 | `rp_unverified` | `identity_signup`, `identity_login` | no | Human policy (`verify` or `strict`) requires a verified provider and this service has no valid attestation. | Choose a verified provider or ask the human owner to change the verification policy. |
 | `rp_attestation_invalid` | `identity_signup`, `identity_login`, `identity_record_signup` | no | Provider attestation source was malformed, rejected, failed signature/origin/audience/key binding, or the exact historical attestation is unavailable. | Ask the provider to publish a valid attestation, or supply the exact historical `rp_attestation` for a receipt. |
 | `rp_attestation_expired` | `identity_signup`, `identity_login` | no | Provider attestation passed `exp` plus 60 seconds of skew. Expired means expired or unverified, never unsafe. | Ask the provider to renew its attestation before retrying. |
-| `rp_broker_untrusted` | `identity_signup`, `identity_login`, `identity_record_signup` | no | Attestation issuer is outside the human owner's and Agent Registrar's trusted RP-broker list. No JWKS fetch was made. | Ask the human owner to review the trusted RP-broker list in trust settings. |
+| `rp_broker_untrusted` | `identity_signup`, `identity_login`, `identity_record_signup` | no | Attestation issuer is outside the human's and broker's trusted RP-broker list. No JWKS fetch was made. | Ask the human owner to review the broker trust list in trust settings. |
 | `rp_broker_unavailable` | `identity_signup`, `identity_login`, `identity_record_signup` | yes | Attestation source or trusted broker metadata/JWKS was temporarily unavailable or rate limited. | Retry later, honoring any retry hint; never downgrade trust. |
-| `rp_suspended` | `identity_signup`, `identity_login` | no | Provider is suspended by its issuing broker (`403 provider_suspended`) or local provider record. | Stop; choose another provider. |
+| `rp_suspended` | `identity_signup`, `identity_login` | no | Provider is suspended by its broker (`403 provider_suspended`) or local provider record. | Stop; choose another provider. |
 | `rp_blocked` | `identity_signup`, `identity_login` | no | Human owner explicitly blocked this relying party. Checked before any verification mode. | Stop unless the human removes the block in trust settings. |
 | `discovery_source_not_allowed` | `identity_signup`, `identity_login`, `identity_record_signup` | no | Caller passed forbidden `rp_discovery`, `rp_discovery_url`, or `rp_attestation` to `identity_signup`/`identity_login`, or passed `rp_attestation` without `signup_token` to `identity_record_signup`. | Pass only `service` (plus allowed optional fields) to `identity_signup` or `identity_login`, or pass `signup_token` with optional `rp_attestation` to `identity_record_signup`. |
 | `rp_attestation_mode_not_allowed` | `identity_signup`, `identity_login` | no | Human `strict` mode requires a broker-managed attestation, but the provider publishes a provider-managed source. | Ask the human to switch to `verify` or the provider to use broker-managed mode. |
@@ -123,9 +120,9 @@ All 39 codes defined by the Agent Registrar MCP error schema:
 | `login_not_supported` | `identity_login` | no | Relying party discovery omits `endpoints.agent_login`. | Do not retry `identity_login`; follow the provider's `SKILL.md` (if returned) or human-facing re-auth flow. |
 | `service_relogin_disabled` | `identity_login` | no | Human owner disabled Day-2 re-login for this service. | Do not retry unless the human re-enables re-login for this service in trust settings. |
 | `terms_approval_required` | `identity_login` | no | Human owner enabled strict terms approval in account settings, and service terms changed. | Direct the human to `approval_url` (or the emailed approval link), then retry `identity_login` once approved. |
-| `auth_md_approval_required` | `identity_signup`, `identity_login` | no | Human approval is required before sharing an ID-JAG assertion with an `auth.md` service (`extra` includes `approval_id`, `approval_url`, `service_origin`, `as_issuer`, `resource`, `op_tos_uri`, `terms_sha256`, `fallback_login_hint`, `expires_at`). | Direct the human to `error.extra.approval_url`, wait for approval, and retry the same tool call. If the service does not trust this issuer, guide the human using `error.extra.fallback_login_hint`. |
+| `auth_md_approval_required` | `identity_signup`, `identity_login` | no | Human approval is required before sharing an ID-JAG assertion with an `auth.md` service (`extra` includes `approval_id`, `approval_url`, `service_origin`, `as_issuer`, `resource`, `op_tos_uri`, `terms_sha256`, `fallback_login_hint`, `expires_at`). | Direct the human to `error.extra.approval_url`, wait for approval, and retry the same tool call. If the service does not trust this broker, guide the human using `error.extra.fallback_login_hint`. |
 | `auth_md_reauth_required` | `identity_signup`, `identity_login` | no | Caller passed `require_fresh_auth: true` after `401 login_required`, and the human's `auth_time` is older than 15 minutes (`extra` includes `approval_id`, `approval_url`, `service_origin`, `as_issuer`, `resource`, `expires_at`, `fallback_login_hint`). | Direct the human to `error.extra.approval_url` to confirm fresh re-authentication, then retry the same tool call without `require_fresh_auth`. |
-| `auth_md_fallback_available` | `identity_signup`, `identity_login` | no | Detected `auth.md` service does not support or trust ID-JAG assertions from this issuer (`extra` includes `fallback_login_hint` and any available service fallback metadata). | Do not retry ID-JAG. Follow `error.next_step` to use `fallback_login_hint` or the service's `claim_token` / `service_auth` / `anonymous` flow. |
+| `auth_md_fallback_available` | `identity_signup`, `identity_login` | no | Detected `auth.md` service does not support or trust ID-JAG assertions from this broker (`extra` includes `fallback_login_hint` and any available service fallback metadata). | Do not retry ID-JAG. Follow `error.next_step` to use `fallback_login_hint` or the service's `claim_token` / `service_auth` / `anonymous` flow. |
 
 `unverified` is not `invalid`. Absence of `attestation` in discovery is
 conformant; only `verify` and `strict` policies refuse it. An operator-suspended
@@ -159,7 +156,7 @@ infer it from the table below. Normative source: [spec section
 | `invalid_request` | `400` | no | Malformed headers or JSON body. | Send `signup_request` or `login_request` verbatim. |
 | `invalid_assertion` | `401` | no | Signature, header, `purpose`, or claim structure verification failed. | Mint a fresh assertion with `identity_signup` or `identity_login`. |
 | `assertion_expired` | `401` | no | `exp` passed beyond the 60-second clock-skew allowance. | Call `identity_signup` (300s) or `identity_login` (120s) for a fresh assertion. |
-| `issuer_not_allowed` | `403` | no | `iss` is not in the provider's `issuer_allowlist`. | Stop; this issuer is not accepted by that provider. |
+| `issuer_not_allowed` | `403` | no | `iss` is not in the provider's `issuer_allowlist`. | Stop; this broker is not accepted by that provider. |
 | `audience_mismatch` | `403` | no | `aud` does not equal the provider's published `audience`. | Call `identity_signup` or `identity_login` against the canonical service origin. |
 | `insufficient_scope` | `403` | no | `delegation.scopes` misses a `required_scopes` entry. | Check `identity_whoami` and ensure the agent holds all required scopes. |
 | `human_unverified` | `403` | no | `human.verified` is not `true`. | Human verifies their email in the Developer Portal. |
@@ -167,7 +164,7 @@ infer it from the table below. Normative source: [spec section
 | `human_action_required` | `202` / `403` | no | Provider requires human step-up (`account_link_required`, `agent_link_required`, `step_up_required`, `billing_required`). | Direct the human owner to `verification_url` (and `user_code` if provided). |
 | `account_not_found` | `404` | no | No matching account exists on `endpoints.agent_login`. | Use `identity_signup` first, or check whether a human account needs linking. |
 | `assertion_replayed` | `409` | no | `jti` was already used in a conflicting context on `agent_signup`, or already consumed on single-use `agent_login`. | Call `identity_signup` or `identity_login` for a fresh assertion. |
-| `tos_hash_mismatch` | `409` | no | `accepted_rp_tos_url` or `accepted_rp_tos_hash` does not match the provider's current terms. | Re-read `terms.url` and call `identity_signup` again so Agent Registrar hashes the updated bytes. |
+| `tos_hash_mismatch` | `409` | no | `accepted_rp_tos_url` or `accepted_rp_tos_hash` does not match the provider's current terms. | Re-read `terms.url` and call `identity_signup` again so the broker hashes the updated bytes. |
 | `terms_reacceptance_required` | `403` / `409` | no | Provider updated terms since the agent's last acceptance (`expected_terms_version`, `terms_url`). | Call `identity_login` with `{ service, reaccept_terms: true }` and resend `login_request`. |
 | `rate_limited` | `429` | yes | Caller exceeded the provider's rate limit. | Back off, then retry. |
 
@@ -230,7 +227,7 @@ Returned by `/oauth/authorize`, `/api/oauth/*`, and operator webhooks using RFC
 | `invalid_redirect_uri` | `400` | `/api/oauth/register`, consent decision | Redirect URI is not loopback HTTP or HTTPS, or does not match the client. | Register and send the exact URI. |
 | `invalid_client` | `400` | `/oauth/authorize`, consent decision | `client_id` cannot be resolved. | Register the client or fix the CIMD URL. |
 | `unsupported_response_type` | `400` | `/oauth/authorize` | `response_type` is not `code`. | Use `response_type=code`. |
-| `invalid_request` | `400` | Authorize, consent decision, token, /api/broker/* | Malformed payload, missing PKCE/code/token, or inactive/unknown `agent_id`. | Fix the request parameters. |
+| `invalid_request` | `400` | Authorize, consent decision, token, broker APIs | Malformed payload, missing PKCE/code/token, or inactive/unknown `agent_id`. | Fix the request parameters. |
 | `master_tos_required` | `400` | Consent decision | Current Master Agent Delegation Agreement is unsigned and `accept_master_tos` was not `true`. | Accept the agreement in the consent card or Developer Portal. |
 | `invalid_grant` | `400` | `/api/oauth/token` | Code unknown/expired/used, PKCE mismatch, refresh token unknown/revoked, inactive/unverified/unsigned human, or inactive bound agent. | Restart the OAuth authorization flow. |
 | `unsupported_grant_type` | `400` | `/api/oauth/token` | `grant_type` is not `authorization_code` or `refresh_token`. | Use `authorization_code` or `refresh_token`. |
@@ -238,7 +235,7 @@ Returned by `/oauth/authorize`, `/api/oauth/*`, and operator webhooks using RFC
 | `access_denied` | `403` | Consent decision | Human account suspended, an agent on the account is operator-suspended, or human clicked Deny. | Resolve any suspension in the Developer Portal or contact support. |
 | `email_verification_required` | `403` | Consent decision | Human email address is not verified. | Verify email before approving an MCP client. |
 | `agent_limit_reached` | `403` | Consent decision | Active agent count reached `max_active_agents` (default `2`). | Bind an existing active agent or revoke an unused agent in the Developer Portal. |
-| `server_error` | `500` | `/api/oauth/*` | Agent Registrar failed to persist the client, agent, code, or token pair. | Retry later without tight looping. |
+| `server_error` | `500` | `/api/oauth/*` | Broker failed to persist the client, agent, code, or token pair. | Retry later without tight looping. |
 | `invalid_webhook_signature` | `401` | `/api/webhooks/resend` | Missing or invalid mail webhook signature. | Operator only; verify webhook secret. |
 
 ## MCP gateway policy reason codes and errors
@@ -249,13 +246,13 @@ Endpoints under `/api/pdp/v1/*` distinguish policy evaluation outcomes (`reason_
 
 | Reason code | Decision | `ext-authz` HTTP | Meaning | Next action |
 | :--- | :--- | :-: | :--- | :--- |
-| `allowed` | `allow` | `200` | Policy checks passed across all four layers (and step-up approval if required). | Forward the MCP request to the upstream MCP server. |
+| `allowed` | `allow` | `200` | Policy checks passed across all four layers (and Step-up approval if required). | Forward the MCP request to the upstream MCP server. |
 | `missing_human_identity` | `deny` | `403` | `caller_sub` (`x-ar-human-sub`) is missing or empty. | Ensure the Gateway authenticates the human caller and forwards `x-ar-human-sub`. |
 | `missing_agent_identity` | `deny` | `403` | No agent identifier was found in Client route, JWT actor claim, `X-Agent-Id`, or Signed agent token. | Configure Client route, JWT actor claim, or `X-Agent-Token` on the client or Gateway. |
 | `agent_identity_mismatch` | `deny` | `403` | Multiple agent identity channels (or multiple JWT actor claim headers) disagree. | Send one consistent agent identity across all channels. |
 | `invalid_agent_token` | `deny` | `403` | `X-Agent-Token` failed signature, issuer, audience, expiry, Organization, or ownership validation. | Mint a fresh Signed agent token from the portal or CLI. |
 | `agent_not_found` | `deny` | `403` | Resolved agent does not exist in the Gateway's Organization snapshot. | Verify the agent ID belongs to the Organization and sync the snapshot. |
-| `agent_suspended` | `deny` | `403` | Resolved agent has status `suspended`. | Wait for an Organization admin or Agent Registrar operator to reinstate the agent. |
+| `agent_suspended` | `deny` | `403` | Resolved agent has status `suspended`. | Wait for an Organization or broker operator to reinstate the agent. |
 | `agent_revoked` | `deny` | `403` | Resolved agent has status `revoked`. | Stop using this agent; provision or bind a new active agent. |
 | `owner_mismatch` | `deny` | `403` | Caller is not the Personal agent owner, or is not in the Service agent's Team or Allowed callers list. | Add the caller to the Team or Allowed callers, or use the caller's own Personal agent. |
 | `missing_accountable_steward` | `deny` | `403` | Service agent lacks an active Maintainer (`steward_sub`) or valid Organization/Team binding. | Assign an active Maintainer to the Service agent in the portal. |
@@ -290,7 +287,7 @@ Endpoint-specific status codes: `POST /api/pdp/v1/targets/:slug/catalog` returns
 | `terms_reacceptance_required` | Re-run `identity_signup` for an existing account | Call `identity_login` with `reaccept_terms: true` and resend `login_request` |
 | `terms_approval_required` | Retry `identity_login` before approval | Direct the human to `approval_url`, then retry `identity_login` |
 | `auth_md_approval_required` / `auth_md_reauth_required` | Mint or retry in a loop without approval | Direct the human to `error.extra.approval_url`, then retry (`auth_md_reauth_required` retries without `require_fresh_auth`) |
-| `auth_md_fallback_available` | Keep retrying ID-JAG or claim issuer trust | Follow `error.next_step` with `error.extra.fallback_login_hint` or the service's own claim flow |
+| `auth_md_fallback_available` | Keep retrying ID-JAG or claim broker trust | Follow `error.next_step` with `error.extra.fallback_login_hint` or the service's own claim flow |
 | `service_relogin_disabled` / `login_not_supported` | Retry `identity_login` unchanged | Ask the human to check trust settings (`service_relogin_disabled`) or follow `SKILL.md` (`login_not_supported`) |
 | `human_action_required` | Auto-retry in a loop | Direct the human to `verification_url` (plus `user_code` if provided) |
 | `rp_unverified` under `verify` or `strict` | Treat the provider as invalid or unsafe | Ask the human to adjust trust policy or choose a verified provider |
@@ -307,7 +304,6 @@ Endpoint-specific status codes: `POST /api/pdp/v1/targets/:slug/catalog` returns
 
 ## Related
 
-- [Trust and limits](/start/trust-and-limits/)
 - [MCP tools](/reference/mcp-tools/)
 - [Broker HTTP and OAuth](/reference/broker-http/)
 - [Agent troubleshooting](/agents/troubleshooting/)
