@@ -60,6 +60,10 @@ and `endpoints`.
   present, it MUST also be absolute HTTPS (`http://localhost` and
   `http://127.0.0.1` dev exception). Absence of `endpoints.agent_login` is
   conformant.
+- `signing_algs_supported` (`v2.4.0`) is OPTIONAL; when present, it MUST be a
+  non-empty, unique array of whitespace-free JWS `alg` strings (for example
+  `["EdDSA"]`). When omitted, it defaults to `["EdDSA"]`, and absence is
+  conformant.
 - Removed `rp_attestation` MUST NOT be present (fails conformance with
   `rp_attestation_removed`).
 - Optional `attestation` source:

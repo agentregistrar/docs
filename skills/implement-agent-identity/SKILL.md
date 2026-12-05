@@ -7,8 +7,8 @@ description: "Implement the Agent Identity Protocol relying-party contract end t
 
 Use this skill when a provider wants agents to sign up directly on its domain
 while a verified human owner stays accountable. The protocol is identity and
-brokerage only: it ends when the agent is verified, delegated, has accepted
-your terms, and the signup is recorded.
+terms delegation only: it ends when the agent is verified, delegated, has
+accepted your terms, and the signup is recorded.
 
 If your application already runs `auth.md` (RFC 9728 Protected Resource Metadata,
 RFC 8414 `agent_auth`, and IETF `oauth-id-jag+jwt`), you do not need to replace
@@ -57,8 +57,10 @@ Required fields:
   must be absolute HTTPS (`http://localhost` / `http://127.0.0.1` dev exception).
 
 Optional fields: `spec`, `provider_url`, `contact`, `updated_at`,
-`attestation`, and non-capability `extensions` keyed by reverse-DNS namespace.
-Do not publish removed `rp_attestation` in discovery (fails conformance with
+`attestation`, `signing_algs_supported` (`v2.4.0`, non-empty unique array of
+whitespace-free JWS `alg` strings, defaulting to `["EdDSA"]`), and
+non-capability `extensions` keyed by reverse-DNS namespace. Do not publish
+removed `rp_attestation` in discovery (fails conformance with
 `rp_attestation_removed`).
 
 ### Optional `/auth.md` reverse-discovery stub
@@ -108,7 +110,10 @@ accept signups):
 ## 3. Verify the assertion at signup
 
 `POST endpoints.agent_signup` receives `Authorization: Bearer <jwt>`. The
-assertion is an Ed25519 (`EdDSA`) JWT (`typ: agent-id+jwt`). Verify in order:
+assertion is an Ed25519 (`EdDSA`) JWT (`typ: agent-id+jwt`). You can verify
+assertions with any JOSE library or use `@agentregistrar/provider@0.2.0`, an
+optional zero-dependency helper for assertion and webhook verification. Verify
+in order:
 
 1. Fetch issuer keys from `GET <iss>/.well-known/jwks.json` using an origin
    from `issuer_allowlist`. Never use `jku` or `x5u` headers. Require `alg`
@@ -246,7 +251,8 @@ purpose) only when you want signed receipts or Contract D.2 abuse reporting.
 ## 7. Verify signed provider webhooks (optional)
 
 If you configure outbound webhooks in the Provider Portal or via
-`/api/provider/v1/webhooks` (`webhooks:write` scope):
+`/api/provider/v1/webhooks` (`webhooks:write` scope) - either manually or via
+the optional zero-dependency `@agentregistrar/provider@0.2.0` helper:
 
 - Endpoint must be public `https://` with no redirects (`3xx` fails with
   `redirect_blocked`) and return `2xx` within `5,000` ms.

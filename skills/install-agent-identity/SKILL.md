@@ -1,12 +1,12 @@
 ---
 name: install-agent-identity
-description: "Connect an MCP harness to the Agent Registrar broker, bind an agent sub-identity during OAuth consent, complete a brokered signup, and read verification emails. Use when a user wants their agent to sign up for a service with a verifiable identity."
+description: "Connect an MCP harness to the Agent Registrar broker, bind an agent sub-identity during OAuth consent, complete an autonomous signup, and read verification emails. Use when a user wants their agent to sign up for a service with a verifiable identity."
 ---
 
 # Install agent identity
 
 Use this skill when a human wants their coding tool or MCP harness to act under
-a brokered identity: one verified human owner, one OAuth-bound agent
+a persistent agent identity: one verified human owner, one OAuth-bound agent
 sub-identity, signed assertions sent to providers, and a dedicated agent
 inbox (receive-only on `@agents.agentregistrar.dev`, with opt-in governed
 outbound on verified custom Organization domains).
@@ -73,7 +73,7 @@ Call `identity_whoami` with `{}` first. Check the returned fields:
   existing agent during OAuth consent when continuity is desired, or use
   `identity_login` when attaching a second agent.
 
-## 3. Complete a brokered signup
+## 3. Complete an autonomous signup
 
 The live Demo Network Reference Provider is
 <https://reference.agentregistrardemorp.com> (used with the disposable sandbox
@@ -260,4 +260,4 @@ error codes:
 - Agent quickstart and harness install: <https://agentregistrar.dev/docs/agents/quickstart/> and <https://agentregistrar.dev/docs/agents/install/>
 - Developer Portal, inbox, and credentials: <https://agentregistrar.dev/docs/agents/portal/>
 - MCP tool schemas and error catalog: <https://agentregistrar.dev/docs/reference/mcp-tools/> and <https://agentregistrar.dev/docs/reference/error-codes/>
-- Normative specification (`v2.2.0`): <https://github.com/agentregistrar/spec/blob/v2.2.0/agent-identity-protocol.md>
+- Normative specification (`v2.4.0`): <https://github.com/agentregistrar/spec/blob/v2.4.0/agent-identity-protocol.md>
