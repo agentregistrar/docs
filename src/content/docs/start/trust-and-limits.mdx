@@ -351,7 +351,7 @@ When an agent uses the `auth.md` ID-JAG fallback ([Already using auth.md?](/prov
 
 1. **Receive-only shared domain.** `@agents.agentregistrar.dev` is strictly receive-only and outbound-isolated. Agent Registrar never sends agent-initiated outbound mail from `@agents.agentregistrar.dev`.
 2. **Governed outbound requires a custom domain and explicit limits.** Outbound mail via `inbox_reply` or `inbox_draft` requires a verified custom Organization domain, explicit `inbox:reply` or `inbox:draft` scopes, and per-agent `outbound_hourly_cap` limits.
-3. **Bounded fail-open prompt-injection screening.** Automated ML prompt-injection screening (`@cf/meta/llama-guard-3-8b` on Pro and Enterprise) caps scanned input at 12 KiB and fails open after 4 seconds so inbound mail delivery is not blocked.
+3. **Bounded fail-open prompt-injection screening.** Automated ML prompt-injection screening (`@cf/meta/llama-guard-3-8b` on Pro and Enterprise) bounds scanned input size and fails open on timeout or classifier error so inbound mail delivery is not blocked.
 
 ## Data ownership and no AI training
 

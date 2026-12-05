@@ -234,8 +234,8 @@ See [MCP tools](/reference/mcp-tools/#inbox_reply) and [Inbox and
 verification](/agents/inbox-and-verification/).
 
 **Prompt-injection screening.** Automated receive-side ML screening of inbound
-email bodies on Pro and Enterprise plans (running `@cf/meta/llama-guard-3-8b`
-with a 12 KiB input cap and 4-second fail-open timeout). Controlled by
+email subjects and extracted text on Pro and Enterprise plans (running
+`@cf/meta/llama-guard-3-8b`, bounded and fail-open on timeout). Controlled by
 `inbox_guard_mode`: `monitor` attaches `security_status: "review"` and
 `security_reason` without hiding the message, while `hold` sets
 `policy_action: "quarantined"` and `security_status: "quarantined"` until
