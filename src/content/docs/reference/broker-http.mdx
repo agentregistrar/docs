@@ -28,6 +28,7 @@ string, and no example contains a real token.
 | `POST /api/oauth/register` | MCP client | None (RFC 7591 dynamic client registration) |
 | `POST /api/oauth/token` | MCP client | One-time PKCE `S256` code or rotating refresh token |
 | `GET /api/broker/provider-verification` | Anyone | None (public, read-only; `origin` and `audience` only) |
+| `POST /api/broker/attest` | Agent harness | `Authorization: Bearer mca_...` OAuth 2.1 access token (active agent, verified human, current Master Agreement) |
 | `POST /api/broker/report-abuse` | Relying party | RP attestation + signed 5-minute report JWS |
 | `POST /api/broker/report-provider` | Human owner | Human login session |
 | `POST /api/broker/signup-receipt` | Relying party server | Exact historical RP attestation + RP-signed `signup_token` |
@@ -388,6 +389,30 @@ suspended or revoked provider.
 | `410` | `attestation_revoked` | Provider or latest attestation is revoked. Maps to `invalid` with reason `attestation_revoked`. |
 | `429` | `rate_limited` | Per-IP rate limit exceeded; `Retry-After` is set. |
 | `503` | `broker_unavailable` | Database or signing failure. |
+
+### POST /api/broker/attest
+
+Exchanges an agent-bound OAuth 2.1 Bearer token (`mca_...`) for a 10-minute
+Ed25519 `mpp-attestation+jwt` (`type: "agent-identity-protocol"`) locked to a
+single `audience` origin (`https://` or localhost `http://`). Responses always
+set `Cache-Control: no-store`. See [Machine Payments Protocol (MPP)](/providers/mpp/)
+for `mppx` server and client setup.
+
+```json
+{
+  "audience": "https://api.example.com"
+}
+```
+
+| Status | `error` = `code` | Meaning |
+| :--- | :--- | :--- |
+| `200` | - | Signed attestation in `{ "attestation": "<JWS>", "expires_at": <unix_seconds> }`. |
+| `400` | `invalid_audience` / `invalid_json` | Malformed JSON body or non-origin `audience`. |
+| `401` | `unauthorized` | Missing, invalid, expired, or revoked `mca_...` token (sets `WWW-Authenticate`). |
+| `403` | `agent_revoked` / `human_email_unverified` / `master_tos_unsigned` | Agent revoked/suspended, human email unverified, or Master Agreement outdated. |
+| `413` | `payload_too_large` | Request body exceeds 8,192 bytes. |
+| `429` | `rate_limited` | Per-IP rate limit exceeded (60 requests per 60 seconds; `Retry-After` is set). |
+| `500` | `internal_error` | Missing signing or pairwise-HMAC configuration. |
 
 ### POST /api/broker/signup-receipt
 

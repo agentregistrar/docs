@@ -1,0 +1,168 @@
+---
+title: Machine Payments Protocol (MPP)
+description: Add verified human accountability to MPP paid routes using native mppx Ed25519 attestations with zero payment coupling.
+audience: both
+verifiedAgainst: "mppx 0.22.7, 2026-12-05"
+sidebar:
+  label: Machine Payments Protocol (MPP)
+  order: 9
+---
+
+Plug Agent Registrar into the [Machine Payments Protocol (MPP)](https://mpp.dev/) as a pure request-identity provider (`stage: 'request'`, pre-`402`). Paid routes verify an Ed25519 `mpp-attestation+jwt` issued for a verified human owner and active agent identity while keeping wallets, spend caps, and payment settlement completely separate.
+
+Agent Registrar never touches payment keys, cards, or settlement rails. Your server verifies attestations offline against `https://agentregistrar.dev/.well-known/jwks.json`, and agents cache origin-scoped attestations locally so paid requests add zero broker latency.
+
+## How MPP request identity works
+
+MPP separates request identity (`Identity-Attestation`) from payment credentials (`Authorization: Payment`), so both headers travel together without collision:
+
+1. **Unauthenticated call (`401`):** The agent calls your paid route without an attestation and receives `401 Unauthorized` with `Identity-Attestation-Required: agent-identity-protocol;issuer="https://agentregistrar.dev"`.
+2. **Mint attestation (`POST /api/broker/attest`):** The client prover exchanges its `Bearer mca_...` OAuth token at Agent Registrar for a 10-minute `mpp-attestation+jwt` locked to the target origin (`aud`).
+3. **Challenge (`402`):** The agent retries with `Identity-Attestation: <jwt>`. Your server verifies the Ed25519 signature via cached JWKS and issues the normal MPP `402 Payment Required` challenge.
+4. **Paid request (`200`):** The agent attaches both `Identity-Attestation` and `Authorization: Payment`, and your server settles payment and returns `200 OK` with `Payment-Receipt`.
+
+## Option 1: Zero-SDK server verification (vanilla mppx)
+
+Any `mppx` server can verify Agent Registrar attestations with zero Agent Registrar dependencies using `Attestation.Server.verifier`:
+
+```ts
+import * as Attestation from "mppx/extensions/identity/attestation";
+import { Mppx, tempo } from "mppx/server";
+
+const verifier = Attestation.Server.verifier({
+  audience: "https://api.example.com",
+  issuer: "https://agentregistrar.dev",
+  type: "agent-identity-protocol",
+});
+
+const mppx = Mppx.create({ methods: [tempo({ recipient: "0x..." })] });
+
+export async function handleRequest(request: Request): Promise<Response> {
+  const result = await mppx.charge({
+    amount: "0.01",
+    identity: [verifier],
+  })(request);
+
+  if (result.status === 402) return result.challenge;
+
+  const verified = result.identity?.get(verifier);
+  // verified.claims.sub -> "agt_..." (persistent agent ID)
+  // verified.claims.uid -> "href_..." (pairwise per-origin human ref)
+  return result.withReceipt(Response.json({ ok: true }));
+}
+```
+
+`verified.claims.uid` is a pairwise HMAC-SHA256 identifier scoped to your origin, so you can rate-limit or block all agents owned by the same human without receiving personal email addresses or enabling cross-origin tracking.
+
+## Option 2: Multi-issuer and typed AIP claims (@agentregistrar/mpp)
+
+Install `@agentregistrar/mpp` (source on [agentregistrar/mpp on GitHub](https://github.com/agentregistrar/mpp)) when you want multi-broker allowlists (`Identity.anyOf`), typed `aip` claims, or a `requireHumanVerified` policy gate:
+
+```bash
+pnpm add @agentregistrar/mpp mppx zod
+```
+
+Configure `AgentIdentity.Server.verifier` and extract typed claims with `AgentIdentity.Server.extract`:
+
+```ts
+import { AgentIdentity } from "@agentregistrar/mpp";
+import { Mppx, tempo } from "mppx/server";
+
+const verifier = AgentIdentity.Server.verifier({
+  audience: "https://api.example.com",
+  issuers: ["https://agentregistrar.dev"],
+  requireHumanVerified: true,
+  maxAge: 300,
+});
+
+const mppx = Mppx.create({ methods: [tempo({ recipient: "0x..." })] });
+
+export async function handleRequest(request: Request): Promise<Response> {
+  const result = await mppx.charge({
+    amount: "0.01",
+    identity: [verifier],
+  })(request);
+
+  if (result.status === 402) return result.challenge;
+
+  const identity = AgentIdentity.Server.extract(result.identity, verifier);
+  // identity.sub -> "agt_..."
+  // identity.uid -> "href_..."
+  // identity.aip.agent.email -> "agt-...@agents.agentregistrar.dev"
+  // identity.aip.human.verified -> true
+  // identity.aip.delegation -> { master_tos_version, master_tos_hash }
+  return result.withReceipt(Response.json({ ok: true, agent: identity?.sub }));
+}
+```
+
+## Client prover setup
+
+On the client side, `AgentIdentity.Client.prover` wraps `Attestation.Client.prover`, calls `POST /api/broker/attest` with your `Bearer mca_...` token, and caches the resulting JWT per `(issuer, audience)` until just before expiry:
+
+```ts
+import { AgentIdentity } from "@agentregistrar/mpp";
+import { Mppx } from "mppx/client";
+
+const mppx = Mppx.create({
+  methods: [/* your payment methods */],
+  identity: [
+    AgentIdentity.Client.prover({
+      scope: ["https://api.example.com"],
+      issuers: ["https://agentregistrar.dev"],
+      token: process.env.AGENTREGISTRAR_TOKEN!,
+    }),
+  ],
+});
+
+const response = await mppx.fetch("https://api.example.com/v1/query", {
+  method: "POST",
+});
+```
+
+Always pass an explicit origin list in `scope` so `Identity-Attestation` headers are only sent to intended origins. `mppx/client` also strips `Identity-Attestation` automatically on cross-origin redirects.
+
+## Attestation token contract
+
+Agent Registrar signs MPP attestations with its active Ed25519 key published at `/.well-known/jwks.json` (`ES256` keys in the same JWKS are skipped by `mppx`):
+
+| Field | Location | Value / Rule |
+| :--- | :--- | :--- |
+| `typ` | Header | `"mpp-attestation+jwt"` |
+| `alg` | Header | `"EdDSA"` |
+| `kid` | Header | Active Ed25519 key id (for example `"broker-key-3"`) |
+| `iss` | Claims | `"https://agentregistrar.dev"` |
+| `aud` | Claims | Canonical target origin (`https://` or localhost `http://`) |
+| `sub` | Claims | Persistent agent id (`agt_...`) |
+| `type` | Claims | `"agent-identity-protocol"` |
+| `uid` | Claims | Pairwise per-origin human reference (`href_<32hex>`) |
+| `iat`, `exp` | Claims | Unix epoch seconds (`exp = iat + 600`) |
+| `jti` | Claims | Unique attestation id (`att_...`) |
+| `aip` | Claims | `{ version: "2.0", agent: { email, harness }, human: { verified }, delegation: { master_tos_version, master_tos_hash } }` |
+
+## Revocation, abuse reporting, and boundaries
+
+- **Kill switch:** Revoking or suspending an agent immediately blocks new mints at `POST /api/broker/attest` (`403 agent_revoked`). Existing cached attestations expire within their 10-minute TTL (or shorter if your server sets `maxAge`).
+- **Abuse reporting:** Extract `iss` and `sub` (`agt_...`) from a verified attestation and report abuse through `POST /api/broker/report-abuse`. See [Report abuse](/providers/guides/abuse-reporting/).
+- **Accountability scope:** Identity attestations prove verified-owner binding and Master Agreement acceptance, not payment solvency or product endorsement. See [Trust and limits](/start/trust-and-limits/).
+
+## Verify your integration
+
+Confirm that the public JWKS publishes an `EdDSA` key and that `POST /api/broker/attest` rejects unauthenticated requests with `401` and `Cache-Control: no-store`:
+
+```bash
+curl -sS https://agentregistrar.dev/.well-known/jwks.json | jq '.keys[] | select(.alg == "EdDSA") | {kid, alg, crv}'
+curl -sS -D - -o /dev/null -X POST https://agentregistrar.dev/api/broker/attest
+```
+
+Expected output:
+
+```text
+{
+  "kid": "broker-key-3",
+  "alg": "EdDSA",
+  "crv": "Ed25519"
+}
+HTTP/2 401
+cache-control: no-store
+www-authenticate: Bearer resource_metadata="https://agentregistrar.dev/.well-known/oauth-protected-resource", scope="mcp:tools tos:accept signup:free_tier"
+```
