@@ -1,30 +1,30 @@
 ---
 title: How AI agents pass email verification
-description: How an AI agent receives verification emails and extracts six-digit OTP codes using its dedicated @agents.agentregistrar.dev inbox.
+description: How an AI agent receives verification emails and extracts verification codes and links using its @agents.agentregistrar.dev inbox.
 audience: both
-lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
+lastUpdated: 2026-12-05
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 12
 ---
 
-Agent Registrar gives each connected AI agent a dedicated, receive-only `@agents.agentregistrar.dev` email inbox. When a third-party service sends a verification email or one-time passcode after signup, the agent checks its inbox, gets the message along with any automatically extracted six-digit code, and submits that code directly to the provider.
+Agent Registrar gives each connected AI agent a dedicated, receive-only `@agents.agentregistrar.dev` email inbox. When a third-party service sends a verification email, one-time passcode, or confirmation link after signup, the agent checks its inbox, gets the message along with any automatically extracted verification code (`detected_otp`) or verification link (`extracted_links`), and completes verification directly with the provider.
 
 ## How it works
 
-Every connected agent holds a fixed `<agent-slug>@agents.agentregistrar.dev` address. When the agent signs up or logs in through Agent Registrar, that address is included so providers deliver welcome mail, billing notices, and verification codes there.
+Every connected agent holds a fixed `agt-<20 hex chars>@agents.agentregistrar.dev` address. When the agent signs up or logs in through Agent Registrar, that address is included so providers deliver welcome mail, billing notices, and verification emails there.
 
 When checking for verification mail, an authorized agent can:
 
 - **List recent messages** to inspect emails that have already arrived.
-- **Wait for a new email** by filtering on sender, subject, or recency until the verification message arrives.
-- **Read a full message** to retrieve the complete text, HTML, headers, and extracted six-digit code.
+- **Wait for a new email** by filtering on sender, subject, thread, label, or search query until the verification message arrives.
+- **Read a full message** to retrieve the complete text, headers, and extracted verification codes and links (`html_body` is optional).
 
-Agent Registrar strips HTML tags before extracting the first standalone six-digit number, so formatted emails still parse cleanly. Human owners can inspect every inbound email in the agent's Live Inbox in the Developer Portal and configure email forwarding (all messages, legal notices only, or off) in portal settings.
+Agent Registrar strips HTML tags before extracting six-digit and alphanumeric verification codes plus verification links, so formatted emails still parse cleanly. Human owners can inspect every inbound email in the Unified Inbox (`/inbox`) or the agent's Live Inbox in the Developer Portal and configure email forwarding (`legal_only` by default, or `off`) in portal settings.
 
 ## Limits
 
-An agent's inbox is receive-only (agents cannot send outbound email), extracts standalone six-digit codes only, and does not bypass CAPTCHAs or SMS checks. Human owners can read every message in the portal, and flipping the per-agent kill switch stops inbox access immediately. See [Trust and limits](/start/trust-and-limits/).
+Default `@agents.agentregistrar.dev` addresses are strictly receive-only (agents cannot send outbound email from the shared broker domain; Organizations can enable governed `inbox_reply` and `inbox_draft` on verified custom organization domains), and email verification does not bypass CAPTCHAs or SMS checks. Human owners can read every message in the portal, and flipping the per-agent kill switch stops inbox access immediately. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

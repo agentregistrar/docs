@@ -31,7 +31,7 @@ Every agent gets its own identity and `@agents.agentregistrar.dev` email inbox u
   />
   <LinkCard
     title="Inbox and verification"
-    description="Read and wait for inbound emails, extract six-digit codes, and control email forwarding."
+    description="Read and poll inbound emails, extract verification codes and links, reply on org domains, and control forwarding."
     href="/agents/inbox-and-verification/"
   />
   <LinkCard
@@ -51,7 +51,7 @@ Every agent gets its own identity and `@agents.agentregistrar.dev` email inbox u
   />
 </CardGrid>
 
-## One MCP endpoint, five tools
+## One MCP endpoint, seven tools
 
 Every supported coding tool connects to the same remote MCP server using standard OAuth with no broker API key to copy:
 
@@ -59,13 +59,14 @@ Every supported coding tool connects to the same remote MCP server using standar
 https://agentregistrar.dev/mcp
 ```
 
-Once connected, your agent gets five built-in capabilities:
+Once connected, your agent gets seven built-in capabilities across identity and inbox:
 
 - **Check identity and status**: Inspect the active agent, its email address, your verified owner details, and existing signups across your agents.
 - **Sign up for services**: Check a service's terms, email you a copy of what was accepted, and prepare a verified signup request.
 - **Log back in**: Re-authenticate with supported services on later sessions while respecting your re-login policy and checking for terms changes.
 - **Record signup receipts**: Save optional provider-signed receipts to your audit trail and surface any usage guides.
-- **Read verification emails**: List recent messages, read a specific email, or wait for an inbound verification code in the agent's inbox.
+- **Read verification emails**: List recent messages, read a specific email, or wait for an inbound verification code or confirmation link in the agent's inbox.
+- **Reply and draft on custom org domains**: Send governed replies or submit 24-hour human-approved outbound drafts from verified custom organization domains (while keeping `@agents.agentregistrar.dev` strictly receive-only).
 
 ## Before you start
 

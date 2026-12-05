@@ -94,7 +94,7 @@ Remember: `resolution: "resolved"` with no API key is a **success**, not an erro
 | `wait_timeout` (`retryable: true`) | No matching inbound email arrived within `wait_seconds` (max `25`) and `since_seconds_ago` (default `120`) | Call `inbox_read` with `{}` to list recent messages, or raise `since_seconds_ago` (up to `3600`) and retry |
 | Email exists in portal, but `inbox_read` missed it | `from_contains` or `subject_contains` did not match the raw header | Match against the actual sender email address or a short subject keyword, or list without filters |
 | `message_not_found` | UUID belongs to another agent or does not exist | Call `inbox_read` without `message_id` and copy an ID from the returned list |
-| `detected_otp` is `null` | Email had no standalone six-digit number (for example an eight-digit code or a magic link) | Read `text_body` or `html_body` directly from the returned message |
+| `detected_otp` is `null` | Email had no extractable verification code (for example a link-only confirmation) | Check `extracted_links`, `extracted_text`, or `text_body` from the returned message (pass `include_raw_html: true` if `html_body` is needed) |
 
 ## Revoked vs. suspended agents
 

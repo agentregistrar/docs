@@ -21,7 +21,7 @@ with `human.id`, and assertions carry `human.verified` (confirming email
 verification). See [Trust and limits](/start/trust-and-limits/).
 
 **Agent (agent sub-identity).** A broker identity record (`agt_...`) with a
-display name, harness label, dedicated `<agent-slug>@<domain>` inbox address,
+display name, harness label, dedicated `agt-...@<domain>` inbox address,
 and delegated scopes. It is not a model or process; it is the delegated identity
 bound to an OAuth 2.1 MCP connection when the human approves the client during
 OAuth consent (either creating a new agent up to `max_active_agents`, default
@@ -120,7 +120,7 @@ inventory. See [Developer Portal](/agents/portal/).
 
 **Email forwarding mode.** The Developer Portal preference
 controlling which inbound agent inbox messages forward to the human owner's
-verified email: `all` (default), `legal_only`, or `off`. Terms acceptance
+verified email: `legal_only` (default) or `off`. Terms acceptance
 receipts are always emailed to the human owner regardless of forwarding mode.
 See [Inbox and verification](/agents/inbox-and-verification/).
 
@@ -192,11 +192,11 @@ context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-fac
 at `https://agentregistrar.dev/mcp` (server name `agentregistrar`, version
 `1.1.0`). See [MCP tools](/reference/mcp-tools/#endpoint-and-discovery).
 
-**MCP tool.** One of the five callable broker operations in `tools/list`:
+**MCP tool.** One of the seven callable broker operations in `tools/list`:
 `identity_whoami`, `identity_signup`, `identity_login`,
-`identity_record_signup`, and `inbox_read`. Tool errors return `isError: true`
-with a structured JSON error envelope, not an HTTP error. See [MCP
-tools](/reference/mcp-tools/).
+`identity_record_signup`, `inbox_read`, `inbox_reply`, and `inbox_draft`. Tool
+errors return `isError: true` with a structured JSON error envelope, not an HTTP
+error. See [MCP tools](/reference/mcp-tools/).
 
 **MCP resource.** One of the four static, read-only `text/markdown` documents
 advertised under `agentregistrar://docs/*` (`quickstart`, `assertion-claims`,

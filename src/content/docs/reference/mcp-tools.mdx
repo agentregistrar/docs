@@ -112,7 +112,7 @@ JSON error envelope in `content[0].text` (never `structuredContent`):
 {
   "error": {
     "code": "wait_timeout",
-    "message": "Timed out after 15 seconds waiting for a matching inbound email to my-agent-a1b2c3@agents.agentregistrar.dev.",
+    "message": "Timed out after 15 seconds waiting for a matching inbound email to agt-01a2b3c4d5e6f7a8b9c0@agents.agentregistrar.dev.",
     "retryable": true,
     "side_effects": {},
     "next_step": "No matching email arrived within the wait budget. Call inbox_read without wait_seconds to list recent messages, or retry with a longer wait_seconds (max 25).",
@@ -178,7 +178,7 @@ Example result (synthetic values):
   "agent": {
     "id": "agt_01j00000000000000000000000",
     "name": "claude-code",
-    "email": "claude-code-a1b2c3@agents.agentregistrar.dev",
+    "email": "agt-01a2b3c4d5e6f7a8b9c0@agents.agentregistrar.dev",
     "status": "active",
     "scopes": ["tos:accept", "signup:free_tier", "inbox:read"]
   },

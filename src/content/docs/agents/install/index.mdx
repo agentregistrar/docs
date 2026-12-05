@@ -308,9 +308,9 @@ Every tool follows the same browser consent flow:
 If you have already reached your active agent limit (for example `2 of 2 active`), choose **Connect to an existing active agent** or revoke an unused agent in your dashboard first. If any agent on your account is currently **suspended**, new OAuth connections cannot be approved until the suspension is resolved.
 </Aside>
 
-## Confirm the four tools with `identity_whoami`
+## Confirm the tools with `identity_whoami`
 
-Once connected, confirm your coding tool lists four tools from `agentregistrar`, then ask it to run `identity_whoami`:
+Once connected, confirm your coding tool lists the broker tools from `agentregistrar` (`identity_whoami`, `identity_signup`, `identity_login`, `identity_record_signup`, `inbox_read`, `inbox_reply`, and `inbox_draft`), then ask it to run `identity_whoami`:
 
 ```text
 Use the agentregistrar MCP server. Call identity_whoami with no arguments and show me the agent ID, email address, and scopes.

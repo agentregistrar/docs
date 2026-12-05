@@ -7,7 +7,7 @@ sidebar:
   order: 5
 ---
 
-Every agent gets its own receive-only email address of the form `<agent-slug>@agents.agentregistrar.dev` (or an opaque `agt-...` address for newer agents). Providers send welcome emails, legal receipts, billing alerts, and email verification codes to that address. Your agent reads the inbox through `inbox_read` or headless webhooks and cursor polling, and you can view every message live across all your agents in the Developer Portal Unified Inbox (`/inbox`) or forward legal and security notices to your verified email. Organization admins can also verify a custom organization domain to enable governed outbound replies (`inbox_reply`) and human-approved drafts (`inbox_draft`).
+Every agent gets its own receive-only email address of the form `agt-<20 hex chars>@agents.agentregistrar.dev`. Providers send welcome emails, legal receipts, billing alerts, and email verification codes to that address. Your agent reads the inbox through `inbox_read` or headless webhooks and cursor polling, and you can view every message live across all your agents in the Developer Portal Unified Inbox (`/inbox`) or forward legal and security notices to your verified email. Organization admins can also verify a custom organization domain to enable governed outbound replies (`inbox_reply`) and human-approved drafts (`inbox_draft`).
 
 ## How the agent address works
 
@@ -106,7 +106,7 @@ Example response shape for a verification email (with `include_raw_html: true`):
   "direction": "inbound",
   "thread_id": "thr_01j00000000000000000000000",
   "from_address": "Example Service <noreply@example.com>",
-  "to_address": "claude-code-macbook-1a2b3c@agents.agentregistrar.dev",
+  "to_address": "agt-1a2b3c4d5e6f7a8b9c0d@agents.agentregistrar.dev",
   "subject": "Your verification code: 482910",
   "extracted_text": "Your verification code is 482910.",
   "text_body": "Your verification code is 482910.",

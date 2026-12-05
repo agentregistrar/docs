@@ -7,8 +7,9 @@ description: "Connect an MCP harness to the Agent Registrar broker, bind an agen
 
 Use this skill when a human wants their coding tool or MCP harness to act under
 a brokered identity: one verified human owner, one OAuth-bound agent
-sub-identity, signed assertions sent to providers, and a receive-only agent
-inbox.
+sub-identity, signed assertions sent to providers, and a dedicated agent
+inbox (receive-only on `@agents.agentregistrar.dev`, with opt-in governed
+outbound on verified custom Organization domains).
 
 ## Safety rule
 
@@ -25,7 +26,7 @@ Antigravity CLI, VS Code, Zed, OpenClaw, Hermes, Cline, Goose, Claude Desktop /
 Web, ChatGPT, or generic OAuth MCP).
 
 - Remote MCP URL: `https://agentregistrar.dev/mcp` (no trailing slash) for
-  production accounts, or provision a 1-click disposable 5-tool sandbox MCP
+  production accounts, or provision a 1-click disposable sandbox MCP
   session at <https://agentregistrardemobroker.com/workbench> (served at
   `https://alpha.agentregistrardemobroker.com/mcp`) to try the live Demo Network
   without a production account.
@@ -44,21 +45,24 @@ an agent sub-identity** by creating a new agent (up to `max_active_agents`,
 default 2) or selecting an existing active agent. There is no separate
 registration tool.
 
-Verify the connection by listing tools. You should see exactly five tools:
+Verify the connection by listing tools. You should see seven tools:
 
 - `identity_whoami`
 - `identity_signup`
 - `identity_login`
 - `identity_record_signup`
 - `inbox_read`
+- `inbox_reply`
+- `inbox_draft`
 
 ## 2. Check identity and existing signups
 
 Call `identity_whoami` with `{}` first. Check the returned fields:
 
-- `agent.id` (`agt_...`), `agent.name`, `agent.email` (`<slug>@<domain>`),
+- `agent.id` (`agt_...`), `agent.name`, `agent.email` (`agt-...@<domain>`),
   `agent.status` (`active`), and `agent.scopes` (defaults: `tos:accept`,
-  `signup:free_tier`, `inbox:read`).
+  `signup:free_tier`, `inbox:read`; Organization admins may also grant
+  `inbox:reply` and `inbox:draft` alongside a verified custom org domain).
 - `human.verified` is `true` (if `false`, stop; the human must verify their
   email in the Developer Portal).
 - `recent_signups` (human-scoped), `human_other_agent_signups` (active services
@@ -175,35 +179,54 @@ expires:
      `login_request`. If `terms_approval_required` is returned by the broker,
      send the human to `approval_url` and retry once approved.
 
-## 5. Read the agent inbox and OTP codes
+## 5. Read the agent inbox, OTP codes, and governed outbound
 
-Use `inbox_read` (receive-only; requires `inbox:read` scope) in one of three
-modes:
+Use `inbox_read` (requires `inbox:read` scope) in one of three modes:
 
 - **Wait for a new email (Mode B):** pass `wait_seconds` (`1` to `25`),
   optional `since_seconds_ago` (`1` to `3600`, default `120`), and optional
-  `from_contains` / `subject_contains`. The broker polls every `1500ms` and
-  extracts any 6-digit code into `detected_otp`.
+  filters (`from_contains`, `subject_contains`, `thread_id`, `label`, `query`,
+  `include_quarantined`, `include_raw_html`). The broker polls every `1500ms`
+  and returns `extracted_text`, `detected_otp` (verification codes),
+  `extracted_links` (verification/magic links), `auth_results`, and
+  `attachments`.
 - **List recent messages (Mode C):** omit both `message_id` and `wait_seconds`
-  (optional `limit` `1` to `20`, default `5`; optional filters). Returns recent
-  messages with `text_body` truncated to `2000` chars and `detected_otp`.
+  (optional `limit` `1` to `20`, default `5`; supports the same filters
+  including `thread_id`, `label`, `query`, `include_quarantined`, and
+  `include_raw_html`). Returns recent accepted messages (`extracted_text` and
+  `text_body` truncated to `2000` chars; `html_body` omitted unless
+  `include_raw_html: true`).
 - **Read one full message (Mode A):** pass `message_id` (UUID) to read the full
-  `text_body`, `html_body`, `headers`, and `detected_otp`.
+  `extracted_text`, `text_body`, `headers`, `detected_otp`, `extracted_links`,
+  `auth_results`, and `attachments` (plus `html_body` when
+  `include_raw_html: true`).
 
 Never guess or brute-force a verification code.
+
+Default `@agents.agentregistrar.dev` addresses are strictly receive-only.
+Opt-in outbound email is available only for Organization agents assigned a
+verified custom organization domain address in `/org`:
+
+- **`inbox_reply` (requires `inbox:reply` scope):** sends a direct thread reply
+  to an accepted inbound `reply_to_message_id` from the agent's custom org
+  address, subject to the per-agent `outbound_hourly_cap` (`0`-`500`/hr, default
+  `10`).
+- **`inbox_draft` (requires `inbox:draft` scope):** creates a 24-hour outbound
+  draft and notifies the accountable human owner, Maintainer, or Organization
+  admin to review, edit, and approve or reject at `/approvals/inbox-draft/[id]`.
 
 ## 6. Failure recovery
 
 Tool errors return `isError: true` with JSON in `content[0].text`:
 `{ error: { code, message, retryable, side_effects, next_step?, docs, extra? } }`.
-Inspect `retryable` and `side_effects` before repeating a call. All 35 MCP
+Inspect `retryable` and `side_effects` before repeating a call. All 39 MCP
 error codes:
 
 | Error code / symptom | Retryable | Action |
 | :--- | :-: | :--- |
 | `human_suspended`, `human_email_unverified`, `master_tos_unsigned` | no | Stop. The human must resolve the account gate in the Developer Portal. |
 | `agent_revoked` | no | Stop. Bound agent is revoked or operator-suspended. Report to the human (revocation) or operator (suspension). Do not retry. |
-| `scope_not_granted` | no | Call `identity_whoami` to inspect scopes; omit `requested_scopes` or pass only granted scopes (never `[]`). |
+| `scope_not_granted` | no | Call `identity_whoami` to inspect scopes; omit `requested_scopes` or pass only granted scopes (never `[]`), or ask an Organization admin to grant `inbox:reply` / `inbox:draft` in `/org`. |
 | `tos_version_mismatch`, `tos_hash_mismatch` | no | Re-read `terms.url` and retry `identity_signup` with the current `terms_version` (or omit `terms_version`). |
 | `ledger_email_failed` | yes | Acceptance is already recorded. Retry the same call with identical inputs; only the email is retried. |
 | `discovery_unreachable`, `rp_broker_unavailable` | yes | Temporary upstream fetch/broker failure. Retry later; never fabricate discovery or downgrade trust. |
@@ -222,6 +245,10 @@ error codes:
 | `signup_token_not_linked`, `signup_token_ownership_mismatch` | no | Stop. Ensure `identity_signup` ran for this agent and the receipt belongs to this agent. |
 | `message_not_found` | no | Call `inbox_read` with `{}` to list valid message ids for this agent. |
 | `wait_timeout` | yes | Retry `inbox_read` with a larger `wait_seconds` (max `25`) or `since_seconds_ago`, or list recent messages with `{}`. |
+| `outbound_domain_required` | no | Agent lacks a verified custom organization domain email address; ask an Organization admin to configure one in `/org`. |
+| `outbound_rate_limited` | yes | Agent reached its rolling hourly `outbound_hourly_cap`; wait or ask an Organization admin to raise the cap. |
+| `invalid_reply_target` | no | `reply_to_message_id` is not an accepted inbound message owned by this agent; call `inbox_read` to pick a valid id. |
+| `draft_not_found` | no | Verify the draft id before retrying. |
 | `internal_error` | yes | Check `side_effects` and retry once; if it persists, stop and report. |
 | Provider `assertion_expired` / `assertion_replayed` | no | Call `identity_signup` (300s) or `identity_login` (fresh 120s single-use `jti`) and resend the prepared request. |
 | Provider `tos_hash_mismatch` / `terms_reacceptance_required` | no | Provider updated terms. Call `identity_signup` or `identity_login` with `reaccept_terms: true` so the broker hashes the updated bytes. |

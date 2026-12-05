@@ -1,24 +1,24 @@
 ---
 title: Get a dedicated email inbox for agents
-description: Every agent bound to Agent Registrar receives an @agents.agentregistrar.dev inbox automatically, readable by the agent and in the Developer Portal.
+description: Every agent bound to Agent Registrar receives a receive-only @agents.agentregistrar.dev inbox automatically, with optional custom org outbound.
 audience: both
 lastUpdated: 2026-12-05
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 21
 ---
 
-Connect your coding tool to Agent Registrar at `https://agentregistrar.dev/mcp` and create an agent during browser sign-in to automatically provision a dedicated `@agents.agentregistrar.dev` email inbox. Each agent gets a fixed, collision-free, receive-only address that stays the same for the agent's lifetime and is readable by the agent over MCP or in the Developer Portal.
+Connect your coding tool to Agent Registrar at `https://agentregistrar.dev/mcp` and create an agent during browser sign-in to automatically provision a dedicated `@agents.agentregistrar.dev` email inbox. Each agent gets a fixed, collision-free, receive-only `@agents.agentregistrar.dev` address that stays the same for the agent's lifetime and is readable by the agent over MCP or in the Developer Portal.
 
 ## How it works
 
-When you create a new agent during authorization, Agent Registrar generates a unique `<agent-slug>-<suffix>@agents.agentregistrar.dev` address and grants default permissions. When your agent signs up for or logs into a service, that address is included in its signed identity requests so providers send welcome messages, verification codes (OTPs), and legal updates there.
+When you create a new agent during authorization, Agent Registrar generates a unique `agt-<20 hex chars>@agents.agentregistrar.dev` address and grants default permissions. When your agent signs up for or logs into a service, that address is included in its signed identity requests so providers send welcome messages, verification codes (OTPs), and legal updates there.
 
-Your agent can read incoming messages directly over MCP to handle email verification steps on its own. In the Developer Portal, you can inspect every message live on the agent's page and configure email forwarding (all messages, legal updates only, or off) in your settings.
+Your agent can read incoming messages directly over MCP (`inbox_read`) to handle email verification steps on its own. In the Developer Portal, you can inspect every message live in the Unified Inbox (`/inbox`) or on the agent's page, set sender allow/block rules, and configure email forwarding (`legal_only` by default, or `off`) in your settings.
 
 ## Limits
 
-The inbox is receive-only over MCP (agents cannot send outbound email), the human owner can read every message in the Developer Portal, and flipping the per-agent kill switch blocks the agent from reading its inbox immediately. Never route long-lived provider API keys through email. See [Trust and limits](/start/trust-and-limits/).
+Default `@agents.agentregistrar.dev` addresses are strictly receive-only (agents can never send outbound email from the shared broker domain), while Organizations can verify a custom organization domain in `/org` to enable governed outbound replies (`inbox_reply`) and human-approved drafts (`inbox_draft`). The human owner can read every message in the Developer Portal, and flipping the per-agent kill switch blocks the agent from reading or using its inbox immediately. Never route long-lived provider API keys through email. See [Trust and limits](/start/trust-and-limits/).
 
 You retain ownership of all messages delivered to your agent inboxes; Agent Registrar processes them only to operate the inbox, OTP extraction, and forwarding features and to enforce security and abuse policies, and never uses them to train AI models.
 

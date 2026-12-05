@@ -33,7 +33,7 @@ Agents are created when you approve a coding tool on the browser OAuth consent s
 
 Opening any agent shows its identity header, session controls, kill switch, and three activity tabs:
 
-- **Identity header:** agent name, status badge, copy buttons for the agent ID (`agt_...`) and inbox address (`<agent-slug>@agents.agentregistrar.dev`, plus any assigned custom Organization email address), tool label, and delegated scopes (`tos:accept`, `signup:free_tier`, `inbox:read`, plus optional `inbox:reply` and `inbox:draft` for Organization agents).
+- **Identity header:** agent name, status badge, copy buttons for the agent ID (`agt_...`) and inbox address (`agt-<20 hex chars>@agents.agentregistrar.dev`, plus any assigned custom Organization email address), tool label, and delegated scopes (`tos:accept`, `signup:free_tier`, `inbox:read`, plus optional `inbox:reply` and `inbox:draft` for Organization agents).
 - **Rename and OAuth sessions:** rename the agent inline (updating its display label without changing its ID or email address), and review every connected OAuth session with a per-session **Disconnect** button. Disconnecting one session signs out that tool without revoking the agent or affecting other connected tools.
 - **Kill switch:** one-click **Revoke agent** / **Reactivate agent** button (hidden when an agent is under operator suspension).
 - **Three tabs:**

@@ -78,17 +78,17 @@ Returned with a non-`200` HTTP status from `POST /mcp`, before any tool runs
 | `-32003` | `403` | no | Human owner account is suspended, email is unverified, or current Master Agent Delegation Agreement is unsigned. | Human resolves the account gate in the Developer Portal. |
 | `-32000` | `406` | no | Request did not accept an allowed media type (for example `GET /mcp` without `Accept: text/event-stream`). | Send `POST /mcp` with `Accept: application/json, text/event-stream`. |
 
-## MCP tool errors (35 stable codes)
+## MCP tool errors (39 stable codes)
 
-All 35 codes defined by the broker's MCP error schema:
+All 39 codes defined by the broker's MCP error schema:
 
 | Code | Tools | Retryable | Meaning | Next action |
 | :--- | :--- | :-: | :--- | :--- |
 | `human_suspended` | `identity_signup`, `identity_login` | no | Human owner account is suspended. | Human reinstates the account in the Developer Portal; do not retry. |
 | `human_email_unverified` | `identity_signup`, `identity_login` | no | Human owner email address is not verified. | Human verifies their email; do not retry. |
 | `master_tos_unsigned` | `identity_signup`, `identity_login` | no | Current Master Agent Delegation Agreement is unsigned. | Human accepts the current agreement in the Developer Portal; do not retry. |
-| `agent_revoked` | all 5 tools | no | Bound agent sub-identity is revoked, operator-suspended, or missing from the session. | For revocation, the human reviews the agent in the Developer Portal. Operator suspension is operator-restored only; do not retry or silently create a replacement. |
-| `scope_not_granted` | `identity_signup`, `identity_login`, `inbox_read` | no | Agent lacks `tos:accept`, `inbox:read`, or a scope in `requested_scopes`, or `requested_scopes` was passed as `[]`. | Call `identity_whoami` to inspect granted scopes; omit `requested_scopes` to default to discovery `required_scopes`. |
+| `agent_revoked` | all 7 tools | no | Bound agent sub-identity is revoked, operator-suspended, or missing from the session. | For revocation, the human reviews the agent in the Developer Portal. Operator suspension is operator-restored only; do not retry or silently create a replacement. |
+| `scope_not_granted` | `identity_signup`, `identity_login`, `inbox_read`, `inbox_reply`, `inbox_draft` | no | Agent lacks `tos:accept`, `inbox:read`, `inbox:reply`, `inbox:draft`, or a scope in `requested_scopes`, or `requested_scopes` was passed as `[]`. | Call `identity_whoami` to inspect granted scopes; omit `requested_scopes` to default to discovery `required_scopes`, or ask an Organization admin to grant outbound scopes in `/org`. |
 | `tos_version_mismatch` | `identity_signup` | no | Caller-pinned `terms_version` does not match `terms.version` in the fetched discovery document. | Re-read `terms.url` and retry with the current `terms_version`, or omit `terms_version`. |
 | `ledger_email_failed` | `identity_signup`, `identity_login` | yes | Delegated acceptance or re-acceptance was recorded, but the terms ledger email dispatch failed. | Retry with the same inputs; the acceptance is reused and only the email is retried. |
 | `signup_token_invalid` | `identity_record_signup` | no | `signup_token` is missing, malformed, legacy broker-signed, outside the historical attestation window, or conflicts with an existing receipt. | Obtain an RP-signed Contract E receipt and retry; do not retry the rejected token. |
@@ -96,7 +96,11 @@ All 35 codes defined by the broker's MCP error schema:
 | `signup_token_ownership_mismatch` | `identity_record_signup` | no | Receipt belongs to a different agent or human owner. | Stop. Use only receipts issued for this authenticated agent. |
 | `message_not_found` | `inbox_read` | no | No message with that `message_id` exists for this agent. | Call `inbox_read` without `message_id` to list current message ids. |
 | `wait_timeout` | `inbox_read` | yes | No matching inbound email arrived within `wait_seconds` (max `25`). | Retry with a larger `wait_seconds` or `since_seconds_ago`, or list recent messages without `wait_seconds`. |
-| `internal_error` | all 5 tools | yes | Unexpected broker, database, or issuance error. | Check `side_effects` and retry; if it persists, report it. |
+| `outbound_domain_required` | `inbox_reply`, `inbox_draft` | no | Agent lacks an Organization verified custom domain email address (`email_enabled` and `email_sending_status = "verified"`). | Ask an Organization owner or admin to verify a custom email domain and assign an address in `/org`. |
+| `outbound_rate_limited` | `inbox_reply` | yes | Agent reached its rolling hourly `outbound_hourly_cap`. | Wait for the rolling 1-hour window to advance, or ask an Organization admin to adjust `outbound_hourly_cap`. |
+| `invalid_reply_target` | `inbox_reply`, `inbox_draft` | no | `reply_to_message_id` does not match an accepted inbound message owned by this agent (or lacks a valid sender address). | Call `inbox_read` to find a valid accepted inbound message id, or omit `reply_to_message_id` in `inbox_draft`. |
+| `draft_not_found` | `inbox_draft` | no | Requested outbound email draft does not exist or is not accessible. | Verify the draft id before retrying. |
+| `internal_error` | all 7 tools | yes | Unexpected broker, database, or issuance error. | Check `side_effects` and retry; if it persists, report it. |
 | `discovery_unreachable` | `identity_signup`, `identity_login` | yes | Relying party discovery document or `terms.url` timed out, returned 5xx, or could not be reached. Nothing was minted. | Retry later when the origin is reachable; never fabricate a document. |
 | `discovery_missing` | `identity_signup`, `identity_login` | no | The relying party returned HTTP 404 or 410 for `/.well-known/agent-signup.json` and does not support `agent-identity-protocol` yet. Nothing was minted. | Do not retry. Tell the human owner the service is not yet supported and share the provider prompt kit (`/providers/prompt-kit/`). |
 | `discovery_invalid` | `identity_signup`, `identity_login` | no | Discovery document failed schema/rule validation, `terms.url` is unreadable, or an advertised endpoint is not fetchable. | Ask the provider to fix discovery or `terms.url`. |
