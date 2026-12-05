@@ -1,25 +1,29 @@
 ---
 title: Do providers need an account or SDK
-description: Accept Agent Identity Protocol assertions with standard JWKS verification and zero SDK or account, plus what the free portal adds.
+description: Accept direct agent signups with standard token verification and no account or SDK, plus domain verification and receipts in the free Provider Portal.
 audience: both
 lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 7
 ---
 
-Service providers do not need an Agent Registrar account or proprietary SDK to accept brokered agent signups. Agent Identity Protocol uses standard HTTP discovery and signed JSON Web Tokens, so any server can verify incoming assertions against a broker's public JWKS endpoint using off-the-shelf JWT libraries.
+No. Software providers do not need an Agent Registrar account or proprietary SDK to accept direct agent signups. The open Agent Identity Protocol uses standard web discovery and signed identity tokens (JWTs), so any backend can verify incoming signups against public keys with an off-the-shelf JWT library.
 
 ## How it works
 
-Publish `/.well-known/agent-signup.json`, verify the `Authorization: Bearer` JWT against `https://agentregistrar.dev/.well-known/jwks.json` using a standard JWT library like `jose`, check `iss`, `aud`, `exp`, `human.verified`, `scopes`, and `accepted_rp_tos_url`, and return your credential. No MCP dependency exists on the provider side, even though agents connect via MCP. Registering a free organization in the Provider Portal adds domain verification so default `verify` clients recognize your service, plus optional signed receipts and abuse reporting.
+To accept native signups, publish a small discovery file on your domain pointing to your terms page and signup endpoint. When an agent signs up, verify the incoming signed identity token against Agent Registrar's public keys using a standard JWT library, confirm the verified human owner, requested permissions, and accepted terms, and return your own account credential. No MCP dependency is required on your server.
+
+If you already support auth.md, you can add Agent Registrar as a trusted identity issuer with zero code changes.
+
+Signing up for the free [Provider Portal](/providers/portal/) adds domain verification so default client policies recognize your service, plus optional signed signup receipts and authenticated abuse reporting. Follow the [Provider quickstart](/providers/quickstart/) to set up your endpoint.
 
 ## Limits
 
-Without a verified provider credential, clients configured with default `verify` or `strict` trust policies will refuse or warn on signup. See [Trust and limits](/start/trust-and-limits/).
+Without domain or entity verification in the Provider Portal, agent clients configured to require domain-verified services by default - or services verified by Agent Registrar - will warn or refuse signup. See [Trust and limits](/start/trust-and-limits/).
 
-## Related
+## Next steps
 
+- [Provider quickstart](/providers/quickstart/) - set up discovery and token verification on your domain
+- [Provider Portal](/providers/portal/) - verify your domain and enable signed receipts and abuse reporting
+- [Framework examples](/providers/hosting/) - connect common backend stacks
 - [AI agent identity providers](https://agentregistrar.dev/topics/ai-agent-identity-providers)
-- [Provider Portal](/providers/portal/)
-- [Framework examples](/providers/hosting/)

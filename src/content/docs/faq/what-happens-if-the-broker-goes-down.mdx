@@ -1,24 +1,27 @@
 ---
-title: What happens if the broker goes down
-description: How a broker outage affects new signups and Day-2 logins, and why existing provider accounts and API keys continue working uninterrupted.
+title: What happens during an outage
+description: See how an Agent Registrar outage affects new signups, inboxes, and gateway sidecars while existing provider accounts keep working.
 audience: both
 lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 20
 ---
 
-If the Agent Registrar broker goes down, agents cannot complete new signups or Day-2 logins, or read their `@agents.agentregistrar.dev` inbox, until the broker recovers. Existing third-party provider accounts, API keys, and active provider sessions keep working normally because Agent Registrar never sits in the post-signup API request path.
+If the Agent Registrar hosted platform goes down, agents cannot complete new autonomous signups, Day-2 logins, or inbox reads until the service recovers. Existing third-party provider accounts, API keys, and active sessions keep working normally because Agent Registrar never sits in the post-signup API request path, and Enterprise MCP gateway teams using the optional in-VPC sidecar continue evaluating cached signed policy snapshots locally.
 
 ## How it works
 
-Agent Registrar is only involved during initial signup, Day-2 login, and verification-email reads from the agent's inbox. Once a provider verifies the agent and issues credentials (such as an API key or session token), your agent calls the provider's API directly with no dependency on the broker.
+Agent Registrar is only involved during initial signup, Day-2 login, verification-email reads from an agent's dedicated inbox, and hosted gateway policy checks. Once a provider verifies an agent and issues credentials (such as an API key or session token), the agent calls the provider's API directly with no dependency on the hosted platform.
 
-The Agent Identity Protocol is open (Apache-2.0). Providers can list multiple trusted brokers and verify identities from any of them using standard public keys, avoiding reliance on a single broker.
+The Agent Identity Protocol is open source (Apache-2.0). Providers can trust multiple issuers and verify identities from any of them using standard public keys, avoiding reliance on a single identity issuer.
+
+## Gateway sidecars and resilience
+
+For internal tool governance, Enterprise teams using Agent Registrar for MCP Gateways can deploy the optional in-VPC sidecar alongside their Gateway. When the hosted platform is unreachable, the sidecar continues evaluating cached signed policy snapshots locally so allowed internal tool calls keep running according to the latest policy state.
 
 ## Limits
 
-Each broker is a single point of failure for handling its own signups and logins, reading its hosted `@agents.agentregistrar.dev` inboxes, and firing its per-agent kill switch webhooks. Agent Registrar provides no uptime SLA or availability guarantee. See [Trust and limits](/start/trust-and-limits/).
+Agent Registrar is a single point of failure for its own autonomous signups and logins, hosted agent inboxes, hosted gateway policy checks, and per-agent kill switch notifications. Agent Registrar provides no uptime SLA or availability guarantee. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

@@ -3,7 +3,6 @@ title: Can an AI agent accept terms of service
 description: How Agent Registrar chains a human-signed master delegation agreement, SHA-256 terms hashes, and emailed receipts for accountable signups.
 audience: both
 lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 3
 ---
@@ -12,11 +11,11 @@ An AI agent cannot independently bind a human without prior authorization, and A
 
 ## How it works
 
-Before an agent can use Agent Registrar, its human owner signs one delegation agreement. When the agent signs up with a provider, the broker fetches the provider's terms page, hashes the exact text, emails a receipt to the human's verified address, records the event in the audit trail, and embeds the terms URL, version, and hash in the signed identity assertion.
+Before an agent can use Agent Registrar, its human owner signs one delegation agreement. When the agent signs up with a provider, Agent Registrar fetches the provider's terms page, hashes the exact text, emails a receipt to the owner's verified address, records the event in the audit trail, and embeds the terms URL, version, and hash in the signed identity token.
 
 ## Limits
 
-Recording delegation and terms hashes establishes an auditable technical trail, not legal advice or a guarantee of enforceability in every jurisdiction. The broker is not a party to the provider's terms; see [Trust and limits](/start/trust-and-limits/).
+Recording delegation and terms hashes establishes an auditable technical trail, not legal advice or a guarantee of enforceability in every jurisdiction. Agent Registrar is not a party to the provider's terms; see [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

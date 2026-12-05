@@ -1,22 +1,23 @@
 ---
 title: Is Agent Registrar in my request path
-description: Why Agent Registrar never proxies post-signup API traffic or stores customer API keys.
+description: Learn why Agent Registrar never proxies post-signup API or upstream MCP traffic, and why provider credentials stay directly with your service.
 audience: both
 lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 6
 ---
 
-Agent Registrar never sits in your post-signup API request path and never stores, proxies, or re-issues customer API keys. The broker only mints short-lived identity assertions for signup and Day-2 login; the agent submits them directly to your domain and receives credentials straight from your server.
+Agent Registrar never sits in your post-signup API request path or proxies upstream MCP traffic, and it never stores, proxies, or re-issues provider credentials. For external services, Agent Registrar only issues a short-lived signed identity token for signup and login; the agent submits that token directly to your domain and receives credentials straight from your server.
 
-## Mechanism
+## How traffic flows
 
-During signup or login, the broker returns a ready-to-send `signup_request` or `login_request` containing a five-minute JWT. The agent posts that token directly to `endpoints.agent_signup` or `endpoints.agent_login` on your host. Your server returns its own session token or API key directly to the agent, never through the broker. Existing accounts and API keys continue working even if a broker has downtime.
+During signup or login, Agent Registrar issues a short-lived signed identity token for a single target service. The agent sends that token directly to the signup or login endpoint on your domain, and your server returns its own session token or API key straight to the agent. Existing accounts and API keys continue working even if Agent Registrar has downtime.
+
+When used with internal MCP gateways, Agent Registrar evaluates agent identity and access policies through lightweight policy checks without routing upstream MCP traffic, inspecting tool payloads, or storing upstream service tokens.
 
 ## Limits
 
-Because the broker never holds your credentials, it cannot rotate or recover lost provider API keys; rotation and recovery stay with your service. See [Trust and limits](/start/trust-and-limits/).
+Because credentials stay directly between the agent (or your gateway secret store) and your service, Agent Registrar cannot rotate or recover lost provider API keys. Key rotation and recovery stay with your service. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

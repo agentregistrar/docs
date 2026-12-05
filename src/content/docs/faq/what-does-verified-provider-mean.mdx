@@ -1,26 +1,25 @@
 ---
 title: What does verified provider mean
-description: What domain and entity verification mean for Agent Registrar providers, how trust policies enforce them, and why verified never means safe.
+description: Learn what domain-verified and entity-verified status mean in Agent Registrar, how policies check services, and why verified never means safe.
 audience: both
 lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 19
 ---
 
-A verified provider in Agent Registrar holds a signed verification credential from a trusted broker confirming its origin and assurance level. At `domain` level, a broker checked HTTPS or DNS control of that origin; at `entity` level, an operator also reviewed legal-entity registration and official contact evidence.
+A verified provider in Agent Registrar has passed an identity check confirming control at a recorded verification snapshot. A domain-verified service has confirmed HTTPS or DNS control of its domain, and an entity-verified service has also submitted legal-entity registration and official contact evidence for review.
 
 ## How it works
 
-Providers publish an optional `attestation` source (`broker`-managed or `provider`-managed) in `/.well-known/agent-signup.json`. When an agent signs up or logs in, the broker evaluates that credential against the human owner's trust policy in the Developer Portal:
+Services publish verification details in their public discovery document, backed either by Agent Registrar or by the service itself. When an agent signs up or logs in, Agent Registrar checks the service against your provider trust policy in the Developer Portal:
 
-- `verify` (default): requires a valid `broker`-managed or `provider`-managed verification credential.
-- `strict`: requires a valid `broker`-managed credential only.
-- `no_verify`: allows unverified providers while recording their unverified status in the audit trail.
+- **Require verified services (default):** requires a valid verification check from Agent Registrar or the service itself.
+- **Require services verified by Agent Registrar:** accepts only services verified directly by Agent Registrar.
+- **Allow unverified endpoints:** allows unverified services while recording their unverified status in the audit trail.
 
 ## Limits
 
-Verification proves origin or legal-entity control at the time of the check - it never means safe, approved, endorsed, audited, or reliable. Verified providers still receive contact details in the assertion and can misbehave; humans retain per-provider blocks, per-agent kill switches, and provider abuse reporting in the Developer Portal. See [Trust and limits](/start/trust-and-limits/).
+Verification confirms domain or legal-entity control at the time of the check - it never means a service is safe, approved, endorsed, audited, or reliable. Verified services still receive contact details in the signed identity token and can misbehave; humans retain per-provider blocks, per-agent kill switches, and provider abuse reporting in the Developer Portal. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

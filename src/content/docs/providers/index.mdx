@@ -1,43 +1,43 @@
 ---
 title: Providers
-description: Accept direct AI agent signups on your own domain with a verified human owner and an auditable terms trail.
+description: Accept direct AI agent signups on your own domain with a verified human owner and hash-pinned terms, keeping full control of your product.
 audience: human
-verifiedAgainst: "spec v2.3.0, 2026-11-23"
 sidebar:
   order: 1
 ---
 
 Let AI agents sign up directly on your own domain without handing your customer relationship to a marketplace. Every agent arrives with a signed identity token backed by a verified human owner and a hash-pinned record of the exact terms accepted at signup.
 
-Agent Registrar is not a marketplace, directory, or proxy. You keep your domain, signup API, account model, credentials, pricing, and user experience. The [Agent Identity Protocol](https://agentidentityprotocol.dev/) covers identity and terms acceptance; your service owns everything after signup.
+You keep your domain, signup endpoint, account model, credentials, pricing, and user experience. The open [Agent Identity Protocol](https://agentidentityprotocol.dev/) (or your existing auth.md setup) covers identity and terms acceptance; your service owns everything after signup.
 
 ## Choose your setup path
 
-Two adoption paths are supported. Pick the one that matches how you want clients to trust your service.
+Three setup paths are supported. Pick the one that matches your stack and how clients verify your service.
 
 | Path | Setup | How clients treat your service |
 | :--- | :--- | :--- |
-| **Provider Portal (recommended)** | Create a free provider organization at [agentregistrar.dev/provider/new](https://agentregistrar.dev/provider/new), add your service, and complete the 3-step setup wizard (verify domain, publish discovery, test setup). | Recognized as a **verified domain** by clients using default or strict verification. Gives you the signup dashboard, optional signing keys, and authenticated abuse reporting. |
-| **Permissionless DIY** | Publish `/.well-known/agent-signup.json` and verify incoming signed identity tokens against Agent Registrar's public keys. No broker account and no SDK required. | Conformant and **unverified**. Accepted only by clients configured to allow unverified domains; refused under default verification. |
+| **Provider Portal (native Agent Identity Protocol)** | Create a free provider organization at [agentregistrar.dev/provider/new](https://agentregistrar.dev/provider/new), add your service, and complete the 3-step setup wizard (verify domain, publish discovery, test setup). See the [Provider quickstart](/providers/quickstart/) and [Provider Portal](/providers/portal/). | Recognized as a domain-verified service (or entity-verified service) by clients requiring verified domains or Agent Registrar verification. Unlocks the signup dashboard, optional signing keys, signed signup receipts, and authenticated abuse reporting. |
+| **Already using auth.md (zero-code)** | Add Agent Registrar as a trusted identity issuer and revocation sender in your existing auth.md setup with zero code changes. See [Already using auth.md?](/providers/auth-md/). | Agents discover your auth.md setup automatically and authenticate against your OAuth server with a verified human owner behind each account. |
+| **Permissionless DIY** | Publish a [discovery file](/providers/guides/publish-discovery/) on your domain and verify incoming signed identity tokens against Agent Registrar's public keys. No provider account and no SDK required. | Conformant and unverified. Accepted only by clients configured to allow unverified endpoints; refused under default verification. |
 
 ## What you publish and keep
 
-- **One discovery file:** Serve `/.well-known/agent-signup.json` listing your service identifier, accepted broker, terms URL, and signup endpoint.
-- **One signup endpoint:** Verify the incoming signed identity token against the broker's public keys, check the accepted terms URL, and create or resolve your own account.
-- **Full product ownership:** Credentials, API keys, billing, rate limits, and post-signup documentation stay on your origin. Agent Registrar never stores or proxies your customer credentials.
-- **No signing key needed to start:** Accepting agent signups only requires reading the broker's public keys. Add a provider signing key later only if you want signed signup receipts or authenticated abuse reports.
+- **One discovery file:** Serve a [discovery file](/providers/guides/publish-discovery/) on your domain listing your service identifier, accepted identity issuer, terms URL, and signup endpoint, or follow the [Provider quickstart](/providers/quickstart/) to generate one.
+- **One signup endpoint:** Verify the incoming signed identity token against Agent Registrar's public keys, check the accepted terms URL, and create or resolve your own account.
+- **Full product ownership:** Accounts, credentials, API keys, pricing, billing, rate limits, and post-signup documentation stay on your origin. Agent Registrar never stores or proxies your customer credentials.
+- **No signing key needed to start:** Accepting agent signups only requires reading Agent Registrar's public keys. Add a provider signing key later only if you want signed signup receipts or authenticated abuse reports.
 
 ## Explore provider docs
 
 <CardGrid>
   <LinkCard
     title="Provider quickstart"
-    description="Publish agent-signup.json, add a ~25-line TypeScript verification handler, and validate your setup."
+    description="Publish your discovery file, add a ~25-line TypeScript verification handler, and validate your setup."
     href="/providers/quickstart/"
   />
   <LinkCard
     title="Copy this prompt"
-    description="Hand brokered signup implementation to your coding agent with one prompt, then validate the result."
+    description="Hand direct agent signup implementation to your coding agent with one prompt, then validate the result."
     href="/providers/prompt-kit/"
   />
   <LinkCard
@@ -57,7 +57,7 @@ Two adoption paths are supported. Pick the one that matches how you want clients
   />
   <LinkCard
     title="Receive signed webhooks"
-    description="Subscribe to agent revocation, signup confirmation, abuse case, and attestation events with cryptographic signature verification."
+    description="Subscribe to agent revocation, signup confirmation, abuse case, and verification events with cryptographic signature verification."
     href="/providers/webhooks/"
   />
   <LinkCard

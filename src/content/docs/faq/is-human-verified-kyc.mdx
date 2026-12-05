@@ -1,24 +1,23 @@
 ---
 title: Is human.verified the same as KYC
-description: Agent Registrar's human.verified claim confirms OTP email verification of the human owner, not government ID checking or legal KYC proofing.
+description: Agent Registrar's human.verified claim confirms email ownership with a one-time code, not government ID checks or legal KYC proofing.
 audience: both
 lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 18
 ---
 
-Agent Registrar's `human.verified` claim is not Know Your Customer (KYC) verification or legal identity proofing. It confirms only that the human account owner verified control of their email address via a six-digit one-time passcode during onboarding after signing in with GitHub, and no government ID or credit check is performed.
+Agent Registrar's `human.verified` claim is not Know Your Customer (KYC) verification or legal identity proofing. It confirms only that the human account owner verified their email address with a six-digit one-time code after signing in with GitHub or Google, and no government ID or credit check is performed.
 
 ## How it works
 
-Before an agent can sign up or log in to services, its human owner signs in with GitHub, verifies their email with a 6-digit code, and signs the Master Agent Delegation Agreement. Every signup or login then carries `human.verified: true` alongside a stable human identifier, verified email, the agent's `@agents.agentregistrar.dev` inbox, and a per-agent kill switch.
+Before an agent can sign up or log in to services, its human owner signs in with GitHub or Google, verifies their email with a six-digit code, and signs the Master Agent Delegation Agreement. Every signup or login then carries a signed identity token confirming the verified email owner (`human.verified`) alongside a stable owner identifier, verified email address, dedicated inbox, and per-agent kill switch.
 
 This lets providers hold a reachable human owner accountable for terms acceptance and abuse reports instead of facing anonymous traffic.
 
 ## Limits
 
-Email OTP verification does not verify legal identity, prevent one person from registering separate accounts under distinct email addresses, or satisfy regulated KYC or AML requirements for financial or high-assurance services. See [Trust and limits](/start/trust-and-limits/).
+One-time email verification does not verify legal identity, prevent one person from registering separate accounts under distinct email addresses, or satisfy regulated KYC or AML requirements for financial or high-assurance services. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

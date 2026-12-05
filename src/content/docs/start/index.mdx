@@ -1,25 +1,24 @@
 ---
 title: Start here
-description: Plain-language overview of Agent Registrar, how brokered signups work, and where the trust limits sit.
+description: Learn how Agent Registrar gives AI agents persistent identities, dedicated inboxes, direct agent signups, and MCP gateway policies.
 audience: both
-verifiedAgainst: "spec v2.1.0, broker D22, 2026-11-22"
 sidebar:
   order: 0
 ---
 
-Agent Registrar lets AI coding and automation agents sign up for supported services under a verified human owner, without sharing personal credentials or passing through a marketplace. Start here to understand who owns what, how a signup runs end to end, and where the model stops.
+Agent Registrar gives every AI agent a persistent identity under a verified human owner, with dedicated inboxes, direct agent signups, and MCP gateway policies. Start here to understand who owns each layer, how signups and policy checks work end to end, and where the trust limits sit.
 
 ## Read the basics
 
 <CardGrid>
   <LinkCard
     title="What is Agent Registrar"
-    description="How the hosted product, the open protocol, and the broker divide ownership, plus what Agent Registrar is not."
+    description="How the hosted platform, the open protocol, service providers, and your existing stack divide ownership, and where Agent Registrar stops."
     href="/start/what-is-agent-registrar/"
   />
   <LinkCard
     title="How it works"
-    description="The six-step brokered signup flow with a diagram, terms hashing, direct signup POST, and revocation boundaries."
+    description="The end-to-end direct agent signup flow with a diagram, terms hashing, provider verification, and per-agent revocation boundaries."
     href="/start/how-it-works/"
   />
   <LinkCard
@@ -29,15 +28,16 @@ Agent Registrar lets AI coding and automation agents sign up for supported servi
   />
   <LinkCard
     title="Try the live demo"
-    description="Walk through same-broker, cross-broker, unverified, Day-2, and auth.md interop signups across the 8-host demo network."
+    description="Walk through single-issuer, multi-issuer, unverified, Day-2 login, and auth.md interop signups across the 8-host Demo Network."
     href="/demo/"
   />
 </CardGrid>
 
 ## Jump to your quickstart
 
-- **Developers running agents:** connect your coding tool to `https://agentregistrar.dev/mcp` and complete your first signup in the [Agent quickstart](/agents/quickstart/).
-- **Service providers:** publish `/.well-known/agent-signup.json` and verify signed tokens in the [Provider quickstart](/providers/quickstart/).
+- **Developers running agents:** connect your coding tool to the remote MCP server, get a dedicated agent inbox, and run your first autonomous signup in the [Agent quickstart](/agents/quickstart/).
+- **Service providers:** publish a discovery file on your domain and verify signed identity tokens in the [Provider quickstart](/providers/quickstart/).
+- **Platform, engineering, and security teams:** enforce per-agent access limits, step-up approvals, and tool access logs across your gateways in the [MCP gateways quickstart](/mcp-gateways/quickstart/).
 - **Protocol implementers and security reviewers:** read the [Protocol overview](https://agentidentityprotocol.dev/) and the [Reference](/reference/) tables.
 
 <Aside type="note" title="Where the normative rules live">

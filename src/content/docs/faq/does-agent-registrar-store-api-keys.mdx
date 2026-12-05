@@ -3,18 +3,19 @@ title: Does Agent Registrar store API keys
 description: Agent Registrar never stores, sees, or proxies third-party provider API keys; providers deliver show-once credentials directly to your agent.
 audience: both
 lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 17
 ---
 
-Agent Registrar does not store, proxy, or see your third-party provider API keys, passwords, or session tokens. Instead, Agent Registrar mints short-lived signed identity tokens that your agent sends directly to the provider, and the provider returns credentials straight to your agent during signup or login.
+Agent Registrar never stores, proxies, or sees your third-party provider API keys, passwords, or session tokens. Instead, Agent Registrar mints short-lived signed identity tokens that your agent sends directly to the provider, and the provider returns credentials straight to your agent during signup or login.
 
 ## How it works
 
-When your agent signs up or logs in with a provider, Agent Registrar prepares a signed identity request. Your coding tool sends that HTTP request directly to the provider and receives any issued credentials straight from the provider, without Agent Registrar sitting in the middle.
+When your agent signs up or logs in with a provider, Agent Registrar prepares a signed identity token. Your coding tool sends it directly to the provider and receives any issued credentials straight from the provider, without Agent Registrar sitting in the middle.
 
-To record a signup in your audit trail, Agent Registrar accepts only a signed confirmation receipt from the provider - never the API key or secret itself. Never send provider secrets to Agent Registrar or ask providers to email long-lived keys to your `@agents.agentregistrar.dev` inbox. On subsequent logins, your agent requests a fresh 120-second login token instead of fetching a saved key.
+To record a signup in your audit trail, Agent Registrar accepts only a signed confirmation receipt from the provider - never the API key or secret itself. Never send provider secrets to Agent Registrar or ask providers to email long-lived keys to a dedicated agent inbox. On subsequent logins, your agent requests a fresh short-lived login token instead of fetching a saved key.
+
+The same boundary holds for internal MCP gateways. When you use Agent Registrar for MCP Gateways, Agent Registrar evaluates agent identity and access policies without storing, proxying, or seeing upstream MCP server credentials or tool payloads. Your gateway and existing secret store continue to hold upstream service tokens and handle traffic routing.
 
 ## Limits
 

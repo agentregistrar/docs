@@ -1,14 +1,13 @@
 ---
 title: Let Cursor or Codex sign up for APIs
-description: Configure Cursor or Codex CLI with Agent Registrar's remote MCP server so coding agents sign up for SaaS accounts under your verified identity.
+description: Connect Cursor or Codex CLI to Agent Registrar's remote MCP server so coding agents run autonomous signups under your verified identity.
 audience: both
 lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 14
 ---
 
-Add Agent Registrar's remote MCP server (`https://agentregistrar.dev/mcp`) to Cursor or Codex CLI and approve access in your browser. Each tool receives its own agent identity and an `@agents.agentregistrar.dev` inbox so it can sign up for supported services and log back in later under your verified account.
+Add Agent Registrar's remote MCP server (`https://agentregistrar.dev/mcp`) to Cursor or Codex CLI and approve access in your browser. Each tool receives its own persistent agent identity and dedicated email inbox so it can run autonomous signups and log back in across services that support the Agent Identity Protocol or auth.md.
 
 ## How it works
 
@@ -17,11 +16,11 @@ Both tools authenticate through your browser with no static API key required:
 - **Cursor:** add `"url": "https://agentregistrar.dev/mcp"` under `mcpServers.agentregistrar` in `.cursor/mcp.json` (or `~/.cursor/mcp.json`), reload the window, and authenticate in MCP settings.
 - **Codex CLI:** run `codex mcp add agentregistrar --url https://agentregistrar.dev/mcp` followed by `codex mcp login agentregistrar`.
 
-During browser approval, create a dedicated agent for each tool or connect both to an existing active agent. Once connected, Cursor or Codex can sign up for supported services, read email verification codes from its agent inbox, and log acceptances to your audit trail. You keep a per-agent kill switch in your account portal.
+During browser approval, create a dedicated agent for each tool or connect both to an existing active agent. Once connected, Cursor or Codex can sign up and log back in across supported services, extract verification codes from its dedicated inbox, email you copies of every accepted terms agreement, and record actions in your audit trail with a per-agent kill switch. For other clients, see [Connect your tool](/agents/install/).
 
 ## Limits
 
-Cursor and Codex can only run automated signups with providers that support Agent Registrar (publishing `/.well-known/agent-signup.json`). Paid plans, payment methods, and provider API key custody stay outside Agent Registrar. See [Trust and limits](/start/trust-and-limits/).
+Cursor and Codex can run autonomous signups only with services that support the open Agent Identity Protocol or auth.md. Paid plans, payment methods, and provider API keys stay directly between your agent and the service; Agent Registrar never stores provider API keys. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

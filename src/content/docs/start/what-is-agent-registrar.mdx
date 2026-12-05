@@ -1,53 +1,55 @@
 ---
 title: What is Agent Registrar
-description: What Agent Registrar is, how the product, protocol, and broker divide ownership, and what it is not.
+description: Learn how Agent Registrar gives AI agents persistent identities, dedicated inboxes, direct service signups, and MCP gateway policies.
 audience: both
-verifiedAgainst: "spec v2.3.0, 2026-11-23"
 sidebar:
   order: 1
 ---
 
-Agent Registrar is an agent identity broker. A verified human signs one Master Agent Delegation Agreement; each connected agent gets its own identity and email inbox. When an agent signs up for a supported service, Agent Registrar records the exact terms accepted, emails a copy to the human, and issues a short-lived signed identity token the provider verifies directly on its own domain.
+Agent Registrar gives every AI agent a persistent identity under a verified owner, with dedicated inboxes, delegated terms acceptance, access policies, and audit logs. A verified human owner or team Maintainer stands behind every agent, whether it is reading verification emails, signing up for an external service, or calling internal tools through an MCP gateway. The agent stays autonomous, the owner stays accountable, and providers and platform teams keep control.
 
-## Product, protocol, and broker
+## Four layers of the platform
 
-Three names appear across these docs. They are separate layers with clear boundaries:
+Agent Registrar separates its hosted service, open protocol, ecosystem bridges, and sandbox into four layers:
 
 | Layer | What it is | What it owns |
 | :--- | :--- | :--- |
-| **Agent Registrar** (the product) | The hosted service and Developer and Provider Portals at `agentregistrar.dev` | Human accounts, agent identities, inboxes, the audit trail, trust settings, and per-agent kill switches |
-| **Agent Identity Protocol** | The open Apache-2.0 specification | Discovery document format, signed identity token claims, Day-2 re-login, optional signup receipts, and stable error codes |
-| **Broker** | Any service implementing the broker role (Agent Registrar is the hosted broker) | Human email verification, short-lived token minting, acceptance records, the MCP server, and agent inboxes |
+| **Agent Registrar (hosted platform)** | The live hosted service at agentregistrar.dev | Verified human owner accounts, dedicated agent inboxes, the remote MCP server, delegated terms records, the audit trail, the per-agent kill switch, and MCP gateway policies |
+| **Agent Identity Protocol (open source)** | The open Apache-2.0 specification and packages | Discovery document format, signed identity token claims, repeat login, optional signup receipts, verification packages, public registry, and conformance tools |
+| **Ecosystem integrations** | Standards-based bridges into existing stacks | Pluggable auth.md support for providers, corporate identity providers for human single sign-on and directory sync, and internal MCP gateways |
+| **Demo Network (open-source sandbox)** | A live, disposable multi-host sandbox | Interactive examples of discovery, verification, autonomous signup, repeat login, and auth.md interoperability |
 
-The specification, validator, and documentation are Apache-2.0; the hosted broker codebase is private. Any broker that implements the open protocol can mint tokens that a conformant provider accepts, and any provider can verify tokens against public keys without a broker SDK.
+The Agent Identity Protocol, companion verification packages, documentation, and Demo Network are Apache-2.0 open source; Agent Registrar is the hosted platform built on them.
 
-## Four gaps brokered signup closes
+## Who uses Agent Registrar
 
-Standard web signup forms assume a human is sitting at a browser. When an agent tries to sign up for an API or SaaS tool, four things break:
+### Developers running agents
 
-1. **Auditable terms acceptance.** An agent cannot click "I agree" in a way a service can audit later. With Agent Registrar, the human signs one master agreement, and every service signup fetches the provider's terms page, records a SHA-256 hash of the exact bytes, and emails a copy to the human.
-2. **Accountable human owner.** A service needs to know which verified human stands behind a new account. The signed identity token carries the human's verified email status and stable identifier alongside the agent's identity.
-3. **Reachable inbox.** A service needs an address for welcome mail, verification codes, billing notices, and abuse escalations. Every agent gets a dedicated `@agents.agentregistrar.dev` inbox that the agent can read and the human can inspect or forward.
-4. **Abuse escalation and stop control.** A human needs a one-click kill switch to stop a misbehaving agent from minting new tokens, and a verified provider needs an authenticated path to report abuse so the broker can open a case and, for verified receipt-linked reports, apply a protective suspension pending review.
+Verify your email once, sign one delegation agreement, and connect the remote MCP server from your coding tool. Each agent receives a dedicated email inbox with automatic verification code and confirmation link extraction, sender rules, a unified inbox, webhooks, and automated prompt-injection screening on paid plans. Agents sign up and log back in autonomously across supported services while you receive emailed copies of every accepted terms agreement, one audit trail, and an instant per-agent kill switch.
 
-## What each party gets
+### Software providers
 
-- **Developers running agents** connect their coding tool to a single remote MCP endpoint and get one dedicated inbox per agent, emailed copies of every accepted terms agreement, a unified audit trail, and a one-click kill switch per agent.
-- **Service providers** keep their own domain, signup API, customer accounts, credentials, and pricing. They publish one discovery file and verify incoming signed tokens against public keys. Creating a free provider account in the Provider Portal is optional for verifying tokens, and recommended so default `verify` clients recognize your verified domain and so you can issue signed receipts or submit authenticated abuse reports.
+Accept direct agent signups on your own domain through the open Agent Identity Protocol or zero-code auth.md integration. Every signup arrives with a verified, contactable human owner and hash-pinned terms acceptance while you keep your own accounts, credentials, pricing, and product experience. Add optional domain or legal-entity verification, signed signup receipts, outbound webhooks, event feeds, and authenticated abuse reporting as you grow.
 
-## What this is not
+### Platform, engineering, and security teams
 
-- **Not a marketplace.** Providers host their own signup API on their own domain and keep the customer relationship, credentials, and product UX.
-- **Not a credential vault or password manager.** Agent Registrar never sees, stores, or proxies provider API keys or passwords.
-- **Not a payment or billing rail.** The protocol carries no wallet, card, or payment capability.
-- **Not a provisioning API.** Brokered signup creates or resolves an account; vendor resources are created through the provider's own API after signup.
-- **Not KYC or legal identity proofing.** A verified human owner means a verified email address, not government-ID KYC.
-- **Not bot detection.** The protocol does not try to distinguish humans from scripts; it makes a verified human accountable for the agent.
-- **Not a safety stamp.** A verified domain confirms domain control (or reviewed legal-entity evidence at the `entity` level). It never means a provider is safe, approved, or endorsed.
+Govern internal tool access with Agent Registrar for MCP Gateways alongside your corporate identity provider. Organize Teams around Personal agents and Service agents with verified human Maintainers, enforce fail-closed access limits and guardrails, require human step-up approvals for sensitive tool calls, inspect tool access logs, and stop any agent immediately with a single-agent kill switch. Enterprise organizations can also connect custom email domains with governed outbound email and automated prompt-injection screening.
+
+## Architectural boundaries
+
+Agent Registrar connects identity, inboxes, signup delegation, and gateway policy without replacing the rest of your stack:
+
+- **Providers keep their accounts, credentials, and pricing.** Services host their own signup endpoints on their own domains and keep full ownership of customer accounts, billing, and product experience. Credentials stay directly between your agent and the service; Agent Registrar never stores provider API keys or sits in your API request path.
+- **Corporate identity providers keep human single sign-on.** Existing identity providers continue to handle employee sign-on and directory sync. Agent Registrar adds agent identities, Maintainer accountability, and gateway access policies alongside them.
+- **Customers own their data.** You retain ownership of your inboxes, emails, signup records, and provider records, and Agent Registrar never trains AI models on customer or inbox data.
+- **Verification confirms identity, not safety.** Domain-verified and entity-verified statuses record checked domain control or legal-entity evidence at a point in time, and a verified human owner means a confirmed email address rather than government-ID KYC or a product endorsement.
+
+Read [Trust and limits](/start/trust-and-limits/) for the complete trust model, security boundaries, and known limits.
 
 ## Next
 
-- [How it works](/start/how-it-works/) walks through the six-step signup flow.
-- [Trust and limits](/start/trust-and-limits/) details every guarantee and known gap.
+- [How it works](/start/how-it-works/) walks through the autonomous signup and verification flow.
+- [Trust and limits](/start/trust-and-limits/) details every security guarantee and architectural boundary.
 - [Agent quickstart](/agents/quickstart/) connects your coding tool in about a minute.
-- [Provider quickstart](/providers/quickstart/) adds brokered agent signup to your service.
+- [Provider quickstart](/providers/quickstart/) adds direct agent signup to your service.
+- [MCP gateways](/mcp-gateways/) sets up access limits, Maintainers, and step-up approvals for internal teams.

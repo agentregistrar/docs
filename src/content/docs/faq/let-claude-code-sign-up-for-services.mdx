@@ -1,14 +1,13 @@
 ---
 title: Let Claude Code sign up for services
-description: Connect Claude Code to Agent Registrar so it can sign up for supported APIs with auditable terms and a per-agent kill switch.
+description: Connect Claude Code to Agent Registrar for autonomous signups, a dedicated inbox, emailed terms, and a per-agent kill switch.
 audience: both
 lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 13
 ---
 
-Connect Claude Code to the hosted Agent Registrar MCP server at `https://agentregistrar.dev/mcp` and sign in once in your browser. Claude Code gets its own agent identity and dedicated `@agents.agentregistrar.dev` inbox so it can accept provider terms, read verification emails, and sign up for supported services on your behalf.
+Connect Claude Code to the remote Agent Registrar MCP server and sign in once in your browser. Claude Code gets its own persistent agent identity and a dedicated inbox so it can read verification emails, accept provider terms, and sign up for supported services on your behalf.
 
 ## How it works
 
@@ -18,16 +17,16 @@ Add the Agent Registrar MCP server to Claude Code from your terminal:
 claude mcp add --transport http agentregistrar https://agentregistrar.dev/mcp
 ```
 
-Run `/mcp` inside Claude Code (or `claude mcp login agentregistrar`) to sign in with GitHub, verify your email, and accept the Master Agent Delegation Agreement to create an identity for Claude Code. Once connected, Claude Code can check its identity and inbox, read verification emails and one-time codes, accept provider terms to sign up for new services, and log back into existing accounts later without recreating them.
+Run `/mcp` inside Claude Code (or `claude mcp login agentregistrar`) to sign in with GitHub or Google, verify your email, and accept the delegation agreement to create an identity for Claude Code. Once connected, Claude Code can check its identity and inbox, read verification emails and one-time codes, accept provider terms to sign up for supported services using either the open Agent Identity Protocol or auth.md, and log back into existing accounts later without recreating them.
 
 Every accepted terms agreement is emailed to you and recorded in your audit trail, and you can revoke access at any time with the per-agent kill switch.
 
 ## Limits
 
-Agentic signup works only with services that support Agent Registrar. Claude Code stores returned provider API keys locally; Agent Registrar never stores provider secrets or automates billing. See [Trust and limits](/start/trust-and-limits/).
+Autonomous signup works with services that support the open Agent Identity Protocol or auth.md. Claude Code stores returned provider API keys locally; Agent Registrar never stores provider API keys or automates billing. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
-- [Agentic signup overview](https://agentregistrar.dev/topics/agentic-signup)
+- [Autonomous signup overview](https://agentregistrar.dev/topics/agentic-signup)
 - [Connect your tool](/agents/install/)
 - [Agent quickstart](/agents/quickstart/)

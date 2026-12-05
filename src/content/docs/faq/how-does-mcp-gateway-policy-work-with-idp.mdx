@@ -1,29 +1,31 @@
 ---
 title: MCP gateway policy with corporate IdP
-description: Learn how Agent Registrar adds per-agent access limits, maintainers, and step-up approvals alongside Okta, Entra, WorkOS, or Auth0.
+description: Learn how Agent Registrar adds per-agent access limits, Maintainer ownership, and step-up approvals alongside Okta, Microsoft Entra, WorkOS, or Auth0.
 audience: both
-verifiedAgainst: "agentregistrar-api 283f0d11, 2026-12-04"
 sidebar:
   order: 23
 ---
 
-[Agent Registrar for MCP Gateways](/mcp-gateways/) runs alongside corporate identity providers such as Okta, Microsoft Entra, WorkOS, and Auth0 rather than replacing them. Your corporate IdP authenticates human callers and issues user or workload tokens, your **Gateway** (`agentgateway` or AWS Bedrock AgentCore Gateway) routes requests and holds upstream credentials, and Agent Registrar evaluates per-agent **MCP gateway policy** decisions.
+[Agent Registrar for MCP Gateways](/mcp-gateways/) works alongside corporate identity providers such as Okta, Microsoft Entra, WorkOS, and Auth0 without replacing SSO or SCIM. Your corporate identity provider authenticates human callers and issues user or workload tokens, your Gateway (such as agentgateway or AWS Bedrock AgentCore Gateway) routes requests and holds upstream credentials, and Agent Registrar evaluates per-agent access policies.
 
 ## How it works
 
-Each component handles a distinct part of every tool call:
+Each layer owns a distinct part of every tool call:
 
-- **Corporate IdP (Okta, Microsoft Entra, WorkOS, Auth0):** Handles corporate SSO and SCIM directory sync, authenticates callers, and issues user or workload tokens carrying caller scopes.
-- **MCP Gateway (`agentgateway` or AWS Bedrock AgentCore Gateway):** Validates caller JWTs locally, identifies the agent via a **Client route** (`/a/<agent_id>/<server>`), **JWT actor claim** (`act.sub`), or **Signed agent token** (`X-Agent-Token`), calls **Policy checks**, enforces **Guardrails**, and holds upstream **MCP server** credentials.
-- **Agent Registrar (`MCP gateway policy`):** Evaluates four-layer **Access limit** rules (`min(Allowed callers, Organization Access limit, Team Access limit, Agent Access policy)` across `none`, `read`, and `write`), verifies **Personal agent** ownership or **Service agent** **Maintainer** accountability, gates sensitive tools behind human **Step-up approval** (`X-Stepup-Token`), enforces the per-agent kill switch, and records every allow, deny, and step-up decision in a 90-day **Tool access log**.
+- **Corporate identity provider (Okta, Microsoft Entra, WorkOS, Auth0):** Owns corporate SSO and SCIM directory sync, authenticates human callers, and issues user or workload tokens carrying caller scopes.
+- **MCP gateway (agentgateway or AWS Bedrock AgentCore Gateway):** Validates caller tokens locally, identifies the acting agent via a client route, JWT actor claim, or signed agent token, calls policy checks (hosted or via an in-VPC sidecar), enforces guardrails, and holds upstream MCP server credentials.
+- **Agent Registrar:** Evaluates layered access limits across allowed callers and your Organization, Team, and agent policies (blocking access, allowing read-only tools, or allowing write actions), verifies Personal agent ownership or Service agent Maintainer accountability, gates sensitive tools behind human step-up approvals, enforces the per-agent kill switch, and records every allow, deny, and step-up decision in a 90-day tool access log.
+
+To set up a supported Gateway, follow [Gateway integrations](/mcp-gateways/gateway-integrations/).
 
 ## Limits
 
-Agent Registrar does not replace corporate IdP authentication, SSO, or SCIM, and never proxies upstream traffic. **Policy checks** inspect only identity, caller scopes, **MCP server**, and tool-name metadata; Agent Registrar never reads or stores MCP JSON-RPC payloads, caller IdP tokens, **Signed agent token** headers, step-up tokens, or upstream **MCP server** credentials. Enforcement relies on your **Gateway** running **Policy checks** fail-closed and keeping the **MCP server** tool catalog synced so unannotated tools default to `write`. See [Trust and limits](/start/trust-and-limits/).
+Agent Registrar does not replace corporate identity provider authentication, SSO, or SCIM, and never proxies upstream traffic. Policy checks inspect only agent identity, caller scopes, MCP server, and tool-name metadata; Agent Registrar never reads or stores tool call payloads, caller identity provider tokens, signed agent tokens, step-up approval tokens, or upstream MCP server credentials. Enforcement relies on your Gateway running policy checks fail-closed and keeping the MCP server tool catalog synced so unannotated tools default to requiring write access. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
+- [Gateway integrations](/mcp-gateways/gateway-integrations/)
 - [Agent Registrar for MCP Gateways](/mcp-gateways/)
 - [Organizations, teams, and agents](/mcp-gateways/organizations-and-agents/)
 - [Trust and limits](/start/trust-and-limits/)
-- [Brokered identity vs enterprise workload IAM](/faq/brokered-identity-vs-enterprise-workload-iam/)
+- [Agent identity vs enterprise workload IAM](/faq/brokered-identity-vs-enterprise-workload-iam/)

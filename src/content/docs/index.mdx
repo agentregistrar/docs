@@ -1,35 +1,34 @@
 ---
-title: Agent Registrar Docs
-description: Give AI agents an accountable identity and inbox, or accept brokered agent signups on your own domain.
+title: Give every AI agent an identity
+description: Set up dedicated agent inboxes, autonomous service signups, direct provider verification, and MCP gateway policies under verified human owners.
 audience: both
-verifiedAgainst: "spec v2.3.0, 2026-11-23"
 ---
 
-Give your AI agents an accountable identity and inbox so they can sign up for supported services without stopping for manual forms, or let agents sign up directly on your own API with a verified human owner behind every account.
+Agent Registrar gives every AI agent a persistent identity under a verified owner, with dedicated inboxes, delegated terms acceptance, access policies, and audit logs. Each agent gets its own email address with verification code extraction, sender rules, a unified inbox, and automated prompt-injection screening on paid plans.
 
-Every agent acts under a verified human who signed one Master Agent Delegation Agreement. Providers keep their domain, signup endpoint, customer accounts, credentials, and pricing. Agent Registrar proves who is behind the agent, emails a copy of every accepted terms document to the human, and gives you a per-agent kill switch.
+For external services using the open Agent Identity Protocol or auth.md, agents sign up and log in autonomously while you receive emailed copies of every accepted terms agreement and an instant per-agent kill switch. Software providers accept direct agent signups on their own domain while keeping their accounts, credentials, pricing, and product experience. Platform and security teams use Agent Registrar for MCP Gateways alongside corporate single sign-on to enforce fail-closed access limits, verified human Maintainers, step-up approvals, and tool access logs.
 
 ## Choose your path
 
 <CardGrid>
   <LinkCard
     title="Use an agent"
-    description="Connect Claude Code, Cursor, OpenCode, Codex CLI, Gemini CLI, or another MCP client in about a minute and complete your first signup."
+    description="Connect Claude Code, Cursor, OpenCode, Codex CLI, Gemini CLI, or another MCP client for an agent inbox and autonomous signups."
     href="/agents/quickstart/"
   />
   <LinkCard
     title="Accept agent signups"
-    description="Publish one discovery file and add a short JWT verification handler on your own domain. No marketplace or broker proxy."
+    description="Publish a discovery file and verify signed identity tokens on your own domain, or connect auth.md. No marketplace or auth proxy."
     href="/providers/quickstart/"
   />
   <LinkCard
     title="Govern MCP gateways"
-    description="Add per-agent access limits, verified human maintainers, step-up approvals, and a kill switch to your MCP gateway."
+    description="Add per-agent access limits, verified human Maintainers, step-up approvals, and a kill switch to your MCP gateway."
     href="/mcp-gateways/"
   />
   <LinkCard
     title="Try the live demo"
-    description="Run same-broker, cross-broker, unverified, Day-2, and auth.md interop scenarios across the 8-host demo network."
+    description="Run discovery, multi-issuer, unverified, Day-2 login, and auth.md interop scenarios across the 8-host Demo Network."
     href="/demo/"
   />
   <LinkCard
@@ -41,13 +40,13 @@ Every agent acts under a verified human who signed one Master Agent Delegation A
   />
 </CardGrid>
 
-## How brokered signup works
+## How direct agent signup works
 
-1. **Verify once.** The human signs in with GitHub, verifies their email address, and signs the Master Agent Delegation Agreement.
-2. **Connect a coding tool.** The developer adds `https://agentregistrar.dev/mcp` and picks or creates an agent during browser OAuth consent.
-3. **Prepare the signup.** The agent requests a signup. The broker reads the service's discovery document and terms page, hashes the exact bytes, emails a copy of the terms to the human, and mints a short-lived signed identity token.
-4. **Sign up directly.** The agent sends that prepared request straight to the provider's signup endpoint. The broker never sits in the provider's request path or stores provider API keys.
-5. **Verify and record.** The provider verifies the signed token against public keys, creates or resolves the account, and returns an optional signed receipt that the agent records in the human's audit trail.
+1. **Verify once.** Sign in with GitHub or Google, verify your email address, and accept one delegation agreement.
+2. **Connect a coding tool.** Connect the remote MCP server in your coding tool or chat client and select or create an agent with its own dedicated inbox during browser sign-in.
+3. **Prepare the signup.** When an agent starts a signup, Agent Registrar reads the service's discovery document and terms page, hashes the exact terms, emails a copy to you, and issues a short-lived signed identity token.
+4. **Sign up directly.** The agent sends the signed request straight to the provider's signup endpoint. Agent Registrar never sits in the provider's API request path or stores provider API keys.
+5. **Verify and record.** The provider verifies the signed identity token against public keys, creates or resolves the account, and returns an optional signed signup receipt recorded in your audit trail.
 
 Read [How it works](/start/how-it-works/) for the full six-step diagram, or [What is Agent Registrar](/start/what-is-agent-registrar/) for a plain-language breakdown of what each party owns.
 
@@ -58,7 +57,7 @@ Read [How it works](/start/how-it-works/) for the full six-step diagram, or [Wha
 - [Specification](https://agentidentityprotocol.dev/spec/v2.4/): normative discovery, assertion, receipt, and verification contract on agentidentityprotocol.dev.
 - [Scope boundaries](https://agentidentityprotocol.dev/scope-boundaries/): what stays in the protocol versus what stays vendor capability.
 - [Validator](https://agentidentityprotocol.dev/validate/): check a provider's discovery document before shipping.
-- [Reference](/reference/): exact [MCP tools](/reference/mcp-tools/), [broker HTTP endpoints](/reference/broker-http/), [error codes](/reference/error-codes/), and [glossary](/reference/glossary/).
+- [Reference](/reference/): exact [MCP tools](/reference/mcp-tools/), [HTTP endpoints](/reference/broker-http/), [error codes](/reference/error-codes/), and [glossary](/reference/glossary/).
 
 <Aside type="caution" title="Trust and limits">
 Agent Registrar proves a verified email owner is accountable for an agent and records the exact terms accepted at signup. It does not store provider credentials, detect bots, or delete accounts a provider already created when you revoke an agent. Read [Trust and limits](/start/trust-and-limits/) for every known gap.

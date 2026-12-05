@@ -1,22 +1,23 @@
 ---
-title: Claimable resources vs brokered signup
-description: Compare claimable resource links like auth.md or Neon against brokered signup with Agent Identity Protocol and human accountability.
+title: Claimable resources vs direct signup
+description: See how claimable resource links compare with direct agent signup backed by verified human owners, hashed terms, and reusable logins.
 audience: both
 lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 4
 ---
 
-Claimable resources (such as auth.md or Neon instant claim links) let an AI agent provision a temporary unowned resource first and ask a human to claim it later. Brokered signup with Agent Registrar flips the order: a verified human delegates identity up front so the account starts accountable from request one.
+Claimable resource links (such as instant sandbox claim links) let an AI agent provision a temporary unowned resource first and ask a human to claim it later. Direct agent signup with Agent Registrar flips the order: a verified human owner delegates identity up front so every account starts accountable on your own domain from request one.
 
 ## Key differences
 
-Claimable flows work well for ephemeral sandboxes, though orphaned resources pile up when nobody clicks the claim URL and providers lack verified ownership or terms records before usage begins. With Agent Identity Protocol, the human is already verified, terms at `terms.url` are fetched and SHA-256 hashed before the provider creates the account, and later logins reuse the same identity.
+Claimable flows work well for ephemeral sandboxes, though orphaned resources pile up when nobody clicks the claim URL and providers lack verified ownership or terms records before usage begins. With direct agent signup through the open Agent Identity Protocol, the human owner is already verified, the service's current terms are fetched and hash-pinned before the provider creates the account, and later logins reuse the same persistent identity.
+
+Agent Registrar also integrates with existing auth.md services. Providers that already support auth.md can add Agent Registrar without writing new auth code, receiving verified human owner attribution alongside their existing flow.
 
 ## Limits
 
-Brokered signup covers identity, human ownership, and terms records; provisioning vendor databases or instances remains in your own API. See [Trust and limits](/start/trust-and-limits/).
+Direct agent signup covers identity, verified human ownership, and terms records; provisioning vendor databases, billing, or instances stays in your own API. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

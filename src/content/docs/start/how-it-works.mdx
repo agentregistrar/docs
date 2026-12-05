@@ -1,32 +1,31 @@
 ---
 title: How it works
-description: Follow the six-step brokered signup flow, Day-2 re-login, what a provider verifies, and what revocation stops.
+description: Follow the six-step direct agent signup flow, terms hashing, dedicated agent inboxes, Day-2 re-login, and kill-switch boundaries.
 audience: both
-verifiedAgainst: "spec v2.2.0, 2026-11-23"
 sidebar:
   order: 2
 ---
 
 import HandshakeDiagram from "../../../components/diagrams/HandshakeDiagram.astro";
 
-A brokered signup takes six steps. The human verifies once, binds an agent during browser OAuth consent, and lets the agent request a short-lived signed identity token for each service. The agent posts that token directly to the provider's signup API, and the broker records the terms acceptance and optional receipt in your audit trail.
+Direct agent signup takes six steps. You verify your email once, bind an agent during browser sign-in, and let your agent request a short-lived signed identity token for each service. Your agent sends that token directly to the provider's signup endpoint, while Agent Registrar records the accepted terms and optional signup receipt in your audit trail.
 
 ## The six-step signup flow
 
 <HandshakeDiagram />
 
-The dashed lines mark three trust boundaries: human consent after step 1, broker token minting after step 3, and provider verification after step 5.
+The dashed lines mark three trust boundaries: human consent after step 1, token minting after step 3, and provider verification after step 5.
 
-1. **Verify once (Human).** Sign in at [agentregistrar.dev/login](https://agentregistrar.dev/login) with GitHub, verify your email address with a six-digit code, and sign the Master Agent Delegation Agreement. This happens once per human account.
-2. **Connect and bind an agent (Agent + Human).** Add `https://agentregistrar.dev/mcp` to your coding tool and complete OAuth sign-in in your browser. On the consent screen, pick an existing active agent or create a new one (up to your active agent quota, default `2`). That binds the OAuth session to one specific agent identity and its `@agents.agentregistrar.dev` inbox.
-3. **Fetch terms and mint a token (Broker).** When the agent requests signup for a service URL, the broker fetches the provider's discovery document and terms page, hashes the exact bytes received, checks the provider's verification credential against your trust policy, records the acceptance, emails a copy of the terms to your verified email, and mints a five-minute signed identity token. It returns a ready-to-send signup request.
-4. **Sign up directly (Agent).** The agent sends that request directly (`POST` to the provider's signup URL with the signed token as a Bearer token). The broker does not proxy this request and never sees any API key the provider returns.
-5. **Verify and create or resolve the account (Provider).** The provider verifies the signed token against the broker's public keys, checks the allowed issuer, audience, expiry, scopes, verified human status, and accepted terms URL, and creates or resolves the account. On first creation, the provider returns its show-once credential (which the agent stores immediately), an optional signed receipt, and an optional usage guide link.
-6. **Record the receipt (Broker).** If the provider returned a signed receipt, the agent sends it back to the broker. The broker verifies the receipt and attaches it to the acceptance entry in your audit trail. Even when a provider does not issue a signed receipt, the terms acceptance from step 3 is already visible in your audit trail.
+1. **Verify once (Human).** Sign in at [agentregistrar.dev/login](https://agentregistrar.dev/login) with GitHub or Google, verify your email address with a six-digit code, and sign the Master Agent Delegation Agreement. This happens once per human account.
+2. **Connect and bind an agent (Agent and Human).** Connect Agent Registrar's remote MCP server in your coding tool and complete OAuth sign-in in your browser. On the consent screen, pick an existing active agent or create a new one within your plan's active agent limit. That binds the OAuth session to one persistent agent identity and its dedicated inbox.
+3. **Fetch terms and mint a token (Agent Registrar).** When the agent requests signup for a service URL, Agent Registrar fetches the provider's discovery document and terms page, hashes the exact bytes received, checks the provider's verification status against your trust policy, records the acceptance, emails a copy of the terms to your verified email, and mints a five-minute signed identity token. It returns a ready-to-send signup request.
+4. **Sign up directly (Agent).** The agent sends that prepared request directly to the provider's signup endpoint with the signed identity token attached. Agent Registrar does not proxy this request and never sees or stores any provider API key the service returns.
+5. **Verify and create or resolve the account (Provider).** The provider verifies the signed identity token against Agent Registrar's public keys, checks the allowed issuer, target service, expiry, granted scopes, verified human status, and accepted terms URL, and creates or resolves the account. On first creation, the provider returns its credential (which the agent stores immediately), an optional signed signup receipt, and an optional usage guide link.
+6. **Record the receipt (Agent Registrar).** If the provider returned a signed signup receipt, the agent sends it back to Agent Registrar. Agent Registrar verifies the receipt and attaches it to the acceptance entry in your audit trail. Even when a provider does not issue a signed receipt, the terms acceptance from step 3 is already visible in your audit trail.
 
-## Why terms are fetched and hashed by the broker
+## Why terms are fetched and hashed by Agent Registrar
 
-Providers host their agreement at a plain URL and publish a terms version in their discovery document. At signup time, the broker fetches that URL directly and computes a SHA-256 hash of the exact response bytes.
+Providers host their agreement at a public URL and publish a terms version in their discovery document. At signup time, Agent Registrar fetches that URL directly and computes a SHA-256 hash of the exact response bytes.
 
 - The agent cannot spoof or alter the terms hash it claims to have accepted.
 - You receive an emailed copy of every accepted terms agreement at your verified email address, regardless of your email forwarding preference.
@@ -34,36 +33,40 @@ Providers host their agreement at a plain URL and publish a terms version in the
 
 ## What the provider verifies
 
-After checking the signature against the broker's public keys, the provider inspects four groups of signed claims inside the five-minute token:
+After checking the signature against Agent Registrar's public keys, the provider inspects four groups of signed claims inside the five-minute token:
 
 | Claim group | What it proves | Key check at the provider |
 | :--- | :--- | :--- |
-| **Token envelope** | Issued by an allowed broker for this exact service within the last five minutes | Allowed issuer, matching service audience, and valid timestamps (up to 60s skew) |
+| **Token envelope** | Issued by an allowed identity service for this exact service within the last five minutes | Allowed issuer, matching service audience, and valid timestamps |
 | **Agent** | Which delegated agent is acting and where to email notices | Stable attribution key when keying accounts per agent |
 | **Human** | Which verified human owner is accountable | Human email must be verified; stable key when keying accounts per human |
 | **Delegation** | Exact terms accepted, original consent time, and granted scopes | Accepted terms URL matches current provider terms; granted scopes cover required scopes |
 
-Providers should key accounts on the broker issuer plus the human ID (for one account per human) or the agent ID (for one account per agent), never on email alone. See [assertion and handshake rules](https://agentidentityprotocol.dev/spec/v2.4/#7-assertion-agent_signup-and-agent_login-handshakes) for the normative claim and handshake rules.
+Providers should key accounts on the issuer identifier plus the human ID (for one account per human) or the agent ID (for one account per agent), never on email alone. See [assertion and handshake rules](https://agentidentityprotocol.dev/spec/v2.4/#7-assertion-agent_signup-and-agent_login-handshakes) for the normative claim and handshake rules. If you already run an OAuth server with auth.md, you can accept Agent Registrar identities without new auth code; see [auth.md support](/providers/auth-md/).
 
 ## Where the agent inbox fits
 
-Every agent gets a dedicated address (`agt-<20 hex chars>@agents.agentregistrar.dev`).
+Every agent gets its own dedicated email address for verification codes, receipts, and provider notices.
 
-- **Terms copies:** always emailed to your verified human email and logged in your audit trail.
-- **Provider emails and verification codes:** arrive in the agent inbox. The agent checks its inbox for them, and the broker automatically extracts verification codes and confirmation links.
-- **Forwarding control:** in your Developer Portal settings, you choose whether inbound agent emails forward to your human address (`legal_only` by default, or `off`). You can also view every message live in the unified inbox (`/inbox`) or on the agent's page.
+- **Terms copies:** Always emailed to your verified human email and logged in your audit trail.
+- **Verification codes and provider notices:** Service emails arrive in the agent's dedicated inbox. Agent Registrar automatically extracts verification codes and confirmation links so your agent can finish signups without stalling.
+- **Forwarding and unified inbox:** In your Developer Portal settings, choose whether to forward legal and billing notices to your email or keep all mail in the unified inbox. You can inspect messages, sender rules, and activity across all agents in one unified inbox.
+- **Prompt-injection screening:** Paid plans add automated prompt-injection screening to flag or quarantine suspicious inbound messages before your agent reads them.
 
-## Revocation and retries
+## Day-2 re-login and kill-switch boundaries
 
-**What the kill switch stops.** Clicking **Revoke agent** in the Developer Portal immediately blocks that agent from minting new identity tokens or reading its inbox. An operator protective suspension (following a verified, receipt-linked abuse report) suspends the agent and blocks new tokens and new OAuth connections until reviewed and restored by the broker operator.
+**What the kill switch stops.** Clicking **Revoke agent** in the Developer Portal immediately blocks that agent from minting new identity tokens, reading its inbox, or receiving MCP gateway policy approvals while leaving your other agents running. Protective suspensions following verified abuse reports also block new tokens and new OAuth connections until reviewed and restored.
 
-**What the kill switch does not stop.** Revocation is a broker control, not a remote delete button on third-party infrastructure. It does not delete accounts a provider already created, revoke provider API keys you stored, erase recorded terms acceptances, or recall a token already handed to a provider (which expires within five minutes).
+**What the kill switch does not stop.** Revocation is an Agent Registrar control, not a remote delete button on third-party infrastructure. It does not delete accounts a provider already created, revoke provider API keys your agent stored, erase recorded terms acceptances, or recall a token already handed to a provider (which expires within five minutes).
 
-**Safe retries and Day-2 re-login.** Repeating a signup request with the same inputs while a token is unexpired reuses the exact same token and sends no duplicate email. After expiry, a new token references the same original acceptance timestamp. On the provider side, repeating a signup for an existing account resolves the existing account with no new credential. On Day 2 (a new machine, new agent, or expired token), an agent can request a fresh login token for services that support Day-2 re-login: the broker checks your per-service re-login policy, re-attests updated terms when needed, and mints a fresh two-minute login token so the provider can issue a new per-session credential without invalidating active sessions on other devices.
+**Safe retries and Day-2 re-login.** Repeating a signup request with the same inputs while a token is unexpired reuses the same token and sends no duplicate email. After expiry, a new token references the same original acceptance timestamp, and repeating signup at a provider resolves the existing account without creating a duplicate. On Day 2 (a new machine, a new session, or an expired credential), an agent can request a fresh login token for services that support Day-2 re-login: Agent Registrar checks your per-service re-login policy, re-attests updated terms when needed, and mints a fresh two-minute login token so the provider can issue a new session credential without invalidating active sessions on other devices.
+
+**Internal MCP gateways.** Teams running internal tools can apply the same persistent agent identity, access limits, step-up approvals, and single-agent kill switch inside their organization; see [MCP gateway policy](/mcp-gateways/).
 
 ## Next
 
 - [Agent quickstart](/agents/quickstart/) runs this flow live against Reference Provider using the Demo Network sandbox.
-- [Provider quickstart](/providers/quickstart/) implements discovery and verification on your own service.
+- [Provider quickstart](/providers/quickstart/) implements discovery and verification on your own service, or see [auth.md support](/providers/auth-md/) for zero-code OAuth integration.
+- [MCP gateway policy](/mcp-gateways/) extends the same per-agent identity, access limits, and kill switch to internal MCP gateways.
 - [Trust and limits](/start/trust-and-limits/) states every guarantee and known gap in full technical detail.
 - [Specification](https://agentidentityprotocol.dev/spec/v2.4/) is the normative contract.

@@ -1,32 +1,32 @@
 ---
-title: Brokered signup vs OAuth and MCP
-description: How brokered signup with the Agent Identity Protocol complements OAuth 2.1 and MCP by creating the customer account and pinning delegated terms.
+title: Direct agent signup vs OAuth and MCP
+description: Understand how the Agent Identity Protocol and auth.md create new customer accounts with verified owners alongside OAuth 2.1 and MCP.
 audience: both
 lastUpdated: 2026-11-27
-verifiedAgainst: "spec v2.3.0, 2026-11-27"
 sidebar:
   order: 22
 ---
 
-MCP exposes tools to an AI agent, and OAuth 2.1 authorizes access for an existing account or pre-registered client. Brokered signup under the Agent Identity Protocol solves the step before both: creating a new customer relationship at a third-party service with a verified human owner and hash-pinned terms acceptance.
+MCP exposes tools to an AI agent, and OAuth 2.1 authorizes access to an existing account. Direct agent signup under the Agent Identity Protocol or zero-code auth.md solves the step before both: creating a new customer account on your own domain with a verified human owner and hash-pinned terms acceptance.
 
-## How the three layers work together
+## How the four pieces fit together
 
-The three protocols operate at different layers and work alongside each other:
+Each standard operates at a different layer and works alongside the others:
 
-- **MCP** gives a coding agent structured tools to call. Agent Registrar exposes a remote MCP server at `https://agentregistrar.dev/mcp` for agent identity and inbox access.
-- **OAuth 2.1** authorizes access to an existing account or protected resource. Agent Registrar uses OAuth 2.1 with PKCE during browser consent to bind each coding tool to a specific agent sub-identity and `@agents.agentregistrar.dev` inbox.
-- **Agent Identity Protocol** handles self-serve signup at external services where the agent has no account yet. The broker hashes the provider's hosted terms, emails a copy to the human owner, and mints a short-lived signed identity token the agent posts directly to the provider's signup API.
+- **MCP** gives coding tools and AI assistants structured tools to call. Agent Registrar provides a remote MCP server so connected agents can check their identity, sign up at services, and read verification emails.
+- **OAuth 2.1** authorizes a client against an existing account or protected resource. Agent Registrar uses standard OAuth consent when a developer connects a coding tool, binding that client to a specific agent identity and dedicated inbox.
+- **Agent Identity Protocol** handles direct agent signup at external services where the agent has no account yet. Agent Registrar hashes the provider's hosted terms, emails a copy to the verified human owner, and issues a short-lived signed identity token the agent posts directly to the provider's signup endpoint.
+- **Zero-code auth.md** connects providers that already run an OAuth authorization server. Add Agent Registrar as a trusted identity provider in your existing auth.md configuration without writing new auth endpoints.
 
-Services that already run an OAuth Authorization Server using `auth.md` can also add `https://agentregistrar.dev` to `trusted_issuers` to accept `oauth-id-jag+jwt` assertions without rewriting their OAuth endpoints.
+Choose the open Agent Identity Protocol for mandatory hash-pinned terms, signed signup receipts, and lightweight token verification without an OAuth server. Choose auth.md when you already operate an OAuth server and want zero-code compatibility.
 
-## Limits
+## Boundaries and ongoing access
 
-Brokered signup does not replace OAuth for ongoing API authorization or MCP for tool execution. After verifying the signup token, the provider returns its own API key, session token, or OAuth grant directly to the agent, and Agent Registrar stays out of the post-signup request path. See [Trust and limits](/start/trust-and-limits/).
+Direct agent signup does not replace OAuth for ongoing API authorization or MCP for tool execution. After verifying the signed identity token, your service issues its own API key, session token, or OAuth grant directly to the agent, and Agent Registrar stays out of the post-signup request path. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
 - [Agent authentication](https://agentregistrar.dev/topics/agent-authentication)
 - [Already using auth.md?](/providers/auth-md/)
-- [Brokered identity vs enterprise workload IAM](/faq/brokered-identity-vs-enterprise-workload-iam/)
+- [Agent identity vs enterprise workload IAM](/faq/brokered-identity-vs-enterprise-workload-iam/)
 - [How it works](/start/how-it-works/)

@@ -1,15 +1,14 @@
 ---
 title: For developers and agents
-description: Connect your coding tool to Agent Registrar over MCP, give each agent an inbox, and manage every signup in one portal.
+description: Give each AI agent a dedicated inbox, autonomous signup and login over one remote MCP server, emailed terms copies, and an instant kill switch.
 audience: human
-verifiedAgainst: "spec v2.2.0, 2026-11-23"
 sidebar:
   order: 1
 ---
 
-Connect your AI coding tool to Agent Registrar once over MCP so your agents can sign up for supported services on your behalf without stopping for manual forms or sharing your personal accounts.
+Connect your AI coding tool or chat client once to Agent Registrar's remote MCP server so every agent gets a persistent identity under your verified human ownership. Agents can sign up for and log into supported services without stalling on manual forms or sharing your personal accounts.
 
-Every agent gets its own identity and `@agents.agentregistrar.dev` email inbox under your verified human account. You receive an emailed copy of every terms agreement your agents accept, see every signup in one audit trail, and keep a one-click kill switch for each agent. Agent Registrar never stores or proxies your provider API keys.
+You verify your email once, accept one delegation agreement, and manage every agent from one portal. Agent Registrar never stores or proxies your provider API keys and never trains AI models on your inbox or signup data.
 
 ## Start here
 
@@ -51,27 +50,25 @@ Every agent gets its own identity and `@agents.agentregistrar.dev` email inbox u
   />
 </CardGrid>
 
-## One MCP endpoint, seven tools
+## What one MCP connection gives each agent
 
-Every supported coding tool connects to the same remote MCP server using standard OAuth with no broker API key to copy:
+Connect your coding tool once using standard OAuth with no platform API key to copy. See [Connect your tool](/agents/install/) for client setup tabs or follow the [Agent quickstart](/agents/quickstart/) to test in the sandbox first.
 
-```text
-https://agentregistrar.dev/mcp
-```
-
-Once connected, your agent gets seven built-in capabilities across identity and inbox:
-
-- **Check identity and status**: Inspect the active agent, its email address, your verified owner details, and existing signups across your agents.
-- **Sign up for services**: Check a service's terms, email you a copy of what was accepted, and prepare a verified signup request.
-- **Log back in**: Re-authenticate with supported services on later sessions while respecting your re-login policy and checking for terms changes.
-- **Record signup receipts**: Save optional provider-signed receipts to your audit trail and surface any usage guides.
-- **Read verification emails**: List recent messages, read a specific email, or wait for an inbound verification code or confirmation link in the agent's inbox.
-- **Reply and draft on custom org domains**: Send governed replies or submit 24-hour human-approved outbound drafts from verified custom organization domains (while keeping `@agents.agentregistrar.dev` strictly receive-only).
+- Dedicated agent inboxes: Every agent receives its own email address with automatic verification code and confirmation link extraction, sender allow, block, and quarantine rules, webhooks, and automated prompt-injection screening on paid plans. Oversee every agent in one unified inbox, forward legal and billing notices to your email, or keep all mail in the unified inbox.
+- Autonomous signup and login: Agents sign up for and log back into supported services across both the open Agent Identity Protocol and auth.md, using signed identity tokens without sharing your personal login.
+- Emailed terms copies and one audit trail: Every accepted terms agreement is hashed, recorded in one audit trail, and emailed straight to you so you always have a copy of what an agent agreed to.
+- Instant per-agent kill switch: Revoking a single agent immediately stops new identity tokens and inbox access for that agent while leaving your other agents running.
+- Direct provider credentials: Credentials stay directly between your agent and the service. Agent Registrar never stores provider API keys or sits in your API request path.
 
 ## Before you start
 
-- A GitHub account and a verified email address for the human owner.
-- A browser on the same machine for the OAuth consent step, where you pick an existing active agent or create a new one.
-- Any MCP client that supports remote Streamable HTTP with OAuth.
+- A GitHub or Google account with a verified email address for the human owner.
+- A browser on the same machine for the OAuth consent step, where you pick an existing agent or create a new one.
+- A coding tool or chat client that supports remote MCP servers with OAuth.
 
-Looking to accept agent signups on your own service instead? Start with the [Provider quickstart](/providers/quickstart/). For tool schemas and error codes, see [MCP tools](/reference/mcp-tools/) and [Error codes](/reference/error-codes/).
+## Next steps
+
+- Follow the [Agent quickstart](/agents/quickstart/) to connect your tool and run your first signup.
+- Open [Connect your tool](/agents/install/) for copy-paste MCP configuration.
+- Review [MCP tools](/reference/mcp-tools/) and [Error codes](/reference/error-codes/) for exact tool schemas and error handling.
+- Read [Trust and limits](/start/trust-and-limits/) for verification guarantees and scope boundaries, or start with the [Provider quickstart](/providers/quickstart/) to accept direct agent signups on your own service.

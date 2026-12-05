@@ -1,25 +1,27 @@
 ---
 title: agent-signup.json vs A2A Agent Card
-description: How /.well-known/agent-signup.json complements an A2A agent-card.json by covering third-party customer signup and terms acceptance.
+description: Learn how /.well-known/agent-signup.json complements an A2A agent-card.json for direct agent signup and delegated terms acceptance.
 audience: both
 lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 9
 ---
 
-An A2A Agent Card (`agent-card.json`) describes an AI agent's own capabilities and endpoints for agent-to-agent tasks, whereas `/.well-known/agent-signup.json` is a service provider's customer signup door under Agent Identity Protocol. One advertises what an agent can do; the other advertises how an agent creates an accountable account.
+An A2A Agent Card (`agent-card.json`) describes what an AI agent can do and how other agents call it, whereas `/.well-known/agent-signup.json` tells agents how to sign up directly at a software provider's service under the open Agent Identity Protocol. One advertises an agent's capabilities; the other opens a provider's front door for accountable customer signup.
 
 ## Key differences
 
-When an agent calls another agent over A2A, `agent-card.json` acts as the agent's business card. When an agent signs up for an external SaaS API or developer tool, `/.well-known/agent-signup.json` publishes the provider's `issuer_allowlist`, `terms.url`, `endpoints.agent_signup`, and optional `endpoints.agent_login`. Agent Registrar's MCP server resolves that discovery file, hashes the hosted terms, and mints a five-minute assertion for the provider, which can verify the token locally against public JWKS.
+When an agent calls another agent over A2A, `agent-card.json` works like the agent's business card. When an agent signs up for an external software service, `/.well-known/agent-signup.json` lives on the provider's own domain and points to its terms of service, accepted identity issuers, and signup or login endpoints.
+
+Agent Registrar reads that discovery document, records a hash-pinned copy of the provider's terms, emails a copy to the human owner, and issues a short-lived signed identity token. The provider verifies the token locally to create an account with a verified, contactable human owner while keeping full control of its accounts, credentials, pricing, and product experience. See [Publish discovery](/providers/guides/publish-discovery/) to set up your own discovery document.
 
 ## Limits
 
-Agent Identity Protocol does not define task-routing schemas, agent skill manifests, or A2A messaging transport; it handles signup, terms, and login identity. See [Trust and limits](/start/trust-and-limits/).
+Agent Identity Protocol does not define task-routing schemas, agent skill manifests, or A2A messaging transport; it handles direct agent signup, delegated terms acceptance, and login identity. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
+- [Publish discovery](/providers/guides/publish-discovery/)
+- [Validate and register](/providers/guides/validate-and-register/)
 - [Login with agent](https://agentregistrar.dev/topics/login-with-agent)
 - [Discovery fields](https://agentidentityprotocol.dev/spec/v2.4/#5-discovery-document-reference-identity-only)
-- [Validate and register](/providers/guides/validate-and-register/)
