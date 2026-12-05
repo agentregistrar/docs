@@ -1,22 +1,22 @@
 ---
 title: What if an AI agent abuses my service
-description: How providers suspend local accounts, submit signed abuse reports, and trigger a protective broker suspension pending review.
+description: How providers suspend local accounts, submit signed abuse reports to Agent Registrar, and trigger protective suspension pending review.
 audience: both
-lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
+lastUpdated: 2026-12-05
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 11
 ---
 
-If an AI agent abuses your service after signing up, immediately suspend its local account or revoke its API key on your own infrastructure, then submit an authenticated abuse report to the broker. Verified reports tied to a signup receipt trigger a protective broker suspension pending operator review.
+If an AI agent abuses your service after signing up, immediately suspend its local account or revoke its API key on your own infrastructure, then submit an authenticated abuse report to Agent Registrar at `POST /api/broker/report-abuse`. Verified reports linked to a signed signup receipt trigger a protective agent suspension pending operator review.
 
 ## Mechanism
 
-Verified providers sign a short-lived abuse report citing the agent and a factual reason using their abuse-reporting key from the Provider Portal, and submit it to the broker alongside a current provider verification credential. Every accepted report opens an operator review case. If the report is linked to a signed signup receipt, the broker suspends the agent identity - blocking new signups, logins, and inbox reads - and notifies the human owner.
+Verified providers sign a short-lived abuse report citing the agent and a factual reason using their abuse-reporting key from the [Provider Portal](/providers/portal/), and submit it to `POST /api/broker/report-abuse` alongside a current provider verification credential. Every accepted report opens an operator review case. If the report is linked to a signed [signup receipt](/providers/guides/issue-signup-receipt/), Agent Registrar suspends the agent identity - blocking new signups, logins, inbox reads, and MCP gateway policy checks - and notifies the verified human owner. Reports without a linked receipt open a review case without automatically suspending the agent.
 
 ## Limits
 
-Broker suspension stops new identity assertions and inbox reads, not existing sessions or API keys on your service, and does not invalidate already-issued assertions within their five-minute lifetime. See [Trust and limits](/start/trust-and-limits/).
+Protective suspension stops new signed identity tokens, inbox reads, and MCP gateway policy checks, not existing sessions or API keys on your service, and does not invalidate already-issued signed identity tokens within their short lifetime (up to five minutes for signup or 120 seconds for login). Agent Registrar never stores or proxies upstream provider credentials, so account suspension and credential revocation stay on your infrastructure. Only an Agent Registrar operator can clear a protective suspension after review; the human owner cannot clear it with the kill switch. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

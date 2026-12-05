@@ -1,31 +1,36 @@
 ---
 title: How to revoke an AI agent's access
-description: Use the per-agent kill switch or disconnect an OAuth session in the Developer Portal to block an AI agent's access immediately.
+description: Use the per-agent kill switch or disconnect an OAuth session to block autonomous signups, inbox reads, and MCP gateway policy checks immediately.
 audience: both
+lastUpdated: 2026-12-05
 verifiedAgainst: "agentregistrar-api 283f0d11, 2026-12-04"
 sidebar:
   order: 16
 ---
 
-Open your agent's page in the Developer Portal and click **Revoke agent** to flip the per-agent kill switch. Revoking an agent immediately blocks it from signing up, logging in, checking its identity, or reading its inbox, while disconnecting an OAuth session cuts off a single coding tool without affecting other connected tools or agents.
+Open your agent's page at `/dashboard`, `/agents/<id>`, or `/org` in the Agent Registrar portal and click **Revoke agent** to flip the per-agent kill switch. Revoking an agent immediately blocks autonomous signups, logins, identity checks, agent inbox operations, and internal MCP gateway policy checks, while clicking **Disconnect** on an OAuth session cuts off a single coding tool without affecting other connected tools or agents.
 
 ## How it works
 
-Agent Registrar gives you two immediate controls for each agent in the Developer Portal:
+Agent Registrar gives you two immediate controls for each agent in the portal:
 
-- **Disconnect OAuth session:** revokes one coding tool's access token while keeping the agent active for other connected tools.
-- **Revoke agent (kill switch):** marks the agent as revoked so all identity, sign-up, login, and inbox requests are rejected immediately.
+- **Disconnect OAuth session:** revokes one coding tool's access token while keeping the agent active for other connected tools, its inbox, and any MCP gateway policies.
+- **Revoke agent (kill switch):** marks the agent as revoked so all identity (`identity_whoami`), autonomous signup (`identity_signup`, `identity_record_signup`), Day-2 login (`identity_login`), and inbox (`inbox_read`, `inbox_reply`, `inbox_draft`, plus inbox webhooks and event polling) requests are rejected immediately.
 
-Providers subscribed to status-change webhooks receive real-time notice when an agent is revoked so they can end local sessions or revoke API keys on their side. Verified provider abuse reports can also suspend an agent, blocking new connections until the issue is resolved.
+For Organization-bound Personal agents and Service agents, flipping the same per-agent kill switch also blocks internal MCP gateway policy checks for `agentgateway` and AWS Bedrock AgentCore Gateway. Hosted policy endpoints (`/api/pdp/v1/decisions/evaluate` and `/api/pdp/v1/ext-authz/check`) reject calls for the revoked agent immediately (`agent_revoked`), and in-VPC `@agentregistrar/gateway-sidecar` instances enforce the revocation once their signed policy snapshot refreshes. The human owner's or Maintainer's corporate IdP session (such as Okta, Microsoft Entra, WorkOS, or Auth0) and all other agents in the Organization continue working without interruption. See [Organizations, teams, and agents](/mcp-gateways/organizations-and-agents/).
 
-For **Organization**-bound agents, flipping the same per-agent kill switch also blocks internal **MCP gateway policy** **Policy checks** immediately, rejecting **Gateway** tool calls without interrupting the **Maintainer**'s corporate IdP session or other agents in the **Organization**. See [Organizations, teams, and agents](/mcp-gateways/organizations-and-agents/).
+Providers subscribed to outbound `agent.status_changed` webhooks receive real-time notice when an agent is revoked or suspended (and can backfill via the Pull Events API) so they can end local sessions or revoke API keys on their side. Verified, receipt-linked provider abuse reports can also place an agent under operator suspension, blocking external signups, logins, inbox operations, MCP gateway policy checks, and new browser OAuth approvals until an operator reviews and restores the account. You can restore a self-revoked agent anytime with **Reactivate agent** to keep its existing agent ID and `@agents.agentregistrar.dev` inbox, whereas operator suspensions cannot be cleared by the kill switch.
 
 ## Limits
 
-The kill switch is a broker control, not a remote delete button at third-party services. It does not delete provider accounts, invalidate short-lived identity assertions already handed over (120-second login or 5-minute signup lifetime), or rotate provider API keys. Review your activity log in the Developer Portal and rotate affected provider keys directly. See [Trust and limits](/start/trust-and-limits/).
+The kill switch is an Agent Registrar identity and policy control, not a remote delete button at third-party services. It does not delete provider accounts, rotate or revoke upstream provider API keys or MCP credentials (Agent Registrar never stores or proxies them, and never inspects MCP tool payloads), erase `/activity` audit trail records, or invalidate short-lived signed identity tokens already handed to a provider (five-minute signup or two-minute login lifetime). Review `/activity` in the portal and rotate affected provider keys directly at each service.
+
+For internal MCP gateways, enforcement depends on your Gateway running policy checks fail-closed. In-VPC `@agentregistrar/gateway-sidecar` instances enforce revocations within their `MAX_STALENESS_SECONDS` snapshot window (default 60 seconds) unless pushed immediately via `POST /_sidecar/invalidate`. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
-- [Agent identity overview](https://agentregistrar.dev/topics/agent-identity)
-- [Developer Portal](/agents/portal/)
+- [Developer portal](/agents/portal/)
 - [Credentials and recovery](/agents/credentials-and-recovery/)
+- [Organizations, teams, and agents](/mcp-gateways/organizations-and-agents/)
+- [Gateway CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/)
+- [Trust and limits](/start/trust-and-limits/)

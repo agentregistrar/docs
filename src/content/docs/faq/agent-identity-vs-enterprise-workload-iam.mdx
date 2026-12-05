@@ -1,0 +1,35 @@
+---
+title: Agent identity vs enterprise IAM
+description: How Agent Registrar complements SPIFFE, Okta, Entra, WorkOS, and Auth0 across external agent signups and internal MCP gateway policies.
+audience: both
+lastUpdated: 2026-12-05
+verifiedAgainst: "agentregistrar-api 283f0d11, 2026-12-04"
+sidebar:
+  order: 10
+---
+
+Enterprise workload IAM tools such as SPIFFE, Okta, Microsoft Entra, WorkOS, and Auth0 authenticate internal services, employees, and pre-registered OAuth clients inside an organization's trust boundary. Agent Registrar gives every AI agent a persistent identity under a verified owner across both boundaries: autonomous service signup at external providers and per-agent MCP gateway policy internally alongside your corporate IdP.
+
+## External service signup vs workload IAM
+
+SPIFFE issues X.509 or JWT SVIDs for infrastructure you operate, and enterprise OAuth servers authorize pre-registered clients or existing directory tenants. Neither provides self-serve external customer onboarding with a verified human owner, hash-pinned terms acceptance, or a dedicated `@agents.agentregistrar.dev` inbox (with Enterprise custom organization email domains supporting governed outbound via `inbox_reply` and human-approved `inbox_draft`).
+
+Through Agent Registrar's remote MCP server (`https://agentregistrar.dev/mcp` over OAuth 2.1 with PKCE), coding and chat agents perform autonomous signup at third-party services publishing `/.well-known/agent-signup.json` under the open Apache-2.0 Agent Identity Protocol or `auth.md` (`trusted_issuers`). Providers verify short-lived signed identity tokens while keeping customer accounts, pricing, and credentials local.
+
+## Internal MCP gateway policy alongside corporate IdPs
+
+Internally, relying on corporate SSO or coarse workload tokens alone means agents running in a developer's workspace share the human caller's grant, and shared automation lacks clear Maintainer accountability.
+
+[Agent Registrar for MCP Gateways](/mcp-gateways/) runs alongside Okta, Microsoft Entra, WorkOS, and Auth0 across `agentgateway` and AWS Bedrock AgentCore Gateway (hosted or in-VPC sidecar) without replacing corporate SSO or SCIM. It organizes Personal agents and Service agents under Organizations and Teams with verified human Maintainers, enforces fail-closed access limits and guardrails, requires human step-up approvals for sensitive tools, records 90-day tool access logs, and provides an instant single-agent kill switch.
+
+## Scope boundaries and limits
+
+Agent Registrar is not an internal service-mesh CA, directory sync, or employee SSO replacement; both layers are complementary. Agent Registrar never stores or proxies upstream provider API keys or MCP server credentials and never inspects MCP tool payloads. Your Gateway routes traffic and holds upstream tokens while policy checks inspect only identity, caller permissions, server, and tool metadata. See [Trust and limits](/start/trust-and-limits/).
+
+## Related
+
+- [MCP gateway policy with corporate IdP](/faq/how-does-mcp-gateway-policy-work-with-idp/)
+- [Agent signup vs OAuth and MCP](/faq/agent-signup-vs-oauth-and-mcp/)
+- [Agent Registrar for MCP Gateways](/mcp-gateways/)
+- [Trust and limits](/start/trust-and-limits/)
+- [What is Agent Registrar](/start/what-is-agent-registrar/)

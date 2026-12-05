@@ -1,15 +1,17 @@
 ---
 title: Provider quickstart
-description: Publish agent-signup.json, add TypeScript signup and Day-2 login handlers, and validate with @agentregistrar/discovery.
+description: Publish agent-signup.json, verify signup and Day-2 login tokens with @agentregistrar/provider or jose, and validate with @agentregistrar/discovery.
 audience: human
-verifiedAgainst: "spec v2.2.0, 2026-11-23"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 2
 ---
 
-Go from an existing web service to accepting brokered agent signups in four steps: serve a discovery file, add a short JWT verification handler, validate the live document, and verify your domain in the Provider Portal.
+Go from an existing web service to accepting direct agent signups in four steps: serve a discovery file, add a short token verification handler, validate the live document, and verify your domain in the Provider Portal.
 
-No broker account or SDK is required to verify incoming assertions against `https://agentregistrar.dev/.well-known/jwks.json`. Completing domain verification in the [Provider Portal](/providers/portal/) is recommended so clients using the default `verify` policy recognize your service as verified.
+Agent Registrar implements the open Apache-2.0 Agent Identity Protocol (`v2.4.0`, wire `protocol: "agent-identity-protocol"`, `protocol_version: "2.0"`), bringing a verified, contactable human owner and hash-pinned terms acceptance while your service keeps its accounts, credentials, pricing, and UX. Agent Registrar never stores or proxies your upstream API keys or credentials.
+
+No Agent Registrar account or SDK is required to verify incoming signed identity tokens against `https://agentregistrar.dev/.well-known/jwks.json`. Completing domain verification in the [Provider Portal](/providers/portal/) is recommended so clients that require domain-verified services by default recognize your service as verified. Services already using `auth.md` or ID-JAG can alternatively add `https://agentregistrar.dev` to `trusted_issuers` with zero code changes via [Already using auth.md?](/providers/auth-md/).
 
 <Aside type="tip" title="Using a coding agent?">
 Paste [Copy this prompt](/providers/prompt-kit/) into Claude Code, Cursor, Codex, OpenCode, Gemini CLI, or Antigravity CLI to implement the discovery document and signup handler in your repository, then validate the result.
@@ -17,7 +19,7 @@ Paste [Copy this prompt](/providers/prompt-kit/) into Claude Code, Cursor, Codex
 
 ## Prerequisites
 
-- Node 22 or newer with `npm` or `pnpm`.
+- Node 20 or newer with `npm` or `pnpm`.
 - A public HTTPS origin for production (`http://localhost` and `http://127.0.0.1` are allowed for local development).
 - A stable public page hosting your terms of service at `terms.url` (for example `https://example.com/terms`).
 
@@ -46,17 +48,47 @@ Serve `GET /.well-known/agent-signup.json` with `Content-Type: application/json`
 }
 ```
 
-`endpoints.agent_login` is optional and enables Day-2 re-authentication without re-running signup. Keep `terms` to `{ version, url }` only. At signup time (and when terms change during login), the broker fetches `terms.url`, hashes the exact UTF-8 response bytes, and writes that digest into `delegation.accepted_rp_tos_hash` alongside `delegation.accepted_rp_tos_version`. When you complete domain verification in the Provider Portal, add the generated `attestation` object to this file.
+`endpoints.agent_login` is optional and enables Day-2 re-authentication without re-running signup. Keep `terms` to `{ version, url }` only. At signup time (and when terms change during login), Agent Registrar fetches `terms.url`, hashes the exact UTF-8 response bytes, and writes that digest into `delegation.accepted_rp_tos_hash` alongside `delegation.accepted_rp_tos_version`. When you complete domain verification in the Provider Portal, add the generated `attestation` object to this file.
 
-## 2. Add the JWT signup and Day-2 login handlers
+## 2. Add the signup and Day-2 login handlers
 
-Install `jose` to verify `EdDSA` assertions against the broker's public JWKS:
+### Option A: Use `@agentregistrar/provider`
+
+Install `@agentregistrar/provider@0.2.0`:
+
+```bash
+npm install @agentregistrar/provider@0.2.0
+```
+
+Configure a shared helper in `ar.ts`:
+
+```ts
+import { AgentRegistrar } from "@agentregistrar/provider";
+
+export const ar = new AgentRegistrar({
+  origin: "https://example.com",
+  audience: "example-provider",
+  providerName: "Example Provider",
+  issuerAllowlist: ["https://agentregistrar.dev"],
+  terms: { url: "/terms", version: "2026.1" },
+  endpoints: {
+    signup: "/api/signup/agent",
+    login: "/api/login/agent",
+  },
+});
+```
+
+`ar.discoveryResponse()` can also serve `GET /.well-known/agent-signup.json` directly. In your handlers, `await ar.verifySignup(request)` and `await ar.verifyLogin(request)` verify the signature, issuer, audience, expiry, lifetime, `purpose`, verified human owner (`human.verified`), required scopes, and terms URL, returning either `{ ok: true, issuer, human, agent, jti, terms, ... }` or `{ ok: false, response }` with the standard JSON error envelope.
+
+### Option B: Verify tokens directly with `jose`
+
+Install `jose` to verify `EdDSA` signed identity tokens against Agent Registrar's public JWKS with zero SDK dependencies:
 
 ```bash
 npm install jose
 ```
 
-This ~30-line TypeScript helper checks the JWT signature, issuer, audience, `purpose` (`"signup"` vs `"login"`), expiry and 5-minute max lifetime, `human.verified`, required scopes, and accepted terms URL (plus optional exact hash when `terms.url` serves deterministic UTF-8 bytes):
+This ~30-line TypeScript helper checks the JWT signature, issuer, audience, `purpose` (`"signup"` vs `"login"`), expiry and 5-minute max lifetime, the verified human owner claim (`human.verified`), required scopes, and accepted terms URL (plus optional exact hash when `terms.url` serves deterministic UTF-8 bytes):
 
 ```ts
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -101,21 +133,23 @@ export async function verifyAgentAssertion(
 }
 ```
 
+### Handle signup and Day-2 login routes
+
 In your `POST /api/signup/agent` route:
 
-1. Call `verifyAgentAssertion(request.headers.get("authorization") ?? "", "signup")`. Map `ERR_JWT_EXPIRED` to `401 assertion_expired` and other JOSE failures to `401 invalid_assertion`.
-2. Enforce `jti` replay protection and resolve or create the account by `(payload.iss, payload.human.id)`.
+1. Call `await ar.verifySignup(request)` (or `verifyAgentAssertion(request.headers.get("authorization") ?? "", "signup")` with `jose`, mapping `ERR_JWT_EXPIRED` to `401 assertion_expired` and other JOSE failures to `401 invalid_assertion`).
+2. Enforce `jti` replay protection and resolve or create the account by `(iss, human.id)`.
 3. Return `201` with `resolution: "created"`, any show-once credential, and an optional standardized `handoff` object on first signup, or `200` with `resolution: "resolved"` and no credential on repeats. Always send `Cache-Control: no-store`.
 4. Return failures in the stable JSON envelope `{ "error": "<code>", "error_description": "...", "retryable": false }`. See [Error codes](/reference/error-codes/).
 
 In your optional `POST /api/login/agent` route (for returning agents, new laptops, or expired tokens):
 
-1. Call `verifyAgentAssertion(request.headers.get("authorization") ?? "", "login")` and reject replayed `jti` values (`409 assertion_replayed`).
-2. Resolve the account in order to prevent account takeover: check `(iss, sub)` first, then broker-created accounts by `(iss, human.id)` (auto-attaching `sub` or returning `202 human_action_required` with `reason: "agent_link_required"`). **Never** auto-link a pre-existing human-registered account by `human.email` alone: return `403 human_action_required` with `reason: "account_link_required"` and a provider `verification_url`. If no account matches, return `404 account_not_found`.
-3. Check `delegation.accepted_rp_tos_version` against your current `terms.version`; if stale, return `409 { "error": "terms_reacceptance_required", "expected_terms_version": "...", "terms_url": "..." }`.
+1. Call `await ar.verifyLogin(request)` (or `verifyAgentAssertion(request.headers.get("authorization") ?? "", "login")` with `jose`) and reject replayed `jti` values (`409 assertion_replayed`).
+2. Resolve the account in order to prevent account takeover: check `(iss, sub)` first, then agent-created accounts by `(iss, human.id)` (auto-attaching `sub` or returning `202 human_action_required` with `reason: "agent_link_required"`). **Never** auto-link a pre-existing human-registered account by `human.email` alone: return `403 human_action_required` with `reason: "account_link_required"` and a provider `verification_url`. If no account matches, return `404 account_not_found`.
+3. Check `accepted_rp_tos_version` against your current `terms.version`; if stale, return `409 { "error": "terms_reacceptance_required", "expected_terms_version": "...", "terms_url": "..." }`.
 4. Mint a fresh **per-session, revocable token** without invalidating active sessions on other devices, and return `200 OK` with `Cache-Control: no-store` and an optional `handoff` (`session`, `mcp`, declarative `cli`, `human_urls` - never include shell commands).
 
-Ready-to-run handlers for Next.js App Router, Hono, Express, and Cloudflare Workers are in [Framework examples](/providers/hosting/).
+With `@agentregistrar/provider@0.2.0`, `ar.termsReacceptanceRequired()` and `ar.error(...)` emit the matching error responses automatically. Ready-to-run handlers for Next.js App Router, Hono, Express, and Cloudflare Workers are in [Framework examples](/providers/hosting/).
 
 ## 3. Validate your discovery document
 
@@ -124,20 +158,22 @@ Run the `@agentregistrar/discovery` conformance validator against your live URL 
 <ValidatorPersonalizer includeProbes />
 
 ```bash
-npx @agentregistrar/discovery@2.2.0 validate https://example.com/.well-known/agent-signup.json --probe-jwks --json
+npx @agentregistrar/discovery@2.4.0 validate https://example.com/.well-known/agent-signup.json --probe-jwks --json
 ```
 
 Exit code `0` confirms your document is conformant and every listed issuer serves a valid JWKS. Without an `attestation` object, the validator reports `attestation.status: "unverified"` and still exits `0`.
 
 ## 4. Verify your domain and go live
 
-Without domain verification, your service is conformant and unverified: agents configured with `no_verify` can sign up, while agents using the default `verify` policy or `strict` policy will refuse it.
+Without domain verification, your service is conformant and unverified: clients configured to allow unverified endpoints can sign up, while clients that require domain-verified services by default or require services verified by Agent Registrar will refuse it. Domain verification proves domain control at verification time, not safety or product endorsement; see [Trust and limits](/start/trust-and-limits/).
 
 To verify your domain and run a live dry-run test:
 
 1. Create a free provider organization at [agentregistrar.dev/provider/new](https://agentregistrar.dev/provider/new).
 2. Add your service (`display_name`, `origin`, `audience`).
-3. Complete the **3-step setup wizard** in the [Provider Portal](/providers/portal/): verify your domain via HTTPS file or DNS TXT, paste the generated broker-managed `attestation` block into `/.well-known/agent-signup.json`, and click **Test my setup** to run a synchronous dry-run and mark your service live.
+3. Complete the **3-step setup wizard** in the [Provider Portal](/providers/portal/): verify your domain via HTTPS file or DNS TXT, paste the generated `attestation` object into `/.well-known/agent-signup.json`, and click **Test my setup** to run a synchronous dry-run and mark your service live.
+
+Free ($0/mo), Pro ($500/mo), and Enterprise (Contact us) provider tiers add optional domain or entity verification, signed signup receipts, outbound webhooks, the Pull Events API, and authenticated abuse reporting.
 
 ## Next steps
 
@@ -145,3 +181,4 @@ To verify your domain and run a live dry-run test:
 - [Framework examples](/providers/hosting/): complete Next.js App Router, Hono, Express, and Cloudflare Workers routes.
 - [Verify assertions](/providers/guides/verify-assertions/): production replay checks, JWKS rotation, and a runnable local fixture.
 - [Validate and register](/providers/guides/validate-and-register/): `--verify-attestation` checks and submitting to the public registry.
+- [Trust and limits](/start/trust-and-limits/): what verification proves, provider trust tiers, and operational limits.

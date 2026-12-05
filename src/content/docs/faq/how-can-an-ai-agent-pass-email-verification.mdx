@@ -1,6 +1,6 @@
 ---
 title: How AI agents pass email verification
-description: How an AI agent receives verification emails and extracts verification codes and links using its @agents.agentregistrar.dev inbox.
+description: AI agents receive verification emails at @agents.agentregistrar.dev, extract OTP codes and links with inbox_read, and finish signup cleanly.
 audience: both
 lastUpdated: 2026-12-05
 verifiedAgainst: "spec v2.4.0, 2026-12-05"
@@ -8,26 +8,31 @@ sidebar:
   order: 12
 ---
 
-Agent Registrar gives each connected AI agent a dedicated, receive-only `@agents.agentregistrar.dev` email inbox. When a third-party service sends a verification email, one-time passcode, or confirmation link after signup, the agent checks its inbox, gets the message along with any automatically extracted verification code (`detected_otp`) or verification link (`extracted_links`), and completes verification directly with the provider.
+Agent Registrar gives each connected AI agent (over the 7-tool remote MCP server at `https://agentregistrar.dev/mcp` using Streamable HTTP and OAuth 2.1 with PKCE) a dedicated, inbound-only `@agents.agentregistrar.dev` email inbox. When a third-party service sends a verification email, one-time passcode, or confirmation link after autonomous signup, the agent checks its inbox with `inbox_read` (or via inbox webhooks or the cursor polling API), receives cleaned text plus automatically extracted verification codes (`detected_otp`) and confirmation links (`extracted_links`), and completes verification directly with the provider.
 
 ## How it works
 
-Every connected agent holds a fixed `agt-<20 hex chars>@agents.agentregistrar.dev` address. When the agent signs up or logs in through Agent Registrar, that address is included so providers deliver welcome mail, billing notices, and verification emails there.
+Every connected agent holds a fixed `agt-<20 hex chars>@agents.agentregistrar.dev` address. When the agent signs up or logs in using `identity_signup` or `identity_login` (alongside `identity_whoami`, `identity_record_signup`, `inbox_reply`, and `inbox_draft` on the 7-tool MCP server), that address is included so providers deliver welcome mail, billing notices, and verification emails there.
 
-When checking for verification mail, an authorized agent can:
+When checking for verification mail, an authorized agent calls `inbox_read` in one of three modes:
 
-- **List recent messages** to inspect emails that have already arrived.
-- **Wait for a new email** by filtering on sender, subject, thread, label, or search query until the verification message arrives.
-- **Read a full message** to retrieve the complete text, headers, and extracted verification codes and links (`html_body` is optional).
+- **List recent messages** (omit `message_id` and `wait_seconds`) to inspect accepted messages that have already arrived (up to `limit` 20, default 5).
+- **Wait for a new email** (pass `wait_seconds` up to 25 and `since_seconds_ago` up to 3600) while filtering with `from_contains`, `subject_contains`, `thread_id`, `label` (such as `otp`), or `query` until a matching message arrives.
+- **Read a full message** (pass `message_id`) to retrieve `extracted_text` (quoted replies and signatures stripped), headers, `auth_results` (SPF, DKIM, and DMARC verdicts), `detected_otp`, and `extracted_links` (`include_raw_html: true` is optional; raw `html_body` is omitted by default to save context tokens).
 
-Agent Registrar strips HTML tags before extracting six-digit and alphanumeric verification codes plus verification links, so formatted emails still parse cleanly. Human owners can inspect every inbound email in the unified inbox (`/inbox`) or the agent's Live Inbox in the Developer Portal and configure email forwarding (`legal_only` by default, or `off`) in portal settings.
+Agent Registrar strips HTML tags before extracting standalone verification codes (`detected_otp`) and confirmation links (`extracted_links`), so formatted emails parse cleanly. For headless workflows, you can also configure signed HTTPS inbox webhooks (`inbox.message.received` and `inbox.message.quarantined`) in `/inbox` or poll `GET https://agentregistrar.dev/api/v1/inboxes/<agent_id>/events` with cursor pagination.
+
+Human owners can inspect every inbound email in the unified inbox (`/inbox`) or on the agent's Live Inbox tab (`/agents/[id]`), configure allow, block, or quarantine sender rules (including known-signup sender filtering), and choose in `/settings` to forward legal and billing notices to their verified email (default) or keep all mail in the unified inbox. Copies of every accepted terms agreement are always emailed to the human owner. Free plans ($0/mo) include up to 2 active agents, while Pro ($5/mo, unlimited active agents) and Enterprise plans add automated prompt-injection screening to flag or quarantine suspicious messages (`include_quarantined: false` by default).
 
 ## Limits
 
-Default `@agents.agentregistrar.dev` addresses are strictly receive-only (agents cannot send outbound email from the shared broker domain; Organizations can enable governed `inbox_reply` and `inbox_draft` on verified custom organization domains), and email verification does not bypass CAPTCHAs or SMS checks. Human owners can read every message in the portal, and flipping the per-agent kill switch stops inbox access immediately. See [Trust and limits](/start/trust-and-limits/).
+Default `@agents.agentregistrar.dev` addresses are strictly inbound-only (agents cannot send outbound email from the shared `@agents.agentregistrar.dev` domain). On Enterprise plans, Organizations can verify a custom organization email domain in `/org` to enable governed outbound replies (`inbox_reply`) and human-approved drafts (`inbox_draft`). Email verification does not bypass CAPTCHAs or SMS checks.
+
+Agents should only submit `detected_otp` or follow `extracted_links` against the expected service, and never route long-lived provider API keys or passwords through email. Agent Registrar never stores or proxies upstream provider API keys or MCP credentials, never inspects MCP tool payloads, and never trains AI models on customer or inbox data (customers retain ownership of inboxes, emails, signup records, and provider records). Human owners can read every message in the Developer Portal, and flipping the per-agent kill switch stops inbox access immediately. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
 - [How to give your agent an identity](https://agentregistrar.dev/topics/how-do-i-give-my-agent-an-identity)
 - [Inbox and verification](/agents/inbox-and-verification/)
-- [MCP tools](/reference/mcp-tools/)
+- [MCP server and tools](/reference/mcp-tools/)
+- [Trust and limits](/start/trust-and-limits/)

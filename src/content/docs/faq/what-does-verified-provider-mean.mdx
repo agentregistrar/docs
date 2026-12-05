@@ -2,28 +2,29 @@
 title: What does verified provider mean
 description: What domain and entity verification mean for Agent Registrar providers, how trust policies enforce them, and why verified never means safe.
 audience: both
-lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
+lastUpdated: 2026-12-05
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 19
 ---
 
-A verified provider in Agent Registrar holds a signed verification credential from a trusted broker confirming its origin and assurance level. At `domain` level, a broker checked HTTPS or DNS control of that origin; at `entity` level, an operator also reviewed legal-entity registration and official contact evidence.
+A verified provider in Agent Registrar holds a signed verification credential from Agent Registrar (or another trusted verification issuer) confirming its origin and assurance level. At domain level, the issuer checked HTTPS or DNS control of that origin (included on the Free ($0/mo) provider plan); at legal-entity level, an operator also reviewed legal-entity registration and official contact evidence (available on Pro and Enterprise provider plans).
 
 ## How it works
 
-Providers publish an optional `attestation` source (`broker`-managed or `provider`-managed) in `/.well-known/agent-signup.json`. When an agent signs up or logs in, the broker evaluates that credential against the human owner's trust policy in the Developer Portal:
+Providers publish an optional `attestation` object in `/.well-known/agent-signup.json` pointing to either Agent Registrar-managed verification or provider-managed verification. When an agent signs up or logs in, Agent Registrar evaluates that credential against the human owner's trust policy in the Developer Portal (`/trust`):
 
-- `verify` (default): requires a valid `broker`-managed or `provider`-managed verification credential.
-- `strict`: requires a valid `broker`-managed credential only.
-- `no_verify`: allows unverified providers while recording their unverified status in the audit trail.
+- **Require domain-verified services (default):** requires a valid domain-verified or entity-verified credential before your agent can sign up or log in, accepting both Agent Registrar-managed and provider-managed verification.
+- **Require services verified by Agent Registrar:** requires a valid verification credential issued directly by Agent Registrar and rejects self-managed provider verification.
+- **Allow unverified endpoints:** allows signups and logins to unverified providers while recording their unverified status in the `/activity` audit trail.
 
 ## Limits
 
-Verification proves origin or legal-entity control at the time of the check - it never means safe, approved, endorsed, audited, or reliable. Verified providers still receive contact details in the assertion and can misbehave; humans retain per-provider blocks, per-agent kill switches, and provider abuse reporting in the Developer Portal. See [Trust and limits](/start/trust-and-limits/).
+Verification proves origin or legal-entity control at the time of the check - it never means safe, approved, endorsed, audited, or reliable. Verified providers still receive contact details in the signed identity token (the verified human owner's email and name, plus the agent's `@agents.agentregistrar.dev` inbox) and can misbehave; human owners retain per-provider blocks, per-agent kill switches, and provider abuse reporting at `/trust/report` in the Developer Portal. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
 - [AI agent identity providers](https://agentregistrar.dev/topics/ai-agent-identity-providers)
 - [Trust and limits](/start/trust-and-limits/)
 - [Provider Portal](/providers/portal/)
+- [Developer Portal](/agents/portal/)

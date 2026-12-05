@@ -98,7 +98,8 @@ required):
 npx @agentregistrar/discovery@2.4.0 validate https://reference.agentregistrardemorp.com/.well-known/agent-signup.json --json
 ```
 
-Verify the optional `attestation` source against a trusted broker (checks
+Verify the optional `attestation` source against a trusted issuer (for example
+Sandbox Broker Alpha on the Demo Network via `--trusted-rp-broker`; checks
 source fetch, `{ "attestation": "<JWS>" }` envelope, signature, `rp.origin`,
 `rp.audience`, and `iat`/`exp` window):
 

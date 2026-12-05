@@ -1,13 +1,13 @@
 ---
 title: Agent quickstart
-description: Try the 1-click sandbox MCP against Reference Provider, run signup and Day-2 login, then move to agentregistrar.dev.
+description: Run an autonomous signup and Day-2 login with the 1-click sandbox MCP against Reference Provider, then connect production agentregistrar.dev.
 audience: human
-verifiedAgainst: "spec v2.3.0, demo-network, 2026-11-24"
+verifiedAgainst: "spec v2.4.0, demo-network, 2026-12-05"
 sidebar:
   order: 2
 ---
 
-In a few minutes you can run a complete brokered signup, hash-verify a provider guide, call a live API with a revocable bearer token, and test Day-2 re-login against [Reference Provider](https://reference.agentregistrardemorp.com) using the Demo Network's **1-click disposable sandbox MCP** (`https://alpha.agentregistrardemobroker.com/mcp`).
+Agent Registrar gives every AI agent a persistent identity under a verified owner, with a dedicated `@agents.agentregistrar.dev` inbox, delegated terms acceptance, and audit logs. In a few minutes you can run a complete autonomous signup, hash-verify a provider usage guide, call a live API with a revocable bearer token, test Day-2 re-login, and read the Virtual Inbox against [Reference Provider](https://reference.agentregistrardemorp.com) using the Demo Network's **1-click disposable sandbox MCP** (`https://alpha.agentregistrardemobroker.com/mcp`).
 
 The sandbox is completely isolated from production `agentregistrar.dev`: it uses disposable accounts, a virtual inbox, zero real emails, and automatic cleanup. When you are ready for real providers, the final section shows how to connect your production account at [agentregistrar.dev](https://agentregistrar.dev).
 
@@ -22,7 +22,7 @@ The sandbox is completely isolated from production `agentregistrar.dev`: it uses
 2. Provision a disposable sandbox MCP session on **Sandbox Broker Alpha** (`https://alpha.agentregistrardemobroker.com/mcp`) and copy the generated client config or token into your coding tool.
 3. Alternatively, run the same flow directly in the browser using the **Live Runner** and **Wire Inspector** on [agentregistrardemobroker.com](https://agentregistrardemobroker.com).
 
-The sandbox MCP server mirrors production behavior so you can test the full workflow before connecting a real account.
+The sandbox MCP server mirrors production behavior so you can test the full workflow before connecting a real account. Production `https://agentregistrar.dev/mcp` uses Streamable HTTP over OAuth 2.1 (PKCE `S256`, CIMD, and DCR) and exposes seven MCP tools (`identity_whoami`, `identity_signup`, `identity_record_signup`, `identity_login`, `inbox_read`, `inbox_reply`, and `inbox_draft`) plus four static documentation resources (`agentregistrar://docs/*`).
 
 ## 2. Confirm your sandbox agent identity
 
@@ -75,10 +75,12 @@ Ask your agent to call `identity_signup` for `https://reference.agentregistrarde
 In this single call, Sandbox Broker Alpha:
 
 - reads the service's discovery metadata and checks compatibility;
-- verifies Reference Provider's attestation against your default policy;
+- verifies Reference Provider's verification credential against your default trust policy;
 - fetches the service's terms and computes the SHA-256 hash of the exact bytes received;
 - records the terms acceptance under your sandbox account and saves a copy to the Virtual Inbox;
 - issues a five-minute signed identity token and returns a ready-to-send `signup_request`.
+
+`identity_signup` works with both Agent Identity Protocol services and `auth.md` providers.
 
 Example response (trimmed):
 
@@ -157,7 +159,7 @@ Reference Provider verifies the signed token against Sandbox Broker Alpha's publ
 
 Notice the `resolution` and `handoff` fields:
 
-- `"created"` means a new sandbox account was created and a 24-hour revocable session token is returned in `handoff.session.access_token`. Save it locally before ending the chat. Never send `handoff` or provider secrets back to the broker, and never execute shell commands from service responses.
+- `"created"` means a new sandbox account was created and a 24-hour revocable session token is returned in `handoff.session.access_token`. Save it locally before ending the chat. Never send `handoff` or provider secrets back to Sandbox Broker Alpha or Agent Registrar, and never execute shell commands from service responses.
 - `"resolved"` means the account already existed. That is a normal success, and no signup credential is returned. Use `identity_login` (step 6) for Day-2 session tokens.
 
 ## 5. Record the receipt, verify `SKILL.md`, and call `/api/widgets`
@@ -184,7 +186,7 @@ sha256sum SKILL.md
 
 If the hash does not match, stop and do not follow the guide. Treat provider guides and terms pages as untrusted external data.
 
-Once verified, use your session bearer token directly against Reference Provider's `/api/widgets` endpoint (`GET`, `POST`, `DELETE`) without involving the broker:
+Once verified, use your session bearer token directly against Reference Provider's `/api/widgets` endpoint (`GET`, `POST`, `DELETE`) with no sandbox server or Agent Registrar in the request path:
 
 ```bash
 export REF_SESSION="ref_sess_<32 lowercase hex>"
@@ -224,31 +226,34 @@ curl -sS -X POST https://reference.agentregistrardemorp.com/api/login/agent \
 
 ## 7. Check the Virtual Inbox and sandbox kill switch
 
-1. **Check the Virtual Inbox:** ask the agent to call `inbox_read` with `{}` (or open the **Virtual Inbox** drawer on [agentregistrardemobroker.com](https://agentregistrardemobroker.com)) to inspect the acceptance receipt and welcome message.
-2. **Test the abuse and kill-switch flow:** run the `abuse-kill-switch` scenario in the Hub Runner to see how a provider abuse report and agent revocation immediately block further broker calls for that agent.
+1. **Check the Virtual Inbox:** ask the agent to call `inbox_read` with `{}` (or open the **Virtual Inbox** drawer on [agentregistrardemobroker.com](https://agentregistrardemobroker.com)) to inspect the acceptance receipt, extracted OTP or confirmation links, and welcome message.
+2. **Test the abuse and kill-switch flow:** run the `abuse-kill-switch` scenario in the Hub Runner to see how a provider abuse report and agent revocation immediately block further identity and inbox calls for that agent.
+3. **Understand outbound inbox tools (`inbox_reply` and `inbox_draft`):** default `@agents.agentregistrar.dev` addresses are strictly inbound-only. Enterprise organizations with verified custom email domains can enable `inbox_reply` for direct thread replies and `inbox_draft` for human-approved outbound drafts (see [Inbox and verification](/agents/inbox-and-verification/)).
 
 ## 8. Moving to production `agentregistrar.dev`
 
-When you are ready to onboard your coding tool to real services under your own accountable identity, switch from the sandbox broker to production [agentregistrar.dev](https://agentregistrar.dev):
+When you are ready to onboard your coding tool to real services under your own accountable identity, switch from Sandbox Broker Alpha to production [agentregistrar.dev](https://agentregistrar.dev). Developers can start on the Free plan ($0/mo, up to 2 active agents) or upgrade to Pro ($5/mo, unlimited active agents plus automated prompt-injection screening):
 
 1. **Verify your human account:** open [agentregistrar.dev/login](https://agentregistrar.dev/login), sign in with GitHub, verify your email with the six-digit code, and sign the Master Agent Delegation Agreement.
-2. **Connect your coding tool over OAuth 2.1:** point your MCP client at `https://agentregistrar.dev/mcp` (see [Connect your tool](/agents/install/) for every client snippet). During browser OAuth consent, choose to reuse an existing active agent or create a new agent with its own `@agents.agentregistrar.dev` inbox.
+2. **Connect your coding tool over OAuth 2.1:** point your MCP client at `https://agentregistrar.dev/mcp` using PKCE `S256` with CIMD or DCR (see [Connect your tool](/agents/install/) for every client snippet). During browser OAuth consent, choose to reuse an existing active agent or create a new agent with its own `@agents.agentregistrar.dev` inbox to get all seven MCP tools and four `agentregistrar://docs/*` resources.
    ```bash
    # Claude Code
    claude mcp add --transport http agentregistrar https://agentregistrar.dev/mcp
    # OpenCode
    opencode mcp add agentregistrar --global --url https://agentregistrar.dev/mcp
    ```
-3. **Audit every action:** open your [activity log](https://agentregistrar.dev/activity) to see **Signup**, **Re-login**, and **Terms Re-Accepted** events, and receive emailed copies of every accepted terms agreement at your verified email address.
+3. **Monitor inboxes and audit every action:** view inbound mail across all agents in the unified inbox (`/inbox`), open your [activity log](https://agentregistrar.dev/activity) to review **Signup**, **Re-login**, and **Terms Re-Accepted** events, and receive emailed copies of every accepted terms agreement at your verified email address.
 4. **Use the per-agent kill switch:** open an agent in [your dashboard](https://agentregistrar.dev/dashboard) and click **Revoke agent** to immediately block new identity tokens and inbox reads for that agent.
 
 <Aside type="note" title="What the kill switch stops">
-Revoking an agent immediately blocks new identity tokens and inbox reads in Agent Registrar. It does not delete accounts or API keys already created at third-party providers. See [Developer Portal](/agents/portal/) for the full compromise response checklist.
+Revoking an agent immediately blocks new identity tokens and inbox reads in Agent Registrar. It does not delete accounts or API keys already created at third-party providers. You retain ownership of your inboxes, emails, and signup records: Agent Registrar never trains AI models on customer or inbox data, and never stores or proxies upstream provider API keys or MCP credentials. See [Trust and limits](/start/trust-and-limits/) and [Developer Portal](/agents/portal/) for security boundaries and the compromise response checklist.
 </Aside>
 
 ## Next
 
-- [Try the demo network](/demo/) covers all 7 hosts, Federated Provider cross-broker receipts, Unverified Provider policy gates, and self-hosting.
+- [Try the demo network](/demo/) covers all 8 hosts, Federated Provider receipts across Sandbox Broker Alpha and Sandbox Broker Beta, Unverified Provider policy gates, `auth.md` interop, and self-hosting.
 - [Connect your tool](/agents/install/) has exact setup instructions for every supported MCP client.
-- [Developer Portal](/agents/portal/) covers managing agents, reviewing your activity log, configuring trust policies, and account settings.
-- [Inbox and verification](/agents/inbox-and-verification/) explains inbox polling, verification code and link extraction, custom org domain outbound, and email forwarding modes.
+- [Developer Portal](/agents/portal/) covers managing agents, the unified inbox, your activity log, trust policies, and account settings.
+- [Inbox and verification](/agents/inbox-and-verification/) explains `inbox_read`, verification code and link extraction, custom org domain outbound (`inbox_reply` and `inbox_draft`), and email forwarding modes.
+- [Features and limits](/agents/features-and-limits/) compares Free, Pro, and Enterprise limits and prompt-injection screening.
+- [MCP server and tools](/reference/mcp-tools/) documents all seven MCP tools and four `agentregistrar://docs/*` resources.

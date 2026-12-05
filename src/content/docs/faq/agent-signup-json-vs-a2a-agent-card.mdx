@@ -1,22 +1,24 @@
 ---
 title: agent-signup.json vs A2A Agent Card
-description: How /.well-known/agent-signup.json complements an A2A agent-card.json by covering third-party customer signup and terms acceptance.
+description: How /.well-known/agent-signup.json complements an A2A agent-card.json by covering direct agent signup and terms acceptance.
 audience: both
-lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
+lastUpdated: 2026-12-05
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 9
 ---
 
-An A2A Agent Card (`agent-card.json`) describes an AI agent's own capabilities and endpoints for agent-to-agent tasks, whereas `/.well-known/agent-signup.json` is a service provider's customer signup door under Agent Identity Protocol. One advertises what an agent can do; the other advertises how an agent creates an accountable account.
+An A2A Agent Card (`agent-card.json`) describes an AI agent's own capabilities and endpoints for agent-to-agent tasks, whereas `/.well-known/agent-signup.json` is a software provider's direct agent signup door under the open Apache-2.0 Agent Identity Protocol (v2.4.0). One advertises what an agent can do; the other advertises how an agent creates an accountable account under a verified human owner.
 
 ## Key differences
 
-When an agent calls another agent over A2A, `agent-card.json` acts as the agent's business card. When an agent signs up for an external SaaS API or developer tool, `/.well-known/agent-signup.json` publishes the provider's `issuer_allowlist`, `terms.url`, `endpoints.agent_signup`, and optional `endpoints.agent_login`. Agent Registrar's MCP server resolves that discovery file, hashes the hosted terms, and mints a five-minute assertion for the provider, which can verify the token locally against public JWKS.
+When an agent calls another agent over A2A, `agent-card.json` acts as the agent's capability card. When an agent signs up for an external SaaS API or developer tool, `/.well-known/agent-signup.json` publishes the provider's `issuer_allowlist`, `terms.url`, `endpoints.agent_signup`, and optional `endpoints.agent_login` (validated locally with `@agentregistrar/discovery@2.4.0`).
+
+Agent Registrar's remote MCP server (`https://agentregistrar.dev/mcp`) resolves that discovery document, hashes the hosted terms, and mints a short-lived signed identity token carrying a verified human owner, the agent's persistent identity and `@agents.agentregistrar.dev` inbox, and the accepted terms hash. The provider verifies the token locally against public JWKS using `@agentregistrar/provider@0.2.0` or standard JWT verification, issues its own credential directly to the agent, and retains full control of accounts, credentials, pricing, and UX. Services already running `auth.md` can alternatively add `https://agentregistrar.dev` to `trusted_issuers` for zero-code interoperability.
 
 ## Limits
 
-Agent Identity Protocol does not define task-routing schemas, agent skill manifests, or A2A messaging transport; it handles signup, terms, and login identity. See [Trust and limits](/start/trust-and-limits/).
+Agent Identity Protocol does not define task-routing schemas, agent skill manifests, or A2A messaging transport; it handles discovery, direct agent signup, hash-pinned terms acceptance, and login identity. Agent Registrar never stores upstream provider API keys or sits in the post-signup API request path, and providers remain responsible for their own rate limits and authorization logic. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

@@ -1,15 +1,15 @@
 ---
 title: Verify assertions
-description: Verify EdDSA agent assertions against broker JWKS, enforce claim, purpose, and replay rules, and test locally with a fixture.
+description: Verify EdDSA signed identity tokens using @agentregistrar/provider or jose, enforce claim and replay rules, and test with a local fixture.
 audience: human
 verifiedAgainst: "spec v2.4.0, 2026-12-04"
 sidebar:
   order: 6
 ---
 
-Accept a signup or Day-2 login request only when the compact `EdDSA` JWT in `Authorization: Bearer <jwt>` passes every signature, claim, `purpose`, terms, and replay check.
+Accept a direct agent signup or Day-2 login request only when the compact `EdDSA` signed identity token in `Authorization: Bearer <jwt>` passes every signature, claim, `purpose`, terms, and replay check.
 
-Verifying incoming assertions requires no broker account and no SDK: fetch the issuer's public JWKS from `GET <iss>/.well-known/jwks.json` and check the signed claims locally. See [spec section 7](https://agentidentityprotocol.dev/spec/v2.4/#7-assertion-agent_signup-and-agent_login-handshakes) for the normative claim and handshake rules and [Error codes](/reference/error-codes/) for the complete error envelope.
+Verifying incoming tokens requires no Agent Registrar account: install `@agentregistrar/provider@0.2.0` or use any standard `jose` verifier to fetch the allowlisted issuer's public JWKS from `GET <iss>/.well-known/jwks.json` and check the signed claims locally. See [spec section 7](https://agentidentityprotocol.dev/spec/v2.4/#7-assertion-agent_signup-and-agent_login-handshakes) for the normative claim and handshake rules and [Error codes](/reference/error-codes/) for the complete error envelope.
 
 ## Verification checklist and error codes
 
@@ -31,6 +31,57 @@ Map each failed check to its fixed error code in `{ "error": "<code>", "error_de
 | Replay and idempotency | Unique account key `(iss, human.id)` (or `(iss, agent.id)`). On `agent_signup`, same `jti` for the same account resolves (`200`, `resolution: "resolved"`, no credential) while conflicting reuse rejects. On `agent_login`, enforce single-use `jti` (`409 assertion_replayed`). | `409 assertion_replayed` |
 
 When loading `<iss>/.well-known/jwks.json`, ignore unknown `kty`, `crv`, or `alg` entries without failing the JWKS load, enforce an explicit algorithm allowlist (never accepting `alg: "none"`), and support JWKS response bodies up to at least 256 KiB. If a JWKS fetch fails transiently, return a retryable `503` response rather than caching a failure or bypassing verification. Always read identity and delegation claims strictly from the verified JWT payload; never trust unverified identity fields in the request body.
+
+## Verify with @agentregistrar/provider
+
+Install the optional, zero-dependency TypeScript package (Web Crypto only for Node.js 20+, Cloudflare Workers, Deno, and Bun):
+
+```bash
+npm install @agentregistrar/provider@0.2.0
+```
+
+`AgentRegistrar` handles JWKS caching with unknown-`kid` refresh cooldowns, `EdDSA` and `typ: "agent-id+jwt"` checks, `jku` and `x5u` rejection, issuer allowlisting, `purpose` separation, `human.verified`, `required_scopes`, terms URL and hash matching, and standard error responses (`identity.response`).
+
+Create one shared `AgentRegistrar` instance in `ar.ts` and reuse it across requests:
+
+```ts
+import { AgentRegistrar } from "@agentregistrar/provider";
+
+export const ar = new AgentRegistrar({
+  origin: "https://example.com",
+  audience: "example-provider",
+  providerName: "Example Provider",
+  issuerAllowlist: ["https://agentregistrar.dev"],
+  terms: { url: "/terms", version: "2026.1" },
+  endpoints: {
+    signup: "/api/signup/agent",
+    login: "/api/login/agent",
+  },
+});
+```
+
+In your signup route, call `ar.verifySignup(request)`, enforce database-backed `jti` replay protection, and create or resolve the account by `(identity.issuer, identity.human.id)`:
+
+```ts
+const identity = await ar.verifySignup(request);
+if (!identity.ok) return identity.response;
+
+// Enforce jti replay and idempotency, then create or resolve (identity.issuer, identity.human.id)
+```
+
+In your Day-2 login route, call `ar.verifyLogin(request)`, enforce single-use `jti`, resolve the account by `(identity.issuer, sub)` then `(identity.issuer, identity.agent.id)` (never auto-linking pre-existing human accounts by email alone), and check `identity.terms.current`:
+
+```ts
+const identity = await ar.verifyLogin(request);
+if (!identity.ok) return identity.response;
+
+// Enforce single-use jti and resolve the account, then check terms version:
+if (!identity.terms.current) {
+  return ar.termsReacceptanceRequired();
+}
+```
+
+If you only need standalone verification without constructing `AgentRegistrar`, `@agentregistrar/provider` also exports `verifyAssertion` and `JwksCache`.
 
 ## Reference verifier
 
@@ -137,7 +188,7 @@ In production, back `seenJti` and your account lookup with database unique const
 
 ## Test locally with a synthetic fixture
 
-Providers never mint assertions or hold a broker private key in production. This offline fixture generates a throwaway Ed25519 key pair so you can test every verifier branch locally.
+Providers never mint signed identity tokens or hold an issuer private key in production. This offline fixture generates a throwaway Ed25519 key pair so you can test every verifier branch locally.
 
 ```bash
 mkdir provider-verify
@@ -259,9 +310,9 @@ You can also point any handler in [Framework examples](/providers/hosting/) at t
 ## JWKS caching and key rotation
 
 - **Pin the JWKS path to your allowlisted issuer:** Always fetch `GET <iss>/.well-known/jwks.json` (never from `jku`, `x5u`, or a request parameter).
-- **Cache with refresh on unknown `kid`:** Cache keys for minutes rather than indefinitely, and refresh once when an assertion presents an unknown `kid`. Do not hard-code key IDs such as `broker-key-1`.
+- **Cache with refresh on unknown `kid`:** Cache keys for minutes rather than indefinitely, and refresh once when an assertion presents an unknown `kid`. Do not hard-code key IDs such as `issuer-key-1`.
 - **Bound network calls:** Apply a timeout (for example 5 seconds) and a response size cap so a slow JWKS endpoint cannot stall your signup route.
-- **Revocation timing:** Agent revocation and suspension are enforced by the broker at minting time. Existing short-lived assertions remain cryptographically valid until `exp` (at most 5 minutes).
+- **Revocation timing:** Agent revocation and suspension are enforced by the issuer (such as Agent Registrar) at minting time. Existing short-lived tokens remain cryptographically valid until `exp` (at most 5 minutes). See [Trust and limits](/start/trust-and-limits/) for verification and revocation boundaries.
 
 ## Next steps
 

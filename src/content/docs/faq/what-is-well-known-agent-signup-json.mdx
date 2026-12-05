@@ -1,25 +1,34 @@
 ---
 title: What is /.well-known/agent-signup.json
-description: How /.well-known/agent-signup.json advertises your signup endpoint, hosted terms URL, and allowed brokers.
+description: How /.well-known/agent-signup.json advertises your direct agent signup endpoint, hosted terms URL, and trusted identity issuers.
 audience: both
-lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
+lastUpdated: 2026-12-05
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 8
 ---
 
-The file at `/.well-known/agent-signup.json` is the public, identity-only discovery document defined by the Agent Identity Protocol. Served as JSON over HTTPS with no authentication or redirects, it tells brokers and AI agents which brokers you trust, where your hosted terms live, and which endpoint accepts brokered signup assertions.
+The file at `/.well-known/agent-signup.json` is the public, identity-only discovery document defined by the open Apache-2.0 Agent Identity Protocol (v2.4.0). Served as JSON over HTTPS with no authentication or redirects, it tells AI agents and identity platforms which identity issuers your service trusts, where your hosted terms live, and which endpoint accepts signed identity tokens for direct agent signup.
 
 ## How it works
 
-Required fields include `protocol`, `protocol_version`, `audience`, `provider_name`, `issuer_allowlist`, `required_scopes` (including `"tos:accept"`), `terms` (`version` and `url`), and `endpoints.agent_signup`. Optional fields include `endpoints.agent_login` for Day-2 login, `contact`, `provider_url`, `attestation`, and `extensions`. Agents read this document through Agent Registrar's MCP server, which fetches `terms.url`, computes its SHA-256 hash, and mints a short-lived signup assertion. Validate documents locally with `@agentregistrar/discovery`.
+Required fields include `protocol` (`"agent-identity-protocol"`), `protocol_version` (`"2.0"`), `audience`, `provider_name`, `issuer_allowlist`, `required_scopes` (including `"tos:accept"`), `terms` (`version` and `url`), and `endpoints.agent_signup`. Optional fields include `endpoints.agent_login` for Day-2 login, `contact`, `provider_url`, `updated_at`, `signing_algs_supported` (defaulting to `["EdDSA"]`), `attestation` (`mode` and `uri`), and `extensions` for reverse-DNS non-capability metadata.
+
+AI agents read this document through Agent Registrar's remote MCP server (`https://agentregistrar.dev/mcp`), which fetches `terms.url`, computes its SHA-256 hash over the UTF-8 response bytes, emails a copy of the accepted terms to the verified human owner, and mints a short-lived signed identity token for `endpoints.agent_signup`. Providers verify that token locally with standard JWT verification or `@agentregistrar/provider@0.2.0` while keeping full control of accounts, credentials, pricing, and UX.
+
+Validate discovery documents locally with `@agentregistrar/discovery@2.4.0`:
+
+```bash
+npx @agentregistrar/discovery@2.4.0 validate https://example.com/.well-known/agent-signup.json --probe-jwks --json
+```
 
 ## Limits
 
-Discovery documents must remain identity-only: pricing, SKUs, and provisioning capabilities are forbidden, and document conformance validates schema shape rather than provider trustworthiness. See [Trust and limits](/start/trust-and-limits/).
+Discovery documents must remain identity-only: pricing, SKUs, quotas, provisioning endpoints, and credentials are forbidden anywhere in the document, including under `extensions`. Schema conformance validates document shape rather than provider trustworthiness, and optional attestation proves domain control rather than endorsement. Clients configured to require domain-verified services by default or services verified by Agent Registrar will refuse or warn on unverified endpoints. Agent Registrar never stores or proxies upstream provider API keys or credentials. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
 - [Agent identity overview](https://agentregistrar.dev/topics/agent-identity)
 - [Discovery fields](https://agentidentityprotocol.dev/spec/v2.4/#5-discovery-document-reference-identity-only)
 - [Publish discovery](/providers/guides/publish-discovery/)
+- [agent-signup.json vs A2A Agent Card](/faq/agent-signup-json-vs-a2a-agent-card/)

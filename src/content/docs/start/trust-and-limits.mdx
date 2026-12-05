@@ -1,17 +1,24 @@
 ---
 title: Trust and limits
-description: The liability chain, provider verification modes, trust policy, receipts, abuse reporting, and known gaps.
+description: Normative liability chain, provider verification, trust policy, receipts, inbox safeguards, MCP gateway limits, and data ownership.
 audience: both
-verifiedAgainst: "spec v2.3.0, 2026-11-23"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 3
 ---
 
-The model is simple to state and easy to over-read. A verified human is
-accountable for an agent; the broker proves that and records what was accepted.
-A provider may additionally publish a broker-issued provider verification
-credential so an agent can check who it is before signup. That check records
-identity, not safety, and it does not police what an agent does after signup.
+The model is simple to state and easy to over-read. In the open Apache-2.0
+Agent Identity Protocol specification (`v2.4.0`, `protocol: "agent-identity-protocol"`,
+`protocol_version: "2.0"`), the issuer role that verifies human owners, hosts
+agent inboxes, mints signed assertions, and records terms acceptances is called
+a `broker`; Agent Registrar implements this role. A verified human is
+accountable for an agent, and Agent Registrar proves that delegation and
+records what terms were accepted.
+
+A provider may additionally publish a provider verification credential issued
+by an issuing broker so an agent can check who it is before signup. That check
+records identity, not safety. Agent Registrar neither polices post-signup agent
+behavior nor inspects MCP tool payloads or holds upstream provider credentials.
 
 ## The liability chain
 
@@ -29,15 +36,15 @@ acceptance is a separate durable event with the terms URL, the terms hash, and
 the master agreement version. The assertion carries the acceptance forward, so
 the provider does not have to trust a self-declared claim.
 
-What the chain does not do: it does not transfer liability to the broker, and it
-does not make the provider a party to the master agreement. The provider's own
-terms govern the provider's account.
+What the chain does not do: it does not transfer liability to Agent Registrar,
+and it does not make the provider a party to the master agreement. The
+provider's own terms govern the provider's account.
 
 ## Assertion verification is permissionless
 
-Anyone can verify a Contract A assertion against the human broker's public JWKS.
-No account, SDK, shared secret, or registration is required; the only broker
-request is the public JWKS fetch. This is the base conformant flow.
+Anyone can verify a Contract A assertion against the issuing broker's public
+JWKS. No account, SDK, shared secret, or registration is required; the only
+issuer request is the public JWKS fetch. This is the base conformant flow.
 
 A provider account is a different thing. It is required only to be a verified
 provider, issue authenticated receipts, or report abuse with standing. It is not
@@ -49,7 +56,7 @@ key is needed only for provider-signed receipts or authenticated abuse reports.
 
 A provider may publish an optional `attestation` object in its discovery
 document. The public term is **provider verification credential**: a compact JWS
-issued by the provider's broker (Broker B) that binds:
+issued by the provider's issuing broker (Broker B) that binds:
 
 - the provider's canonical origin;
 - its discovery `audience`;
@@ -85,17 +92,18 @@ The response is `application/json`. Additional fields are ignored. A raw JWT
 body is rejected. The envelope is not signed, so the JWS is the only trust
 anchor.
 
-An agent or broker verifies the token locally against Broker B's JWKS, checking
-the signature, `typ`, `alg`, `kid`, `iat`/`exp` with 60 seconds of clock skew,
-`rp.origin` against the origin of the discovery document actually fetched, and
-`rp.audience` against `discovery.audience`. The trusted-Broker-B check happens
-before any JWKS fetch. Local verification does not need a status call.
+An agent or issuing broker verifies the token locally against Broker B's JWKS,
+checking the signature, `typ`, `alg`, `kid`, `iat`/`exp` with 60 seconds of
+clock skew, `rp.origin` against the origin of the discovery document actually
+fetched, and `rp.audience` against `discovery.audience`. The trusted-Broker-B
+check happens before any JWKS fetch. Local verification does not need a status
+call.
 
 The credential is **optional**. A conformant discovery document without the
 object is **unverified**, never invalid. Absence, expiry, a bad signature, an
-untrusted broker, and an unavailable source are different results, and the
-[validator](https://agentidentityprotocol.dev/validate/) reports conformance and attestation
-verification separately.
+untrusted issuing broker, and an unavailable source are different results, and
+the [validator](https://agentidentityprotocol.dev/validate/) reports conformance
+and attestation verification separately.
 
 ## The two publication modes
 
@@ -105,25 +113,26 @@ not a per-request choice.
 
 ### Broker-managed (default)
 
-The broker hosts and renews the token at a stable verification endpoint:
+The issuing broker hosts and renews the token at a stable verification
+endpoint:
 
 ```text
 GET /api/broker/provider-verification?origin=<encoded>&audience=<audience>
 ```
 
 The provider publishes that full URL as `attestation.uri` and changes nothing
-else. There is no cron, no renewal job, and no redeploy: the broker renews on
-demand when 12 hours or less remain, so a `200` never carries an expired token.
-The URI is stable across renewals.
+else. There is no cron, no renewal job, and no redeploy: the issuing broker
+renews on demand when 12 hours or less remain, so a `200` never carries an
+expired token. The URI is stable across renewals.
 
-The current verification flow uses the broker-managed lookup as its status
+The current verification flow uses the `broker`-managed lookup as its status
 signal: a `403` or `410` is the suspension or revocation answer, and the
 endpoint never serves a new token for it. There is no separate `require_status`
 mode. A positive answer is cached for at most five minutes and never past `exp`;
 a negative answer is never cached. The five-minute bound is also the revocation
 lag: a suspension stops new lookups within five minutes, not instantly.
 
-| Broker answer | Meaning | Client action |
+| Issuing broker answer | Meaning | Client action |
 | :--- | :--- | :--- |
 | `200` with `{attestation}` | Current and active | Verify locally, then proceed |
 | `400 invalid_request` | Malformed query | Fix the request |
@@ -131,17 +140,18 @@ lag: a suspension stops new lookups within five minutes, not instantly.
 | `404 attestation_not_found` | Unknown pair, wrong mode, unverified origin, or no attestation | Unverified under `verify`/`strict`; show unverified under `no_verify` |
 | `410 attestation_revoked` | Provider or attestation revoked | Reject |
 | `429 rate_limited` | Rate limited; `Retry-After` is set | Retry after the advertised delay |
-| `5xx` (`503 broker_unavailable`) | Broker unavailable | Use a cached positive answer inside five minutes, or fail per policy |
+| `5xx` (`503 broker_unavailable`) | Issuing broker unavailable | Use a cached positive answer inside five minutes, or fail per policy |
 
-A typed broker answer is a verification result. It is never a conformance
-failure and never makes the discovery document non-conformant. The endpoint
-accepts a provider origin and audience only; no agent or human identifier is
-sent to it.
+A typed issuing broker answer is a verification result. It is never a
+conformance failure and never makes the discovery document non-conformant. The
+endpoint accepts a provider origin and audience only; no agent or human
+identifier is sent to it.
 
 ### Provider-managed (opt-in)
 
 The provider hosts the source document at a stable URL on its own origin or a
-subdomain of it, and the broker does not proxy, cache, or publish the token.
+subdomain of it, and the issuing broker does not proxy, cache, or publish the
+token.
 
 - Register the stable HTTPS source URL. A third-party host, including a CDN, is
   rejected: the URI host must be the discovery origin or a subdomain of it.
@@ -150,8 +160,8 @@ subdomain of it, and the broker does not proxy, cache, or publish the token.
   source document. Keep serving the current token until the new one is
   published; never serve an empty document.
 - `exp` is the **revocation bound**. A client accepts the token until `exp` plus
-  skew, so a broker suspension or revocation may not be visible until the token
-  expires. This mode is not instant revocation.
+  skew, so an issuing broker suspension or revocation may not be visible until
+  the token expires. This mode is not instant revocation.
 - A client may reuse a fetched source response for at most five minutes and
   never past `exp`.
 
@@ -170,20 +180,20 @@ It is not a ranking and there is no `enhanced` level.
 
 ## Trust is policy, not cryptography
 
-A valid credential says "this broker vouches for this origin and audience at
-this time". Whether that broker is trusted is a local policy decision. Trust is
-not transitive: trusting Broker B to attest a provider does not make B's other
-statements authoritative, and it says nothing about the provider's safety,
-uptime, solvency, or conduct.
+A valid credential says "this issuing broker vouches for this origin and
+audience at this time". Whether that issuing broker is trusted is a local
+policy decision. Trust is not transitive: trusting Broker B to attest a provider
+does not make B's other statements authoritative, and it says nothing about the
+provider's safety, uptime, solvency, or conduct.
 
-The broker default plus the human owner's overrides resolve policy.
-A human can mark a federated broker `trust` or `distrust`; distrust wins. Agents
-inherit their human's policy; there is no per-agent trust list.
+Agent Registrar's default plus the human owner's overrides resolve policy.
+A human can mark a federated `broker` `trust` or `distrust`; distrust wins.
+Agents inherit their human's policy; there is no per-agent trust list.
 
 Policy is separate from verification status. The values are `no_verify`,
 `verify` (the default), and `strict`:
 
-| Policy | Verified | Unverified | Untrusted broker | Invalid or expired | Unavailable | Suspended |
+| Policy | Verified | Unverified | Untrusted issuing broker | Invalid or expired | Unavailable | Suspended |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `no_verify` | proceed | proceed, shown as unverified | proceed | proceed | proceed | proceed |
 | `verify` | proceed | `rp_unverified` | `rp_broker_untrusted` | `rp_attestation_invalid` / `rp_attestation_expired` | `rp_broker_unavailable` | `rp_suspended` |
@@ -205,36 +215,36 @@ are removed, with no aliases.
 
 ## Provider verification is identity, not safety
 
-"Verified" means a broker checked an origin and, at entity level, reviewed
-legal-entity evidence; policy accepted the credential. It does **not** mean
-safe, approved, endorsed, audited, trustworthy, solvent, or reliable. A verified
-provider can still misbehave. Verification reduces impersonation risk; human
-reports, expiry, revocation, and policy remain the controls.
+"Verified" means an issuing broker checked an origin and, at entity level,
+reviewed legal-entity evidence; policy accepted the credential. It does **not**
+mean safe, approved, endorsed, audited, trustworthy, solvent, or reliable. A
+verified provider can still misbehave. Verification reduces impersonation risk;
+human reports, expiry, revocation, and policy remain the controls.
 
 The registry shows the recorded status at `checked_at` and labels it a snapshot.
 It is not a live status feed and a listing is not an endorsement. For example,
 a domain-level reference entry in the registry carries a snapshot timestamp
-(`checked_at`); it records the broker's identity check at that point in time,
-not product safety or conduct.
+(`checked_at`); it records the issuing broker's identity check at that point in
+time, not product safety or conduct.
 
 ## Receipts and proof sources
 
 A signup receipt is signed by the provider's own key, named by
 `service.attestation_jti` and `service.key_id`. It carries no `exp`: a receipt
 is a historical fact. The receipt is valid when `iat` and `signed_up_at` both
-fall inside the named attestation's validity window, even if the broker ingests
-it after the attestation expires. The broker keeps the verified attestation
-snapshot and never substitutes a newer attestation or a broker-signed fallback.
+fall inside the named attestation's validity window, even if Agent Registrar
+ingests it after the attestation expires. Agent Registrar keeps the verified
+attestation snapshot and never substitutes a newer attestation or an
+issuer-signed fallback.
 
-The unified audit trail joins every `tos_acceptances` row with its
-strongest signup receipt so keyless signups (where no receipt is issued) remain
-visible alongside receipt-backed signups. Historical proof sources in the schema
-are:
+The audit trail joins every `tos_acceptances` row with its strongest signup
+receipt so keyless signups (where no receipt is issued) remain visible alongside
+receipt-backed signups. Historical proof sources in the schema are:
 
 | Proof source | Meaning |
 | :--- | :--- |
 | `rp_callback` | Tier 1: the provider posted the RP-signed receipt to Contract F (`POST /api/broker/signup-receipt`). |
-| `rp_signed` | Tier 2: the agent recorded the same RP-signed receipt with the broker. |
+| `rp_signed` | Tier 2: the agent recorded the same RP-signed receipt with Agent Registrar. |
 | `agent_self_reported` | Historical unverified rows only; no provider signature. Current receipt recording requires an RP-signed `signup_token`. |
 | `legacy_broker_signed` | Pre-v1.2 historical rows only. Unverified. |
 
@@ -249,12 +259,12 @@ it.
 
 A provider with a current attestation can send `POST /api/broker/report-abuse`
 with `{rp_attestation, report}`, where `report` is a compact JWS with a
-five-minute freshness window. The broker checks broker trust before any JWKS
-fetch, then verifies the report signature with the named key. A report is
-`verified` only when it is linked to a signup with `proof_source` `rp_callback`
-or `rp_signed` and a verified attestation. Only a verified, receipt-linked
-report can request a protective suspension pending operator review, and every
-accepted report opens a case.
+five-minute freshness window. Agent Registrar checks issuing broker trust before
+any JWKS fetch, then verifies the report signature with the named key. A report
+is `verified` only when it is linked to a signup with `proof_source`
+`rp_callback` or `rp_signed` and a verified attestation. Only a verified,
+receipt-linked report can request a protective suspension pending operator
+review, and every accepted report opens a case.
 
 An unlinked, self-reported, or legacy-linked report is `unverified`: it opens a
 case but does not suspend. Unauthenticated legacy posts get `401
@@ -285,10 +295,11 @@ Where the current answer comes from depends on the mode:
   /api/broker/attestation-status` endpoint remains available for older clients
   and historical receipt checks; it is not part of the new source flow.
 
-Revocation affects new signup and login calls and identity-bound tool calls. It
-does not delete
-a provider account, invalidate an assertion already handed over (which expires
-within 120 seconds for login or five minutes for signup), or reclaim provider
+Revocation stops new signup and login assertions, inbox tool and polling access,
+and MCP gateway policy approvals, while remaining non-retroactive for existing
+provider accounts, live unexpired short-lived assertions (which expire within
+120 seconds for login or five minutes for signup), and stored provider
+credentials; it does not delete existing provider accounts or reclaim provider
 credentials. Providers subscribed to the signed [`agent.status_changed`
 webhook](/providers/webhooks/) receive a real-time notification carrying
 `agent_id`, the status transition, and their own `provider_account_id` values so
@@ -297,10 +308,52 @@ switch sets `revoked`. An operator protective action sets `suspended`; the human
 cannot clear a suspension with the kill switch, and new OAuth connections are
 blocked until the suspension is resolved.
 
+## Agent Inbox v2 limits and safeguards
+
+- **Receive-only shared domain (`@agents.agentregistrar.dev`):** every agent
+  receives a fixed `agt-<20 hex chars>@agents.agentregistrar.dev` address that is
+  strictly inbound-only; outbound email is never sent from
+  `@agents.agentregistrar.dev`.
+- **Deterministic sender rules and quarantine:** `inbox_sender_rules` (`allow`
+  or `block` at `human`, `org`, or `agent` scope; more specific scope wins, and
+  `block` overrides `allow` at equal scope) and `require_known_signup_sender`
+  quarantine non-matching messages (`policy_action: "quarantined"`, label
+  `blocked_sender`). Quarantined and blocked mail is excluded from
+  `inbox_read`, default cursor polling (`GET /api/v1/inboxes/:agentId/events`),
+  and email forwarding unless released in `/inbox` or explicitly requested via
+  `include_quarantined: true`.
+- **Automated prompt-injection screening (Pro and Enterprise):** runs ML
+  screening (`@cf/meta/llama-guard-3-8b` on Cloudflare Workers AI) in `monitor`
+  mode (flags `security_status: "review"` and `security_reason`) or `hold` mode
+  (quarantines with `policy_action: "quarantined"`, `security_status:
+  "quarantined"` until human release in `/inbox`), with optional
+  `inbox_guard_skip_allowlisted`. Normative limits: Free plans do not run ML
+  screening; ML screening is probabilistic and subject to false positives and
+  false negatives; extracted fields (`detected_otp`, `extracted_links`,
+  `extracted_text`) and `auth_results` (SPF/DKIM/DMARC) remain untrusted
+  external input.
+- **Governed outbound on custom organization domains (Enterprise):** requires
+  DNS TXT domain verification and verified custom-domain email DNS records in
+  `/org`, an assigned custom address (for example `support@acme.com`),
+  `inbox:reply` or `inbox:draft` scopes, and a per-agent `outbound_hourly_cap`
+  (`0`-`500`/hr, default `10`). `inbox_reply` is constrained to thread replies
+  (`reply_to_message_id`) to accepted inbound messages preserving `In-Reply-To`,
+  `References`, and `thread_id`. `inbox_draft` creates a pending draft expiring
+  in `24` hours that requires explicit human approval at
+  `/approvals/inbox-draft/[id]` by the human owner, Maintainer, or Organization
+  admin before dispatch.
+- **Forwarding and visibility boundaries:** forwarding (`legal_only` default or
+  `off`, capped at `50`/hr) applies only to inbound provider mail (never blocked
+  or quarantined messages), whereas Agent Registrar terms-acceptance copies
+  always email to the verified human owner. Inboxes are visible to the human
+  owner (and authorized Organization reviewers) and are persisted to operate
+  inbox features; long-lived API keys, passwords, and sensitive personal data
+  should not be sent through agent email.
+
 ## Known gaps
 
-These are limitations of the Agent Identity Protocol and of this broker. They
-are stated here so no page has to soften them.
+These are limitations of the Agent Identity Protocol and of Agent Registrar.
+They are stated here so no page has to soften them.
 
 1. **Unverified providers still exist.** A conformant provider can omit the
    optional `attestation` object. `no_verify` proceeds; `verify` and `strict`
@@ -313,43 +366,45 @@ are stated here so no page has to soften them.
    and the acceptance facts.
 4. **Conformance is cheap.** The validator checks document shape and encoding,
    not intent, security posture, or business legitimacy.
-5. **Revocation is bounded, not instant.** A broker-managed suspension stops new
-   lookups within five minutes. A provider-managed suspension may not be visible
-   until the token expires.
-6. **Revocation is a broker control.** It cannot delete an account, invalidate a
-   live assertion, or force a provider to stop serving the agent.
+5. **Revocation is bounded, not instant.** A `broker`-managed suspension stops
+   new lookups within five minutes. A provider-managed suspension may not be
+   visible until the token expires.
+6. **Revocation is an issuer control.** It cannot delete an account, invalidate
+   a live assertion, or force a provider to stop serving the agent.
 7. **Provider enforcement varies.** A provider may skip a check or never call
    the abuse endpoint. The protocol defines checks; it cannot make a provider
    run them.
-8. **The broker is a single point of failure for minting.** If the broker is
-   unavailable, no new assertions can be minted. Providers and existing accounts
-   are unaffected.
+8. **Agent Registrar is a single point of failure for minting.** If Agent
+   Registrar is unavailable, no new assertions can be minted. Providers and
+   existing accounts are unaffected.
 9. **Email delivery is in the critical path.** The terms acceptance receipt,
    human copy, and provider verification mail depend on mail delivery. A failed
    dispatch is retryable; the acceptance is already recorded.
-10. **`human.verified` is verified email, not KYC.** Two broker accounts with
-    different emails are two principals. The broker cannot merge them.
-11. **No credential custody.** The broker cannot recover a provider credential,
-    because it never stores one. Recovery is the provider's path.
+10. **`human.verified` is verified email, not KYC.** Two Agent Registrar
+    accounts with different emails are two principals. Agent Registrar cannot
+    merge them.
+11. **No credential custody.** Agent Registrar cannot recover a provider
+    credential, because it never stores one. Recovery is the provider's path.
 
 ### `auth.md` interop limits
 
 When an agent uses the `auth.md` ID-JAG fallback ([Already using auth.md?](/providers/auth-md/)) instead of the native Agent Identity Protocol, three additional limits apply:
 
-1. **Terms hashing is optional and best-effort.** The broker hashes terms only when the service advertises a fetchable `op_tos_uri` (or `agent_auth.terms.url`). If omitted or unreachable, no terms hash is fabricated, `delegation` is omitted from the ID-JAG, and the audit trail records the event without a hashed terms snapshot.
+1. **Terms hashing is optional and best-effort.** Agent Registrar hashes terms only when the service advertises a fetchable `op_tos_uri` (or `agent_auth.terms.url`). If omitted or unreachable, no terms hash is fabricated, `delegation` is omitted from the ID-JAG, and the audit trail records the event without a hashed terms snapshot.
 2. **No provider-signed signup receipt.** `auth.md` services exchange the ID-JAG at their own `/oauth2/token` endpoint and do not issue Contract E / Contract F `signup_token` receipts to Agent Registrar.
-3. **Human-scoped `sub` sharing across agents.** `oauth-id-jag+jwt` sets `sub` to the human owner id (`human.id`) so existing `auth.md` services resolve one user account cleanly. Because `sub` is shared by every active agent of that human, revoking one agent revokes it locally on the broker and pauses automatic RFC 8935 `secevent+jwt` push whenever other active agents share that `as.issuer` - requiring explicit human confirmation via **Revoke all sessions** in the portal before pushing a service-wide session revocation.
+3. **Human-scoped `sub` sharing across agents.** `oauth-id-jag+jwt` sets `sub` to the human owner id (`human.id`) so existing `auth.md` services resolve one user account cleanly. Because `sub` is shared by every active agent of that human, revoking one agent revokes it locally in Agent Registrar and pauses automatic RFC 8935 `secevent+jwt` push whenever other active agents share that `as.issuer`, requiring explicit human confirmation via **Revoke all sessions** in the portal before pushing a service-wide session revocation.
 
 ### MCP gateway policy limits
 
-1. **Gateway-enforced boundaries.** `failureMode: deny`, `mcpAuthorization`, and `mcpGuardrails` are enforced by the customer's Gateway (`agentgateway` or AWS Bedrock AgentCore Gateway), not by Agent Registrar. If a Gateway is misconfigured to fail open or bypasses Policy checks, Agent Registrar cannot block the upstream tool call.
-2. **In-VPC sidecar snapshot staleness.** The optional in-VPC sidecar evaluates signed policy snapshots locally up to `MAX_STALENESS_SECONDS` (default `60` seconds) before failing closed. Policy changes and revocations propagate on the next poll or push invalidation within that window.
-3. **Short-lived token windows and non-retroactive kill switch.** `X-Agent-Token` (`60`-`3600` seconds) and `X-Stepup-Token` (`60`-`300` seconds) remain valid until expiry unless paired with live Policy checks; flipping the kill switch stops future Policy checks and does not undo already-executed upstream tool calls.
-4. **Zero payload inspection and zero upstream credential custody.** Agent Registrar never inspects MCP JSON-RPC arguments or responses and never stores or proxies upstream service tokens.
+1. **Gateway-enforced fail-closed boundary:** `failureMode: deny`, `mcpAuthorization`, and `mcpGuardrails` are enforced by the customer's Gateway (`agentgateway` or AWS Bedrock AgentCore Gateway), not by Agent Registrar. A misconfigured Gateway that fails open or bypasses Policy checks cannot be blocked by Agent Registrar.
+2. **Fail-closed tool catalog classification:** `npx @agentregistrar/gateway-cli sync-catalog` classifies a tool as `read` only when `readOnlyHint` is `true` and `destructiveHint` is not `true`; all other tools default to `write`.
+3. **In-VPC sidecar fail-closed startup and staleness window:** `@agentregistrar/gateway-sidecar` evaluates `ES256`-signed policy snapshots (`ar-pdp-snapshot+jwt`) locally in memory and fails closed before initial sync completes or when snapshot age exceeds `MAX_STALENESS_SECONDS` (default `60` seconds). Policy changes and revocations propagate within that window (or on push invalidation via `POST /_sidecar/invalidate`).
+4. **Short-lived token windows and non-retroactive kill switch:** `X-Agent-Token` (`60`-`3600` seconds) and `X-Stepup-Token` (`60`-`300` seconds, `ar-stepup+jwt`, default `180` seconds) remain valid until expiry unless paired with live Policy checks; flipping the per-agent kill switch stops future Policy checks and step-up approvals without undoing already-executed upstream tool calls.
+5. **Zero payload inspection and zero upstream credential custody:** Agent Registrar never inspects MCP JSON-RPC arguments or tool responses and never stores or proxies upstream bearer tokens or `--mcp-bearer` (`MCP_BEARER_TOKEN`). Gateway `extAuthz` allowlists strip `Authorization`, `sync-catalog` strips argument schemas and sample inputs, and `POST /api/pdp/v1/events/ingest` accepts only sanitized decision metadata (rejecting batches with HTTP `400` if secret-like token patterns appear).
 
 ## Data ownership and no AI training
 
-You retain ownership of all data, agent inbox messages, signup records, and provider records submitted to or received through Agent Registrar. The broker processes that data solely to operate product features (inbox delivery, OTP extraction, email forwarding, audit trail) and to enforce security and abuse-prevention policies - never to train, fine-tune, or improve AI models. See the [Terms of service](https://agentregistrar.dev/tos) and [Privacy notice](https://agentregistrar.dev/privacy).
+You retain ownership of all data, agent inbox messages, signup records, provider records, and sanitized MCP gateway tool access logs submitted to or received through Agent Registrar. Agent Registrar processes this data solely to operate product features (inbox delivery, OTP extraction, prompt-injection screening at inference time, email forwarding, audit trail, and MCP gateway policy evaluation and logging) and to enforce security and abuse-prevention policies, and never uses customer, inbox, or audit data to train, fine-tune, or improve AI models. See the [Terms of service](https://agentregistrar.dev/tos) and [Privacy notice](https://agentregistrar.dev/privacy).
 
 ## What we do not claim
 
@@ -364,16 +419,16 @@ You retain ownership of all data, agent inbox messages, signup records, and prov
 
 ## Security and abuse contacts
 
-Report a vulnerability in the broker, the protocol, or this documentation to
-`privacy@agentregistrar.dev`, the address published in the site footer. Reports
-are handled on a best-effort basis; there is no bug bounty and no guaranteed
-response time. Do not include live credentials, JWTs, or personal data in a
-report.
+Report a vulnerability in Agent Registrar, the protocol, or this documentation
+to `privacy@agentregistrar.dev`, the address published in the site footer.
+Reports are handled on a best-effort basis; there is no bug bounty and no
+guaranteed response time. Do not include live credentials, JWTs, or personal
+data in a report.
 
 For documentation and specification defects, open an issue on
 [the specification repository](https://github.com/agentregistrar/spec/issues).
 For provider-side abuse, use the provider's own contact and, where it supports
-it, the broker abuse endpoint.
+it, the provider abuse endpoint (`POST /api/broker/report-abuse`).
 
 ## Read the contract
 
@@ -385,3 +440,6 @@ it, the broker abuse endpoint.
 - [Validate and register](/providers/guides/validate-and-register/): the validator and public registry snapshot rules.
 - [Verify assertions](/providers/guides/verify-assertions/): the verifier and provider credential check.
 - [How it works](/start/how-it-works/): the six-step signup flow these limits apply to.
+- [Inbox and verification](/agents/inbox-and-verification/): receive-only addresses, sender rules, prompt-injection screening, and custom-domain outbound limits.
+- [Step-up approvals and audit log](/mcp-gateways/approvals-and-audit/): step-up approval tokens and the 90-day tool access log.
+- [Gateway CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/): tool catalog sync and fail-closed local policy evaluation.

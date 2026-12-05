@@ -10,13 +10,13 @@ sidebar:
 
 Configure signed outbound webhooks to receive real-time HTTP notifications when an agent is revoked or suspended, an abuse case changes, a signup receipt is confirmed or flagged for conflict, a service health check changes state, or a provider-managed attestation approaches expiry.
 
-Agent Registrar sends notifications only. When `agent.status_changed` fires after a human triggers the kill switch or an operator suspends an agent, your service receives `agent_id`, the status transition, and your own `provider_account_id` values. **Your service decides what local account, API key, or session action to take.** The broker never deletes provider accounts, never proxies customer traffic, and never holds provider credentials.
+Agent Registrar sends notifications only. When `agent.status_changed` fires after a human triggers the kill switch or an operator suspends an agent, your service receives `agent_id`, the status transition, and your own `provider_account_id` values. **Your service decides what local account, API key, or session action to take.** Agent Registrar never deletes provider accounts, never proxies customer traffic, and never holds provider credentials.
 
 ## Before you start
 
 - An active provider organization in the [Provider Portal](/providers/portal/).
 - A public `https://` receiver endpoint reachable without redirects. Private, loopback, link-local, and reserved IP ranges are rejected at save and delivery time, and `3xx` responses are treated as failures (`redirect_blocked`) rather than followed.
-- Endpoints are capped by plan (`5` on `free`, `15` on `pro`).
+- Endpoints are capped by plan (5 on Free, 15 on Pro).
 
 ## Create a webhook endpoint
 
@@ -84,7 +84,7 @@ Subscribe each endpoint to one or more of the seven live event types. All payloa
 In addition, triggering a manual ping from the portal or `POST /api/provider/v1/webhooks/[id]/test` delivers a `webhook.test` event to that single endpoint with `{ "endpoint_id", "message" }` in `data`.
 
 <Aside type="note" title="Provider enforcement boundary">
-`agent.status_changed` is a signal, not remote enforcement. Agent Registrar stops minting new assertions and closes agent inbox access immediately on revocation or suspension, while your service decides whether to revoke sessions, pause API keys, or flag the matching `provider_account_id` locally. See [Trust and limits](/start/trust-and-limits/).
+`agent.status_changed` is a signal, not remote enforcement. Agent Registrar stops issuing new signed identity tokens and closes agent inbox access immediately on revocation or suspension, while your service decides whether to revoke sessions, pause API keys, or flag the matching `provider_account_id` locally. See [Trust and limits](/start/trust-and-limits/).
 </Aside>
 
 ## Delivery headers and signature format
@@ -368,5 +368,5 @@ Terminal delivery records (`delivered`, `dead_letter`, `canceled`) are retained 
 ## Next steps
 
 - [Pull events and audit log](/providers/events-and-audit/): backfill missed events via `GET /api/provider/v1/events` and review the 1-year audit trail.
-- [Broker HTTP and OAuth](/reference/broker-http/#provider-portal-api-apiproviderv1): exact schemas and status codes for `/api/provider/v1/webhooks/*`.
+- [HTTP API and OAuth reference](/reference/broker-http/#provider-portal-api-apiproviderv1): exact schemas and status codes for `/api/provider/v1/webhooks/*`.
 - [Receipts and context guide](/providers/guides/issue-signup-receipt/): deliver async signup receipts so `signup.confirmed` webhooks fire cleanly.

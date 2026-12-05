@@ -7,18 +7,18 @@ sidebar:
   order: 5
 ---
 
-Use `@agentregistrar/gateway-cli` (`0.1.0`, Apache-2.0) to sync **MCP server** tool catalogs and diagnose **Gateway** connectivity, or deploy `@agentregistrar/gateway-sidecar` (`0.1.0`, Apache-2.0) inside your VPC for local sub-millisecond **Policy checks**.
+Use `@agentregistrar/gateway-cli` (`0.1.0`, Apache-2.0) to sync **MCP server** tool catalogs and diagnose **Gateway** connectivity, or deploy `@agentregistrar/gateway-sidecar` (`0.1.0`, Apache-2.0) inside your VPC for local sub-millisecond policy checks.
 
 ## Before you start
 
-- Node.js `22.12.0` or newer with `npx` (required by `@agentregistrar/gateway-cli`).
+- Node.js 22.12.0 or newer with `npx` (required by `@agentregistrar/gateway-cli`).
 - Docker (if deploying `@agentregistrar/gateway-sidecar`).
 - An **Organization** and an active **Gateway** key (`ar_gw_...`) created in the [Agent Registrar portal](https://agentregistrar.dev/org/gateways) (`/org/gateways`).
 - A reachable upstream **MCP server** Streamable HTTP endpoint (and its local bearer token, if required for `tools/list`).
 
 ## Sync tool catalogs with the gateway CLI
 
-The `sync-catalog` command in `@agentregistrar/gateway-cli` connects directly to your upstream **MCP server** over Streamable HTTP, lists up to `500` tools via `tools/list`, strips argument schemas and sample inputs, and pushes sanitized tool metadata to `POST /api/pdp/v1/targets/<slug>/catalog`.
+The `sync-catalog` command in `@agentregistrar/gateway-cli` connects directly to your upstream **MCP server** over Streamable HTTP, lists up to 500 tools via `tools/list`, strips argument schemas and sample inputs, and pushes sanitized tool metadata to `POST /api/pdp/v1/targets/<slug>/catalog`.
 
 ```bash
 export AGENTREGISTRAR_GATEWAY_KEY="ar_gw_replace_with_gateway_secret"
@@ -37,7 +37,7 @@ npx @agentregistrar/gateway-cli sync-catalog \
 | :--- | :--- | :--- | :--- |
 | `--control-plane <url>` | `AGENTREGISTRAR_CONTROL_PLANE_URL` (or `CONTROL_PLANE_URL`) | `https://agentregistrar.dev` | Agent Registrar base URL. |
 | `--org <slug\|id>` | `AGENTREGISTRAR_ORG` | None | **Organization** slug or UUID label printed in output. |
-| `--target <slug>` | `AGENTREGISTRAR_TARGET` | Required | **MCP server** slug (`2-64` chars, `[a-z0-9][a-z0-9_-]*`). |
+| `--target <slug>` | `AGENTREGISTRAR_TARGET` | Required | **MCP server** slug (2-64 chars, `[a-z0-9][a-z0-9_-]*`). |
 | `--target-name <name>` | None | None | Optional human-readable **MCP server** display name. |
 | `--mcp-url <url>` | `MCP_URL` | Required | Upstream **MCP server** Streamable HTTP endpoint URL. |
 | `--token <key>` | `AGENTREGISTRAR_GATEWAY_KEY` (or `GATEWAY_SYNC_TOKEN`, `AGENTREGISTRAR_TOKEN`) | Required | **Gateway** key (`ar_gw_...`) sent in `x-ar-gateway-key`. |
@@ -48,7 +48,7 @@ npx @agentregistrar/gateway-cli sync-catalog \
 ### Fail-closed classification and local-only bearer invariant
 
 - **Fail-closed tool classification:** A tool is classified as `read` only when `readOnlyHint` is `true` and `destructiveHint` is not `true`. Any tool missing `readOnlyHint: true` or setting `destructiveHint: true` is classified as `write` by default.
-- **Local-only `--mcp-bearer` invariant:** `--mcp-bearer` (`MCP_BEARER_TOKEN`) is sent only in the `Authorization: Bearer ...` header to `--mcp-url` during `tools/list`. It is never sent to Agent Registrar, and only tool names, truncated descriptions (up to `2048` characters), and `readOnlyHint` / `destructiveHint` flags are uploaded.
+- **Local-only `--mcp-bearer` invariant:** `--mcp-bearer` (`MCP_BEARER_TOKEN`) is sent only in the `Authorization: Bearer ...` header to `--mcp-url` during `tools/list`. It is never sent to Agent Registrar, and only tool names, truncated descriptions (up to 2048 characters), and `readOnlyHint` / `destructiveHint` flags are uploaded.
 
 ## Run diagnostics with doctor
 
@@ -66,10 +66,10 @@ The `doctor` command verifies `ES256` key discovery at `GET /.well-known/jwks.js
 | `--timeout-ms <ms>` | None | `8000` | Request timeout in milliseconds (`1000-60000`). |
 | `--json` | None | `false` | Print machine-readable JSON output. |
 
-Run `doctor` against hosted **Policy checks** or against a local in-VPC sidecar:
+Run `doctor` against hosted policy checks or against a local in-VPC sidecar:
 
 ```bash
-# Direct hosted Policy checks
+# Direct hosted policy checks
 npx @agentregistrar/gateway-cli doctor \
   --control-plane https://agentregistrar.dev \
   --target notion \
@@ -92,8 +92,10 @@ The `@agentregistrar/gateway-sidecar` container (`ghcr.io/agentregistrar/gateway
 
 - **Signed snapshot polling:** Polls `GET /api/pdp/v1/sync/snapshot` with `If-None-Match` (`304 Not Modified`), verifies the `ES256` (`ar-pdp-snapshot+jwt`) signature offline against `/.well-known/jwks.json`, and fails closed if initial sync has not completed or if snapshot age exceeds `MAX_STALENESS_SECONDS`.
 - **Optional HMAC push invalidation:** When `SIDECAR_INVALIDATE_HMAC_SECRET` is set, exposes `POST /_sidecar/invalidate` authenticated by `X-AgentRegistrar-Signature` (`v1=<hex>` or `t=<ts>,v1=<hex>` HMAC-SHA256 over `${timestamp}.${rawBody}`) within `INVALIDATE_MAX_SKEW_SECONDS`, coalescing concurrent bursts into a single-flight refresh.
-- **HTTP and Envoy v3 gRPC evaluation:** Evaluates **Client route**, **JWT actor claim**, **Signed agent token**, **Access policy** intersections, and `X-Stepup-Token` checks in memory over HTTP (`:4100`: `ALL /v1/ext-authz/check`, `POST /v1/decisions/evaluate`, `GET /healthz`) and Envoy v3 gRPC (`:4101`: `envoy.service.auth.v3.Authorization/Check`).
+- **HTTP and Envoy v3 gRPC evaluation:** Evaluates client route, JWT actor claim, signed agent token, and access policy intersections, plus `X-Stepup-Token` checks, in memory over HTTP (`:4100`: `ALL /v1/ext-authz/check`, `POST /v1/decisions/evaluate`, `GET /healthz`) and Envoy v3 gRPC (`:4101`: `envoy.service.auth.v3.Authorization/Check`).
 - **Async sanitized audit batch shipping:** Buffers sanitized decision metadata in a bounded queue and uploads batches asynchronously to `POST /api/pdp/v1/events/ingest`. Never stores or sends raw `Authorization` headers, `X-Agent-Token`, `X-Stepup-Token`, or MCP JSON-RPC payloads.
+
+Agent Registrar never stores or proxies upstream MCP credentials and never inspects MCP tool payloads (see [Trust and limits](/start/trust-and-limits/)).
 
 ### Environment variables
 

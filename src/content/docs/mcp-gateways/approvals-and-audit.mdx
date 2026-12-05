@@ -17,7 +17,7 @@ Gate sensitive or destructive MCP tools behind human **Step-up approval** using 
 
 ## Step-up approval workflow
 
-### 1. Configure `stepup_tools` in an Access policy
+### 1. Configure `stepup_tools` in an access policy
 
 Add tool names to `stepup_tools` in an **Organization** **Access policy** (`/org/policies` in the [Agent Registrar portal](https://agentregistrar.dev/org)) or on an individual agent's **Access policy** (`/agents/<id>`). Rules are additive across layers: any tool listed in `stepup_tools` at either the **Organization** or agent level requires a valid `X-Stepup-Token` before execution, even when the caller holds `write` **Access limit** permissions.
 
@@ -105,7 +105,7 @@ Inspect recorded authorization decisions in the [Agent Registrar portal](https:/
 | `decision_id` | Unique decision identifier used for audit deduplication. |
 | `agent_id` | **Personal agent** or **Service agent** identifier. |
 | `owner_type` | `human` (**Personal agent**) or `team` (**Service agent**). |
-| `Maintainer` | Accountable human linked to a **Service agent**. |
+| `steward_human_id` | Accountable **Maintainer** human ID linked to a **Service agent**. |
 | `caller_sub` | Upstream IdP caller subject (`sub`). |
 | `target_slug` | **MCP server** slug evaluated by the policy. |
 | `requested_tool` | MCP tool name when provided on the check. |
@@ -122,6 +122,8 @@ The **Tool access log** stores only sanitized decision metadata:
 - Raw bearer tokens, upstream IdP JWTs, `X-Agent-Token`, `X-Stepup-Token`, and gateway keys are never stored.
 - MCP JSON-RPC request arguments and tool responses are never stored or forwarded to `POST /api/pdp/v1/events/ingest`.
 - `POST /api/pdp/v1/events/ingest` rejects batches with HTTP `400` if any field contains secret-like token patterns.
+
+See [Trust and limits](/start/trust-and-limits/) for full data ownership, privacy, and revocation boundaries.
 
 ## Verify
 

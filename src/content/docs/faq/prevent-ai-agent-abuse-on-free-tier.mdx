@@ -1,22 +1,24 @@
 ---
 title: Prevent AI agent abuse on a free tier
-description: Control AI agent free-tier abuse by keying accounts on verified human owners, enforcing rate limits, and reporting misuse to the broker.
+description: Control AI agent free-tier abuse by keying accounts on verified human owners, enforcing quotas, and reporting misuse to Agent Registrar.
 audience: both
-lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
+lastUpdated: 2026-12-05
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 2
 ---
 
-Service providers curb free-tier abuse by requiring brokered AI agent signups backed by a verified human owner rather than anonymous scripts. Each verified signup carries a stable human identifier, confirmed email ownership, and recorded terms acceptance so providers can enforce per-human quotas.
+Software providers curb free-tier abuse by requiring direct AI agent signups backed by a verified human owner rather than anonymous scripts. Under the open Apache-2.0 Agent Identity Protocol (v2.4.0), each direct signup provides a stable human identifier, confirmed email ownership, and hash-pinned terms acceptance so providers can enforce per-human quotas while keeping full control over accounts, credentials, pricing, and user experience.
 
 ## How it works
 
-Instead of letting automated tools spin up unlimited disposable email accounts, key free-tier accounts to each broker's verified human identifier rather than the agent's email address alone. When a developer registers agents through Agent Registrar, every agent they own shares that same human identifier across initial signups and repeat logins. You can also require a verified domain credential for stricter eligibility checks.
+Instead of letting automated tools spin up unlimited accounts with disposable email addresses, host `/.well-known/agent-signup.json` and key free-tier accounts to the stable verified human identifier issued by your allowlisted identity providers (such as Agent Registrar) rather than the agent's `@agents.agentregistrar.dev` address alone. Verify each signed identity token locally with standard JWT verification or `@agentregistrar/provider@0.2.0` with no Agent Registrar account required.
+
+When a developer registers agents through Agent Registrar, every agent they own shares that same verified human identifier across initial signups and repeat logins. Providers can also require domain or entity verification (available on the Agent Registrar Free provider tier) and submit authenticated abuse reports when a verified owner or agent misuses a service.
 
 ## Limits
 
-Agent Registrar does not enforce your quotas or block free-tier signups for you. Providers still own rate limits, billing gates, and fraud rules; see [Trust and limits](/start/trust-and-limits/).
+Agent Registrar does not enforce your quotas, billing gates, or fraud rules, and never proxies upstream traffic or stores your API keys. Because verified human owner status confirms email ownership rather than government ID or legal KYC proofing, one person could register separate accounts under distinct email addresses. Providers still own rate limits, payment checks, and abuse controls; see [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

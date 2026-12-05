@@ -1,22 +1,26 @@
 ---
 title: Can an AI agent accept terms of service
-description: How Agent Registrar chains a human-signed master delegation agreement, SHA-256 terms hashes, and emailed receipts for accountable signups.
+description: How Agent Registrar chains a human-signed master delegation agreement, SHA-256 terms hashes, and emailed terms copies for accountable signups.
 audience: both
-lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
+lastUpdated: 2026-12-05
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 3
 ---
 
-An AI agent cannot independently bind a human without prior authorization, and Agent Registrar does not give legal advice. Instead, the Agent Identity Protocol chains each signup to a verified human owner who signed a Master Agent Delegation Agreement up front, backed by a SHA-256 hash of the exact provider terms.
+An AI agent cannot independently bind a human without prior authorization, and Agent Registrar does not give legal advice. Instead, Agent Registrar chains each signup under the open Agent Identity Protocol to a verified human owner who signs a Master Agent Delegation Agreement once up front, backed by a SHA-256 hash of the exact provider terms.
 
 ## How it works
 
-Before an agent can use Agent Registrar, its human owner signs one delegation agreement. When the agent signs up with a provider, the broker fetches the provider's terms page, hashes the exact text, emails a receipt to the human's verified address, records the event in the audit trail, and embeds the terms URL, version, and hash in the signed identity assertion.
+Before an agent can sign up for services through Agent Registrar, its verified human owner signs one Master Agent Delegation Agreement in the Developer Portal. When the agent calls `identity_signup` for a service, Agent Registrar fetches the provider's discovery document (`/.well-known/agent-signup.json`) and terms URL, computes a SHA-256 hash of the exact response bytes, records the delegated acceptance in the `/activity` audit trail, emails a copy of the accepted terms to the human's verified email address, and embeds the terms URL, terms version, SHA-256 hash, and delegation timestamp in the short-lived signed identity token.
+
+If the provider issues a signed signup receipt, the agent sends it back via `identity_record_signup` so Agent Registrar verifies and attaches it to the acceptance entry in `/activity`. When a service updates its terms later, its signup endpoint rejects tokens carrying an outdated terms URL or version, and `identity_login` re-attests updated terms when required without overwriting historical records.
 
 ## Limits
 
-Recording delegation and terms hashes establishes an auditable technical trail, not legal advice or a guarantee of enforceability in every jurisdiction. The broker is not a party to the provider's terms; see [Trust and limits](/start/trust-and-limits/).
+Recording delegation and SHA-256 terms hashes establishes an auditable technical trail, not legal advice or a guarantee of enforceability in every jurisdiction. Agent Registrar is not a party to the provider's terms, does not transfer liability away from the human owner, and cannot delete existing provider accounts or undo past acceptances when you flip the per-agent kill switch.
+
+When an agent falls back to `auth.md` (ID-JAG) instead of the native Agent Identity Protocol, terms hashing is best-effort only when the service advertises a fetchable terms URL, and the service does not issue a provider-signed signup receipt. Customers retain ownership of their signup records and inboxes, and Agent Registrar never trains AI models on customer or inbox data. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

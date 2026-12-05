@@ -7,7 +7,7 @@ sidebar:
   order: 5
 ---
 
-`GET /.well-known/agent-signup.json` tells agents which brokers your service trusts, which scopes are required, where your terms live, and where to send signup or Day-2 login assertions. It is an identity parameter document, not a product catalog.
+`GET /.well-known/agent-signup.json` tells agents which identity issuers your service trusts, which scopes are required, where your terms live, and where to send signup or Day-2 login assertions. It is an identity-only discovery document, not a product catalog.
 
 If you use the [Provider Portal](/providers/portal/), Step 2 of the setup wizard generates this JSON for you. Use this guide when authoring or hosting the document yourself.
 
@@ -58,13 +58,13 @@ Upgrading an older discovery document? See the [protocol changelog](https://agen
 
 ## Serve stable terms at `terms.url`
 
-Discovery carries `terms: { version, url }` only - never `terms.text` or `terms.sha256`. At signup, the broker fetches `terms.url` directly, computes `sha256:<64 lowercase hex>` over the exact UTF-8 response bytes, and writes that digest into `delegation.accepted_rp_tos_hash` and the human's audit record.
+Discovery carries `terms: { version, url }` only - never `terms.text` or `terms.sha256`. At signup, Agent Registrar fetches `terms.url` directly, computes `sha256:<64 lowercase hex>` over the exact UTF-8 response bytes, and writes that digest into `delegation.accepted_rp_tos_hash` and the human's audit record.
 
 Treat `terms.url` as a static file:
 
 - **Serve deterministic bytes:** No per-request nonce, challenge token, timestamp, locale negotiation, or A/B banner.
-- **Prefer plain text:** `text/plain; charset=utf-8` keeps diffs clean. HTML is allowed if the bytes stay identical across fetches; note that the broker hashes the entire response body, markup included.
-- **Avoid redirects:** The broker follows at most three same-origin redirects and fails cross-origin redirects.
+- **Prefer plain text:** `text/plain; charset=utf-8` keeps diffs clean. HTML is allowed if the bytes stay identical across fetches; note that Agent Registrar hashes the entire response body, markup included.
+- **Avoid redirects:** Agent Registrar follows at most three same-origin redirects and fails cross-origin redirects.
 - **Update atomically:** When your terms change materially, publish the new bytes at `terms.url` and bump `terms.version` together. Never edit the agreement under the same version string.
 
 Verify byte stability before publishing by fetching the live URL twice:
@@ -78,9 +78,9 @@ Both digests must match. If they differ, agents and verifiers cannot reproduce w
 
 ## Terms accountability and retention
 
-When an agent signs up, two agreements apply: the human owner's master delegation agreement with the broker (`delegation.master_tos_version`), and your terms at `terms.url` (`delegation.accepted_rp_tos_url`, `delegation.accepted_rp_tos_hash`, `delegation.accepted_at`).
+When an agent signs up, two agreements apply: the human owner's master delegation agreement with Agent Registrar (`delegation.master_tos_version`), and your terms at `terms.url` (`delegation.accepted_rp_tos_url`, `delegation.accepted_rp_tos_hash`, `delegation.accepted_at`).
 
-This proves an allowed broker vouched for a verified human email and recorded the exact bytes fetched at `terms.url`. It does not prove the human read every clause or guarantee agent conduct; see [Trust and limits](/start/trust-and-limits/).
+This proves an allowlisted issuer vouched for a verified human owner and recorded the exact bytes fetched at `terms.url`. It does not prove the human read every clause or guarantee agent conduct; see [Trust and limits](/start/trust-and-limits/).
 
 Retain enough audit fields per signup to answer who signed up, for whom, under which terms, and when:
 
@@ -93,9 +93,9 @@ The `attestation` object lets clients verify your domain ownership before sendin
 
 | Mode | Discovery field | Behavior and trade-offs |
 | :--- | :--- | :--- |
-| **Broker-managed (default)** | `attestation: { mode: "broker", uri: "<broker>/api/broker/provider-verification?origin=...&audience=..." }` | Recommended. Keyless by default (`keys: []` supported), auto-renewed on demand with no cron job or redeploy. Typed broker status responses (`403` suspended, `410` revoked, `404` unverified) report lifecycle state cleanly. Accepted by both `verify` and `strict` clients. |
-| **Provider-managed (opt-in)** | `attestation: { mode: "provider", uri: "https://<origin-or-subdomain>/..." }` | Self-hosted JSON document `{ "attestation": "<JWS>" }` on your discovery origin or a subdomain. Carries a 24-hour TTL; renew on a 12-hour target via `POST /api/provider/v1/attestation`. Rejected by `strict` clients because revocation lags until expiry. |
-| **Omitted** | No `attestation` field | Conformant and **unverified**. Works for `no_verify` clients; refused by default `verify` and `strict` clients. |
+| **Agent Registrar-managed (default)** | `attestation: { mode: "broker", uri: "https://agentregistrar.dev/api/broker/provider-verification?origin=...&audience=..." }` | Recommended. Keyless by default (`keys: []` supported), auto-renewed on demand with no cron job or redeploy. Typed HTTP status responses (`403` suspended, `410` revoked, `404` unverified) report lifecycle state cleanly. Accepted by clients that require domain-verified services by default and clients that require services verified by Agent Registrar. |
+| **Provider-managed (opt-in)** | `attestation: { mode: "provider", uri: "https://<origin-or-subdomain>/..." }` | Self-hosted JSON document `{ "attestation": "<JWS>" }` on your discovery origin or a subdomain. Carries a 24-hour TTL; renew on a 12-hour target via `POST /api/provider/v1/attestation`. Rejected by clients that require services verified directly by Agent Registrar because revocation lags until expiry. |
+| **Omitted** | No `attestation` field | Conformant and **unverified**. Works only for clients configured to allow unverified endpoints; refused by clients that require domain-verified services by default or services verified by Agent Registrar. |
 
 Verification proves domain control (or legal-entity evidence where reviewed), not product safety or endorsement.
 

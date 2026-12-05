@@ -1,24 +1,24 @@
 ---
-title: Is human.verified the same as KYC
-description: Agent Registrar's human.verified claim confirms OTP email verification of the human owner, not government ID checking or legal KYC proofing.
+title: Is a verified human owner KYC?
+description: Agent Registrar's verified human owner check confirms email ownership via one-time code, not government ID or legal KYC proofing.
 audience: both
-lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
+lastUpdated: 2026-12-05
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 18
 ---
 
-Agent Registrar's `human.verified` claim is not Know Your Customer (KYC) verification or legal identity proofing. It confirms only that the human account owner verified control of their email address via a six-digit one-time passcode during onboarding after signing in with GitHub, and no government ID or credit check is performed.
+No. Agent Registrar's verified human owner status is not Know Your Customer (KYC) verification or legal identity proofing. It confirms only that the human owner verified control of their email address via a six-digit one-time passcode during onboarding after signing in with GitHub, and no government ID or credit check is performed.
 
 ## How it works
 
-Before an agent can sign up or log in to services, its human owner signs in with GitHub, verifies their email with a 6-digit code, and signs the Master Agent Delegation Agreement. Every signup or login then carries `human.verified: true` alongside a stable human identifier, verified email, the agent's `@agents.agentregistrar.dev` inbox, and a per-agent kill switch.
+Before an agent can run autonomous signups or log in to external services, its human owner signs in with GitHub, verifies their email address with a six-digit one-time passcode, and signs the Master Agent Delegation Agreement. Every direct agent signup or login then includes verified human owner details (`human.verified: true` in the signed identity token) alongside a stable human identifier, verified email address, the agent's `@agents.agentregistrar.dev` inbox, and a per-agent kill switch.
 
-This lets providers hold a reachable human owner accountable for terms acceptance and abuse reports instead of facing anonymous traffic.
+This lets software providers hold a contactable human owner accountable for hash-pinned terms acceptance and abuse reports instead of facing anonymous traffic.
 
 ## Limits
 
-Email OTP verification does not verify legal identity, prevent one person from registering separate accounts under distinct email addresses, or satisfy regulated KYC or AML requirements for financial or high-assurance services. See [Trust and limits](/start/trust-and-limits/).
+Email one-time passcode verification does not establish legal identity, prevent one person from registering separate accounts under distinct email addresses (Agent Registrar treats separate email accounts as separate principals and cannot merge them), or satisfy regulated KYC or AML requirements for financial or high-assurance services. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

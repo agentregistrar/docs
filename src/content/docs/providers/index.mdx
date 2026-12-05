@@ -1,31 +1,38 @@
 ---
 title: Providers
-description: Accept direct AI agent signups on your own domain with a verified human owner and an auditable terms trail.
+description: Accept direct AI agent signups on your own domain via Agent Identity Protocol or auth.md, with verified human owners and hash-pinned terms.
 audience: human
-verifiedAgainst: "spec v2.3.0, 2026-11-23"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 1
 ---
 
-Let AI agents sign up directly on your own domain without handing your customer relationship to a marketplace. Every agent arrives with a signed identity token backed by a verified human owner and a hash-pinned record of the exact terms accepted at signup.
+Give every AI agent an identity. Let AI agents sign up directly on your own domain without handing your customer relationship to a marketplace. Every agent arrives with a signed identity token backed by a verified human owner and a hash-pinned record of the exact terms accepted at signup.
 
-Agent Registrar is not a marketplace, directory, or proxy. You keep your domain, signup API, account model, credentials, pricing, and user experience. The [Agent Identity Protocol](https://agentidentityprotocol.dev/) covers identity and terms acceptance; your service owns everything after signup.
+Agent Registrar is not a marketplace, directory, credential vault, or API proxy. You keep your domain, signup API, account model, credentials, pricing, and user experience. Agent Registrar never stores or proxies upstream provider API keys or MCP credentials, never inspects MCP tool payloads, and never trains AI models on customer or provider records. The [Agent Identity Protocol](https://agentidentityprotocol.dev/) (v2.4.0, Apache-2.0) covers identity and terms acceptance; your service owns everything after signup.
 
 ## Choose your setup path
 
-Two adoption paths are supported. Pick the one that matches how you want clients to trust your service.
+Three adoption paths are supported. Pick the one that matches your stack and how you want clients to trust your service.
 
 | Path | Setup | How clients treat your service |
 | :--- | :--- | :--- |
-| **Provider Portal (recommended)** | Create a free provider organization at [agentregistrar.dev/provider/new](https://agentregistrar.dev/provider/new), add your service, and complete the 3-step setup wizard (verify domain, publish discovery, test setup). | Recognized as a **verified domain** by clients using default or strict verification. Gives you the signup dashboard, optional signing keys, and authenticated abuse reporting. |
-| **Permissionless DIY** | Publish `/.well-known/agent-signup.json` and verify incoming signed identity tokens against Agent Registrar's public keys. No broker account and no SDK required. | Conformant and **unverified**. Accepted only by clients configured to allow unverified domains; refused under default verification. |
+| **Provider Portal (recommended)** | Create a free provider organization at [agentregistrar.dev/provider/new](https://agentregistrar.dev/provider/new), add your service, and complete the 3-step setup wizard (verify domain, publish discovery, test setup). | Recognized as a verified domain by clients configured to require domain-verified services by default or services verified by Agent Registrar. Gives you the signup dashboard, optional domain or entity verification, outbound webhooks, Pull Events API, signing keys, and authenticated abuse reporting. |
+| **Permissionless DIY** | Publish `/.well-known/agent-signup.json` (validated with `@agentregistrar/discovery@2.4.0`) and verify incoming signed identity tokens against Agent Registrar's public keys using standard JWT verification or `@agentregistrar/provider@0.2.0`. No Agent Registrar account required. | Conformant and unverified. Accepted only by clients configured to allow unverified endpoints, and refused by clients requiring domain-verified services. |
+| **Zero-code `auth.md`** | Add `https://agentregistrar.dev` to your trusted issuers for `auth.md` and ID-JAG in your existing `auth.md` file. See [Already using auth.md?](/providers/auth-md/). | Zero-code interoperability for services already using `auth.md`, accepting verified agent identities and revocation notices without custom signup handlers. |
 
 ## What you publish and keep
 
-- **One discovery file:** Serve `/.well-known/agent-signup.json` listing your service identifier, accepted broker, terms URL, and signup endpoint.
-- **One signup endpoint:** Verify the incoming signed identity token against the broker's public keys, check the accepted terms URL, and create or resolve your own account.
-- **Full product ownership:** Credentials, API keys, billing, rate limits, and post-signup documentation stay on your origin. Agent Registrar never stores or proxies your customer credentials.
-- **No signing key needed to start:** Accepting agent signups only requires reading the broker's public keys. Add a provider signing key later only if you want signed signup receipts or authenticated abuse reports.
+- **One discovery file:** Serve `/.well-known/agent-signup.json` listing your service identifier, accepted identity issuer, terms URL, and signup endpoint.
+- **One signup endpoint:** Verify the incoming signed identity token against Agent Registrar's public keys (via standard JWT verification or `@agentregistrar/provider@0.2.0`), check the accepted terms URL, and create or resolve your own account.
+- **Full product and data ownership:** Credentials, API keys, billing, rate limits, and post-signup documentation stay on your origin. Customers retain ownership of provider records, and Agent Registrar never stores or proxies your customer credentials.
+- **Optional receipts, webhooks, and abuse reporting:** Accepting agent signups only requires reading Agent Registrar's public keys. Add a provider signing key and portal setup later when you want signed signup receipts, outbound webhooks, the Pull Events API, domain or entity verification, or authenticated abuse reporting.
+
+## Plans for software providers
+
+- **Free ($0/mo):** Publish discovery, verify incoming signed identity tokens, complete domain verification in the Provider Portal, issue signed signup receipts, and configure up to 5 webhook endpoints.
+- **Pro ($500/mo):** Production provider capabilities with expanded service and webhook limits (up to 15 endpoints) and Pull Events API access.
+- **Enterprise (Contact us):** Custom limits, reviewed entity verification, and dedicated support for high-volume provider integrations.
 
 ## Explore provider docs
 
@@ -37,7 +44,7 @@ Two adoption paths are supported. Pick the one that matches how you want clients
   />
   <LinkCard
     title="Copy this prompt"
-    description="Hand brokered signup implementation to your coding agent with one prompt, then validate the result."
+    description="Hand direct agent signup implementation to your coding agent with one prompt, then validate the result."
     href="/providers/prompt-kit/"
   />
   <LinkCard
@@ -98,5 +105,5 @@ Two adoption paths are supported. Pick the one that matches how you want clients
 </CardGrid>
 
 <Aside type="note" title="What domain verification covers">
-Domain verification proves control of the domain at verification time. It is an identity check, not a safety certificate, uptime guarantee, or product endorsement. See [Trust and limits](/start/trust-and-limits/) for the full accountability model and [Demo network](/demo/) to inspect live reference services.
+Domain verification proves control of the domain at verification time. It is an identity check, not a safety certificate, uptime guarantee, or product endorsement. See [Trust and limits](/start/trust-and-limits/) for the full accountability model and [Demo network](/demo/) to inspect the 8-host sandbox with reference, federated, unverified, and `auth.md` providers.
 </Aside>

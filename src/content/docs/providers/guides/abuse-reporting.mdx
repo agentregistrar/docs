@@ -2,14 +2,14 @@
 title: Report abuse
 description: Submit authenticated abuse reports with signed JWS payloads and understand verified standing versus case-only review.
 audience: human
-verifiedAgainst: "spec v2.1.0, broker D22, 2026-11-22"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 9
 ---
 
-Report a compromised or abusive agent sub-identity to the broker at `POST /api/broker/report-abuse`. Reports are cryptographically authenticated so the broker can attribute each report to your verified service, open a case, and apply a protective suspension pending operator review when standing is verified.
+Report a compromised or abusive agent identity to Agent Registrar at `POST /api/broker/report-abuse`. Reports are cryptographically authenticated so Agent Registrar can attribute each report to your verified service, open a case, and apply a protective suspension pending operator review when standing is verified.
 
-Reporting abuse requires an active Ed25519 signing key registered with the `abuse` purpose in the [Provider Portal Credentials tab](/providers/portal/#credentials-tab) and a **current** provider attestation. Do not use this endpoint for billing disputes, ordinary support, or routine account cancellations.
+Reporting abuse requires an active Ed25519 signing key registered with the `abuse` purpose in the [Provider portal Credentials tab](/providers/portal/#credentials-tab) and a **current** provider attestation. Do not use this endpoint for billing disputes, ordinary support, or routine account cancellations.
 
 ## Request shape
 
@@ -29,36 +29,36 @@ Protected header: `{ "alg": "EdDSA", "typ": "agent-rp-abuse+jwt", "kid": "<your 
 | Claim | Required | Meaning |
 | :--- | :--- | :--- |
 | `iss` | yes | Your canonical RP origin (must equal `rp.origin` in `rp_attestation`). |
-| `aud` | yes | The human broker origin (for example `https://agentregistrar.dev`). |
+| `aud` | yes | The Agent Registrar origin (for example `https://agentregistrar.dev`). |
 | `jti` | yes | Unique report ID (`abr_` + 26-character lowercase Crockford base32 ULID). |
 | `iat`, `exp` | yes | Unix seconds with `exp - iat` equal to exactly `300` seconds (5 minutes). |
-| `agent_id` | yes | The `agent.id` (`agt_...`) from the verified assertion or receipt. |
+| `agent_id` | yes | The `agent.id` (`agt_...`) from the verified assertion or signup receipt. |
 | `reason` | yes | 1 to 500 characters of factual description. |
 | `evidence` | no | Optional `{ "assertion_jti": "...", "signup_token_jti": "..." }`. |
 
 The signing key named by `kid` must appear in the attached `rp_attestation` `keys[]` array with `abuse` in its purposes, and `rp_attestation` must be **current at report time** (within 60 seconds of clock skew).
 
-## Broker verification steps
+## Verification steps
 
-When a report arrives, the broker:
+When a report arrives, Agent Registrar:
 
 1. Parses `rp_attestation` and requires `typ: "agent-rp-attestation+jwt"`, `alg: "EdDSA"`, and one `kid`.
-2. Checks `rp_attestation` `iss` against the broker's trusted RP-broker list before making any JWKS fetch.
-3. Verifies `rp_attestation` against the RP broker's JWKS and enforces `[iat, exp]` with 60 seconds of skew.
+2. Checks `rp_attestation` `iss` against Agent Registrar's trusted verification issuer list before making any JWKS fetch.
+3. Verifies `rp_attestation` against that issuer's JWKS and enforces `[iat, exp]` with 60 seconds of skew.
 4. Confirms `rp.origin` and `rp.audience` match the provider's recorded discovery binding.
 5. Verifies `report` using the named `abuse` key, then checks `iss`, `aud`, and the 300-second freshness window.
 
-Transient RP-broker JWKS or metadata outages return retryable `503 rp_broker_unavailable`, never an authentication failure.
+Transient verification-issuer JWKS or metadata outages return retryable `503 rp_broker_unavailable`, never an authentication failure.
 
 ## Verified versus unverified standing
 
-| Condition | `verification_status` | Broker action |
+| Condition | `verification_status` | Agent Registrar action |
 | :--- | :--- | :--- |
-| Verified attestation plus a linked signup with `proof_source` `rp_callback` or `rp_signed` | `verified` | Opens an abuse case and may apply a protective suspension pending operator review and notify the human owner. |
+| Verified attestation plus a linked signup with `proof_source` `rp_callback` or `rp_signed` | `verified` | Opens an abuse case and may apply a protective suspension pending operator review and notify the verified human owner. |
 | Verified attestation with no linked signup receipt (or only `agent_self_reported` / legacy link) | `unverified` | Opens an abuse case for review; does **not** suspend the agent. |
 | Missing, expired, invalid, untrusted, or unavailable attestation | rejected | Returns an error and opens no case. |
 
-A protective suspension is temporary and pending operator review, not a legal adjudication. Only a broker operator can restore a suspended agent; the human owner cannot clear it with the ordinary kill switch.
+A protective suspension is temporary and pending operator review, not a legal adjudication. Only an Agent Registrar operator can restore a suspended agent; the human owner cannot clear it with the ordinary kill switch.
 
 ## Responses and limits
 
@@ -81,16 +81,16 @@ An accepted new report returns `202`:
 
 ## Scope and boundaries
 
-- **What the broker does:** Authenticates the provider, verifies receipt standing, records the case and timeline, notifies the operator, and, when verified and receipt-linked, may suspend the agent identity to stop new assertions and inbox access.
-- **What the broker does not do:** Adjudicate disputes, issue refunds, delete accounts or resources on your service, or invalidate already-minted short-lived assertions before `exp`. Always apply your own account suspension, credential revocation, and rate limits immediately.
+- **What Agent Registrar does:** Authenticates the provider, verifies receipt standing, records the case and timeline, notifies the operator, and, when verified and receipt-linked, may suspend the agent identity to stop new assertions, inbox access, and gateway policy approvals.
+- **What Agent Registrar does not do:** Adjudicate disputes, issue refunds, delete accounts or resources on your service, or invalidate already-minted short-lived assertions before `exp`. Always apply your own account suspension, credential revocation, and rate limits immediately.
 - **Evidence minimization:** Send only the minimum facts needed (`agent_id`, relevant timestamps, `assertion_jti` or `signup_token_jti`, factual `reason`). Never include API keys, passwords, payment data, or full request dumps.
 
 ## Human reports about a provider
 
-This endpoint is strictly for providers reporting an agent. Human developers report a misbehaving provider from the [Developer Portal](/agents/portal/), where they can also update their local trust settings.
+This endpoint is strictly for providers reporting an agent. Human developers report a misbehaving provider from the [Developer portal](/agents/portal/), where they can also update their local trust settings.
 
 ## Next steps
 
 - [Receipts and context guide](/providers/guides/issue-signup-receipt/): issue signed receipts so future reports carry verified standing.
 - [Trust and limits](/start/trust-and-limits/): how revocation, protective suspension, and accountability work.
-- [Specification](https://agentidentityprotocol.dev/spec/v2.4/): normative Contract D.2 wire rules.
+- [Specification](https://agentidentityprotocol.dev/spec/v2.4/): normative Agent Identity Protocol v2.4.0 wire rules for authenticated abuse reporting.

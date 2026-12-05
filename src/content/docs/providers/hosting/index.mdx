@@ -11,10 +11,10 @@ sidebar:
 Every provider host implements the same HTTP routes (plus optional re-login):
 
 1. `GET /.well-known/agent-signup.json` serves your discovery document (`endpoints.agent_signup` and optional `endpoints.agent_login`) with `200` and `application/json`, no authentication, and no redirects. `OPTIONS` on the same path answers the CORS preflight with `204` and no body.
-2. `POST /api/signup/agent` verifies the `Authorization: Bearer <jwt>` (`purpose: "signup"`) assertion against the broker's public JWKS, enforces issuer, audience, lifetime, scopes, `human.verified`, `delegation.accepted_rp_tos_url`, and `jti` replay protection, then resolves or creates your local account idempotently (returning an optional `handoff` on creation).
+2. `POST /api/signup/agent` verifies the `Authorization: Bearer <jwt>` (`purpose: "signup"`) signed identity token against the allowlisted issuer's public JWKS, enforces the issuer, audience, lifetime, scopes, a verified human owner (`human.verified`), accepted terms (`delegation.accepted_rp_tos_url`), and `jti` replay protection, then resolves or creates your local account idempotently (returning an optional `handoff` on creation).
 3. `POST /api/login/agent` (optional) verifies a `purpose: "login"` assertion, enforces single-use `jti`, checks `delegation.accepted_rp_tos_version` (`409 terms_reacceptance_required`) and existing accounts (`404 account_not_found`, never auto-linking pre-existing human accounts by email alone), and mints a fresh per-session bearer token and `handoff`.
 
-Complete runnable starters live in the public docs repository at [Provider examples](https://github.com/agentregistrar/docs/tree/main/examples). Each folder is standalone, and all four share one hardened `jose` verifier with `jku` and `x5u` rejection, allowlist-gated per-issuer JWKS lookup, `expectedPurpose` enforcement, and the claim checks below.
+Complete runnable starters live in the public docs repository at [Provider examples](https://github.com/agentregistrar/docs/tree/main/examples). Each folder is standalone, and all four share one hardened `jose` verifier with `jku` and `x5u` rejection, allowlist-gated per-issuer JWKS lookup, `expectedPurpose` enforcement, and the claim checks below. If you prefer a published helper package instead of copying the verifier file directly, you can verify incoming signed identity tokens with `@agentregistrar/provider@0.2.0`.
 
 ## Shared verification helper
 
@@ -559,7 +559,7 @@ export async function POST(request: Request) {
         error: "terms_reacceptance_required",
         expected_terms_version: termsVersion,
         terms_url: termsUrl,
-        error_description: "Terms of Service updated; re-attest via your broker.",
+        error_description: "Terms of Service updated; re-attest via your identity issuer.",
         retryable: false,
       },
       { status: 409, headers: NO_STORE },
@@ -625,7 +625,7 @@ npm run dev
 In another terminal, validate discovery on port `3003`:
 
 ```bash
-npx @agentregistrar/discovery@2.2.0 validate http://127.0.0.1:3003/.well-known/agent-signup.json --probe-jwks --probe-endpoints --json
+npx @agentregistrar/discovery@2.4.0 validate http://127.0.0.1:3003/.well-known/agent-signup.json --probe-jwks --probe-endpoints --json
 ```
 
 Expected: exit code `0`, `"valid": true`, and zero errors. Full source: [Next.js App Router starter](https://github.com/agentregistrar/docs/tree/main/examples/nextjs).
@@ -800,7 +800,7 @@ npm run dev
 In another terminal, validate discovery on port `3004`:
 
 ```bash
-npx @agentregistrar/discovery@2.2.0 validate http://127.0.0.1:3004/.well-known/agent-signup.json --probe-jwks --probe-endpoints --json
+npx @agentregistrar/discovery@2.4.0 validate http://127.0.0.1:3004/.well-known/agent-signup.json --probe-jwks --probe-endpoints --json
 ```
 
 Expected: exit code `0`, `"valid": true`, and zero errors. Full source: [Hono starter](https://github.com/agentregistrar/docs/tree/main/examples/hono).
@@ -968,7 +968,7 @@ npm run dev
 In another terminal, validate discovery on port `3005`:
 
 ```bash
-npx @agentregistrar/discovery@2.2.0 validate http://127.0.0.1:3005/.well-known/agent-signup.json --probe-jwks --probe-endpoints --json
+npx @agentregistrar/discovery@2.4.0 validate http://127.0.0.1:3005/.well-known/agent-signup.json --probe-jwks --probe-endpoints --json
 ```
 
 Expected: exit code `0`, `"valid": true`, and zero errors. Full source: [Express starter](https://github.com/agentregistrar/docs/tree/main/examples/express).
@@ -1195,7 +1195,7 @@ npm run dev
 `npm run dev` runs `wrangler dev --port 3006`, so Wrangler listens on `http://127.0.0.1:3006`. In another terminal, validate discovery:
 
 ```bash
-npx @agentregistrar/discovery@2.2.0 validate http://127.0.0.1:3006/.well-known/agent-signup.json --probe-jwks --probe-endpoints --json
+npx @agentregistrar/discovery@2.4.0 validate http://127.0.0.1:3006/.well-known/agent-signup.json --probe-jwks --probe-endpoints --json
 ```
 
 Expected: exit code `0`, `"valid": true`, and zero errors. Full source: [Cloudflare Workers starter](https://github.com/agentregistrar/docs/tree/main/examples/cloudflare-workers).
@@ -1224,10 +1224,11 @@ Expected: exit code `0`, `"valid": true`, and zero errors. Full source: [Cloudfl
 - **Persist accounts, sessions, and `jti`:** Replace the in-memory `Map` stores with unique database constraints on `(iss, human.id)`, `agent_id`, and `jti` (or D1 and Durable Objects on Workers) so restarts and concurrent requests stay idempotent, and enforce single-use `jti` on `POST /api/login/agent`. Each starter repository also includes the complete `POST /api/login/agent` route handler.
 - **Remove test overrides:** Leave `JWKS_URL_OVERRIDE` unset in production so keys always resolve from `<iss>/.well-known/jwks.json`.
 - **Do not cache signup or login responses:** Set `Cache-Control: no-store` on every `POST /api/signup/agent` and `POST /api/login/agent` response because responses may carry credentials or session tokens.
-- **Add optional receipts and context later:** Once signup works, see [Receipts and context guide](/providers/guides/issue-signup-receipt/) to return an RP-signed `signup_token` and a hash-pinned `context` pointer.
+- **Add optional receipts and context later:** Once signup works, see [Receipts and context guide](/providers/guides/issue-signup-receipt/) to return a provider-signed `signup_token` and a hash-pinned `context` pointer.
 
 ## Next steps
 
 - [Verify assertions](/providers/guides/verify-assertions/): test every failure code with a local JWKS fixture.
 - [Provider Portal](/providers/portal/): verify your domain and run the live setup test.
 - [Checklist and troubleshooting](/providers/troubleshooting/): run the full pre-launch checklist.
+- [Trust and limits](/start/trust-and-limits/): review key verification, domain verification tiers, and revocation boundaries.

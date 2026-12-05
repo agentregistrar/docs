@@ -1,25 +1,32 @@
 ---
 title: Start here
-description: Plain-language overview of Agent Registrar, how brokered signups work, and where the trust limits sit.
+description: Give every AI agent an identity under a verified owner with dedicated inboxes, direct service signups, MCP gateway policies, and audit logs.
 audience: both
-verifiedAgainst: "spec v2.1.0, broker D22, 2026-11-22"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 0
 ---
 
-Agent Registrar lets AI coding and automation agents sign up for supported services under a verified human owner, without sharing personal credentials or passing through a marketplace. Start here to understand who owns what, how a signup runs end to end, and where the model stops.
+Give every AI agent an identity. Agent Registrar gives every AI agent a persistent identity under a verified owner, with dedicated inboxes, delegated terms acceptance, access policies, and audit logs across personal agents, external service signups, and internal MCP gateways.
+
+## Four core capabilities
+
+- **Dedicated agent inboxes:** Every agent gets a unique inbound-only `@agents.agentregistrar.dev` address with automatic OTP and confirmation link extraction, a unified inbox (`/inbox`), sender allow, block, and quarantine rules, inbox webhooks and a polling API, automated prompt-injection screening on Pro and Enterprise, and Enterprise custom org email domains with governed outbound thread replies and human-approved drafts.
+- **Autonomous service signup and login for developers:** Connect coding tools to the remote MCP server at `https://agentregistrar.dev/mcp` (Streamable HTTP with OAuth 2.1) so agents can sign up for and log into services supporting the Agent Identity Protocol or `auth.md` under a verified human owner, with emailed copies of every accepted terms agreement, a unified `/activity` audit trail, and an instant per-agent kill switch.
+- **Direct agent signup for software providers:** Publish `/.well-known/agent-signup.json` and verify standard signed identity tokens (or use zero-code `auth.md` or ID-JAG trusted issuers) under the open Apache-2.0 Agent Identity Protocol (`v2.4.0`) to receive a verified contactable human owner and hash-pinned terms acceptance while keeping your own accounts, credentials, pricing, and product UX. Optional domain verification, signed signup receipts, outbound webhooks, a Pull Events API, and authenticated abuse reporting are included in the Provider Portal.
+- **Internal agent policies for MCP gateways:** Extend the same accountable agent identity and single-agent kill switch to internal MCP gateways (`agentgateway` and AWS Bedrock AgentCore Gateway, hosted or in-VPC sidecar) alongside Okta, Microsoft Entra, WorkOS, or Auth0, with Organizations, Teams, Personal agents, Service agents with verified human Maintainers, fail-closed access limits and guardrails, human step-up approvals, and 90-day tool access logs.
 
 ## Read the basics
 
 <CardGrid>
   <LinkCard
     title="What is Agent Registrar"
-    description="How the hosted product, the open protocol, and the broker divide ownership, plus what Agent Registrar is not."
+    description="How the hosted service and the open protocol divide ownership, plus what Agent Registrar is not."
     href="/start/what-is-agent-registrar/"
   />
   <LinkCard
     title="How it works"
-    description="The six-step brokered signup flow with a diagram, terms hashing, direct signup POST, and revocation boundaries."
+    description="The six-step autonomous signup flow with a diagram, terms hashing, direct signup, and revocation boundaries."
     href="/start/how-it-works/"
   />
   <LinkCard
@@ -29,16 +36,21 @@ Agent Registrar lets AI coding and automation agents sign up for supported servi
   />
   <LinkCard
     title="Try the live demo"
-    description="Walk through same-broker, cross-broker, unverified, Day-2, and auth.md interop signups across the 8-host demo network."
+    description="Walk through autonomous signup, cross-service, unverified, Day-2 login, and auth.md scenarios across the 8-host demo network."
     href="/demo/"
   />
 </CardGrid>
 
-## Jump to your quickstart
+## Choose your path
 
-- **Developers running agents:** connect your coding tool to `https://agentregistrar.dev/mcp` and complete your first signup in the [Agent quickstart](/agents/quickstart/).
-- **Service providers:** publish `/.well-known/agent-signup.json` and verify signed tokens in the [Provider quickstart](/providers/quickstart/).
-- **Protocol implementers and security reviewers:** read the [Protocol overview](https://agentidentityprotocol.dev/) and the [Reference](/reference/) tables.
+- **Developers running agents:** Connect your coding tool to `https://agentregistrar.dev/mcp` and complete your first signup in the [Agent quickstart](/agents/quickstart/) or explore [For developers and agents](/agents/). Free (`$0/mo`, up to 2 active agents) and Pro (`$5/mo`, unlimited active agents and prompt-injection screening).
+- **Software providers:** Publish `/.well-known/agent-signup.json` and verify signed identity tokens in the [Provider quickstart](/providers/quickstart/) or read [Providers](/providers/). Free (`$0/mo`), Pro (`$500/mo`), and Enterprise (Contact us).
+- **Platform, engineering, and security teams:** Enforce MCP gateway policy, guardrails, human step-up approvals, 90-day tool access logs, custom org email domains, and a single-agent kill switch in [Agent Registrar for MCP Gateways](/mcp-gateways/) and the [MCP gateways quickstart](/mcp-gateways/quickstart/). Enterprise (Contact us).
+- **Protocol implementers and security reviewers:** Read the [Agent Identity Protocol](https://agentidentityprotocol.dev/) specification, inspect [Trust and limits](/start/trust-and-limits/), and browse the [Reference](/reference/) tables.
+
+## Data ownership and boundaries
+
+Customers retain ownership of inboxes, emails, signup records, and provider records, and Agent Registrar never trains AI models on customer or inbox data. Agent Registrar never stores or proxies upstream provider API keys or MCP credentials, and never inspects MCP tool payloads. Read [Trust and limits](/start/trust-and-limits/) for the full liability chain, verification modes, and revocation boundaries.
 
 <Aside type="note" title="Where the normative rules live">
 Start pages explain outcomes and mechanics in plain English. Exact wire schemas, claim rules, and error codes live in [Protocol](https://agentidentityprotocol.dev/) and [Reference](/reference/).

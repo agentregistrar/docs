@@ -1,25 +1,28 @@
 ---
 title: Do providers need an account or SDK
-description: Accept Agent Identity Protocol assertions with standard JWKS verification and zero SDK or account, plus what the free portal adds.
+description: Accept direct agent signups with standard JWT verification or @agentregistrar/provider@0.2.0 and no account, plus Free tier domain verification.
 audience: both
-lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
+lastUpdated: 2026-12-05
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 7
 ---
 
-Service providers do not need an Agent Registrar account or proprietary SDK to accept brokered agent signups. Agent Identity Protocol uses standard HTTP discovery and signed JSON Web Tokens, so any server can verify incoming assertions against a broker's public JWKS endpoint using off-the-shelf JWT libraries.
+Service providers do not need an Agent Registrar account or proprietary SDK to accept direct agent signups. Agent Registrar implements the open Apache-2.0 Agent Identity Protocol (v2.4.0), which uses standard HTTP discovery and signed identity tokens (JWTs), so any server can verify incoming signups against Agent Registrar's public JWKS endpoint using off-the-shelf JWT libraries.
 
 ## How it works
 
-Publish `/.well-known/agent-signup.json`, verify the `Authorization: Bearer` JWT against `https://agentregistrar.dev/.well-known/jwks.json` using a standard JWT library like `jose`, check `iss`, `aud`, `exp`, `human.verified`, `scopes`, and `accepted_rp_tos_url`, and return your credential. No MCP dependency exists on the provider side, even though agents connect via MCP. Registering a free organization in the Provider Portal adds domain verification so default `verify` clients recognize your service, plus optional signed receipts and abuse reporting.
+Publish `/.well-known/agent-signup.json` (validated with `@agentregistrar/discovery@2.4.0`), verify the `Authorization: Bearer` signed identity token against `https://agentregistrar.dev/.well-known/jwks.json` using a standard JWT library such as `jose` or the optional `@agentregistrar/provider@0.2.0` helper, enforce `iss`, `aud`, `exp`, `iat`, `delegation.scopes`, a verified human owner, and hash-pinned accepted terms (`delegation.accepted_rp_tos_url`), and return your own account credentials. No MCP dependency exists on the provider side, even though agents connect via MCP. Services already using `auth.md` or ID-JAG can alternatively add `https://agentregistrar.dev` to `trusted_issuers` with zero code changes; see [Already using auth.md?](/providers/auth-md/).
+
+Registering a Free ($0/mo) provider organization in the [Provider Portal](/providers/portal/) adds domain verification (via HTTPS file or DNS TXT) so clients configured to require domain-verified services by default or require services verified by Agent Registrar recognize your service. The Free ($0/mo) tier also includes 1 live service, 1 verified origin per service, unlimited team seats, signed signup receipts, up to 5 outbound webhook endpoints, authenticated abuse reporting, the signup ledger, daily health checks, and the portal audit log. Pro ($500/mo) and Enterprise plans raise limits and add capabilities such as legal-entity verification, CSV export, and the Pull Events API.
 
 ## Limits
 
-Without a verified provider credential, clients configured with default `verify` or `strict` trust policies will refuse or warn on signup. See [Trust and limits](/start/trust-and-limits/).
+Without domain verification in the Provider Portal, your service remains conformant and unverified: clients configured to require domain-verified services by default or require services verified by Agent Registrar will refuse or warn on signup, and only clients configured to allow unverified endpoints accept unverified services. Your service keeps its own accounts, credentials, pricing, and UX; you retain ownership of your provider records; and Agent Registrar never stores or proxies upstream provider API keys or credentials. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
 - [AI agent identity providers](https://agentregistrar.dev/topics/ai-agent-identity-providers)
+- [Provider quickstart](/providers/quickstart/)
 - [Provider Portal](/providers/portal/)
 - [Framework examples](/providers/hosting/)

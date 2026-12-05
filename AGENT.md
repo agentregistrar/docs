@@ -26,7 +26,7 @@ Canonical sources live outside this repo. Do not restate normative text here.
 | :--- | :--- |
 | Agent Identity Protocol (`agent-identity-protocol`) | `agentregistrar/spec` at the pinned tag, rendered at `https://agentidentityprotocol.dev` |
 | Discovery JSON Schema | `agentregistrar/spec/agent-signup.schema.json` at the pinned revision; served with CORS at `https://agentidentityprotocol.dev/schemas/agent-signup.schema.json` (docs does not mirror it) |
-| Broker behavior, MCP tools, portal | Deployed service at `https://agentregistrar.dev` and shared protocol/MCP schemas |
+| Hosted service behavior, MCP tools, portal | Deployed service at `https://agentregistrar.dev` and shared protocol/MCP schemas |
 | Visual system | [`THEME.md`](./THEME.md) |
 
 The docs own explanation, onboarding, and lookup. They never own the contract.
@@ -185,29 +185,46 @@ Every page picks **one primary persona**, **one job to be done**, and **one
 voice tier**. Never dump Tier 3 wire jargon onto a Tier 1 front-door page, and
 never dilute Tier 3 protocol specs into vague prose.
 
-### 7.1 Four core personas
+### 7.1 Personas
 
-1. **Providers (co-primary):** Founders, product/backend/growth engineers who
-   want agents to sign up directly on their own domain with accountable humans,
-   auditable terms acceptance, and standard JWT verification.
-2. **Developers running agents (co-primary):** Software engineers and builders
-   running MCP coding tools (Claude Code, Cursor, OpenCode, Codex CLI, Gemini
-   CLI, Antigravity CLI, VS Code, Zed, OpenClaw, Hermes, Cline, Goose, Claude
-   Desktop, ChatGPT) who want 60-second setup, emailed terms copies, a per-agent
-   kill switch, and no third-party credential vault.
-3. **Protocol implementers and security reviewers (secondary):** Spec readers,
-   second-broker builders, and security/legal reviewers auditing exact wire
-   contracts, error tables, and threat models.
-4. **AI coding agents (secondary):** LLMs consuming `/llms.txt`, per-page
-   Markdown, Agent Skills, and MCP resources to connect MCP or implement and
-   validate discovery endpoints.
+Pick one primary persona per page from the three primary personas (P1-P3); P4 and P5 are secondary personas:
+
+- **P1 Developers running agents (primary):** Software engineers and builders
+  running MCP coding tools (Claude Code, Cursor, OpenCode, Codex CLI, Gemini
+  CLI, Antigravity CLI, VS Code, Zed, OpenClaw, Hermes, Cline, Goose, Claude
+  Desktop, ChatGPT) who want 60-second setup, dedicated
+  `@agents.agentregistrar.dev` inboxes, emailed copies of every accepted terms
+  agreement, a unified `/activity` audit trail, and an instant per-agent kill
+  switch with no third-party credential vault. Pricing: Free ($0/mo, up to 2
+  active agents), Pro ($5/mo, unlimited active agents and prompt-injection
+  screening).
+- **P2 Software providers (primary):** Founders, product, backend, and growth
+  engineers who want agents to sign up directly on their own domain with a
+  verified contactable human owner, hash-pinned terms acceptance, optional
+  domain/entity verification, and standard JWT verification (or zero-code
+  `auth.md` / ID-JAG) while keeping their own accounts, credentials, pricing,
+  and UX. Pricing: Free ($0/mo), Pro ($500/mo), Enterprise (Contact us).
+- **P3 Platform, engineering, and security teams (primary):** Enterprise teams
+  deploying Agent Registrar for MCP Gateways (`agentgateway`, AWS Bedrock
+  AgentCore Gateway, hosted or in-VPC sidecar) alongside Okta, Microsoft Entra,
+  WorkOS, or Auth0 to govern Organizations, Teams, Personal agents, and Service
+  agents with verified human Maintainers, fail-closed access limits and
+  guardrails, human step-up approvals, 90-day tool access logs, a single-agent
+  kill switch, custom org email domains with governed outbound, and
+  prompt-injection screening. Pricing: Enterprise (Contact us).
+- **P4 Protocol implementers and security reviewers (secondary):** Spec readers,
+  independent protocol implementers, and security/legal reviewers auditing exact
+  wire contracts, error tables, and threat models.
+- **P5 AI coding agents (secondary):** LLMs consuming `/llms.txt`, per-page
+  Markdown, Agent Skills, and MCP resources to connect MCP, run autonomous
+  signups, or implement and validate discovery endpoints.
 
 ### 7.2 Four-tier voice and jargon model
 
 | Tier | Vocabulary and depth | Docs surfaces |
 | :--- | :--- | :--- |
-| **Tier 1: Plain & Outcome-First** | Plain English. Lead with the problem, outcome, and ease of use. Say *signed identity token*, *audit trail*, *emailed copy of the terms*, *provider* / *service*, *kill switch*. Avoid `Ed25519`, `JWS`, `Contract A-I`, `relying party`, `attestation`. | Docs home (`/`), `/start/` (`what-is-agent-registrar`, `how-it-works`), `/agents/` (`index`, `quickstart`, `install`, `portal`), `/providers/` (`index`) |
-| **Tier 2: Guided Implementation** | Practical developer steps, copy-paste code, exact config keys, CLI commands, and portal workflows. Introduce protocol identifiers (`JWKS`, `aud`, `accepted_rp_tos_hash`, `verify`/`strict`) only when the step requires them. | `/demo/`, `/agents/` (`inbox-and-verification`, `credentials-and-recovery`, `troubleshooting`), `/providers/` (`quickstart`, `portal`, `hosting`, `guides/*`, `troubleshooting`) |
+| **Tier 1: Plain & Outcome-First** | Plain English. Lead with the problem, outcome, and ease of use ("Give every AI agent an identity."). Say *signed identity token*, *audit trail*, *emailed copy of the terms*, *provider* / *service*, *unified inbox*, *kill switch*, *MCP gateway policy*. Avoid `Ed25519`, `JWS`, `Contract A-I`, `relying party`, `attestation`, internal enums, and "broker"/"brokered". | Docs home (`/`), `/start/` (`index`, `what-is-agent-registrar`, `how-it-works`), `/agents/` (`index`, `quickstart`, `portal`, `features-and-limits`), `/providers/` (`index`), `/mcp-gateways/` (`index`, `quickstart`), `/faq/*` |
+| **Tier 2: Guided Implementation** | Practical developer steps, copy-paste code, exact config keys, CLI commands, and portal workflows. Introduce protocol identifiers (`JWKS`, `aud`, `accepted_rp_tos_hash`, `verify`/`strict`) only when the step requires them, and use plain-English translations in surrounding prose. | `/demo/`, `/agents/` (`inbox-and-verification`, `credentials-and-recovery`, `troubleshooting`), `/providers/` (`quickstart`, `portal`, `auth-md`, `prompt-kit`, `events-and-audit`, `webhooks`, `troubleshooting`), `/mcp-gateways/` (`organizations-and-agents`, `gateway-integrations`, `approvals-and-audit`, `cli-and-sidecar`) |
 | **Tier 3: Protocol, Reference & Trust** | Terse, unambiguous specification and lookup prose. Full normative terms (`agent-identity-protocol`, `protocol_version: "2.0"`, `Ed25519`, `JWS`, `Contract A-I`, `relying party (RP)`), complete error tables, explicit threat models and known limits. | `/start/trust-and-limits/`, `/reference/*`, and the external pages at `https://agentidentityprotocol.dev` |
 | **Tier 4: Machine-Readable Agent Instructions** | Terse, deterministic checklists, exact MCP tool names, exact schemas, explicit do/do-not rules, and verification commands. Zero narrative fluff. | `skills/*/SKILL.md`, `/llms.txt`, `/<slug>/index.md` |
 
@@ -230,6 +247,39 @@ never dilute Tier 3 protocol specs into vague prose.
   theme toggle, no local colors (see `THEME.md`).
 - No overclaims: do not describe an SDK, hosted API, SLA, KYC check, safety
   endorsement, or capability that does not exist.
+- **Retired "broker" / "brokered" / "brokerage" terminology:** In Tiers 1-2
+  (`/`, `/start/*`, `/agents/*`, `/providers/*`, `/mcp-gateways/*`, `/faq/*`),
+  never call Agent Registrar a "broker" or signup "brokered"; use Agent
+  Registrar, hosted service / hosted platform, autonomous signup (developer
+  view), and direct agent signup (provider/general view). Restrict "broker"
+  strictly to: (a) Tier 3 Agent Identity Protocol specification role references
+  ("In the Agent Identity Protocol specification, the issuer role is called a
+  broker; Agent Registrar implements this role."), (b) literal
+  URLs/endpoints/paths/slugs (`/api/broker/report-abuse`,
+  `/.well-known/agent-broker.json`, `/reference/broker-http/`), and (c) Demo
+  Network sandbox host/component names (`agentregistrardemobroker.com`, Sandbox
+  Broker Alpha, Sandbox Broker Beta).
+- **Plain-English Tier 1-2 translation (zero internal enum leakage):**
+  - `legal_only` / `off` -> "forward legal and billing notices to your email, or
+    keep all mail in the unified inbox"
+  - `human.verified` -> "verified human owner" / "verified email owner"
+  - `verify` / `strict` / `allow_unverified` -> "require domain-verified
+    services by default, require services verified by Agent Registrar, or allow
+    unverified endpoints"
+  - `Contract A-I` -> "discovery document", "signed identity token", "signup
+    receipt", "context guide" (reserve `Contract A-I` for Tier 3 only)
+- **Backtick hygiene:** Backticks ONLY on literal code, URLs, file paths, CLI
+  commands, HTTP headers, npm package names, MCP tool names, and exact API
+  fields (Tiers 2-4). Never backtick normal product nouns (Gateway,
+  Organization, Team, Maintainer, Personal agent, Service agent, access policy,
+  access limit, guardrail, step-up approval, tool access log, allowed callers,
+  unified inbox, kill switch, signed identity token, audit trail).
+- **Canonical tagline & data boundaries:** Tagline is "Give every AI agent an
+  identity." (retire "agent identity, brokered."). Customers retain ownership
+  of inboxes, emails, signup records, and provider records; Agent Registrar
+  never trains AI models on customer or inbox data, never stores or proxies
+  upstream provider API keys or MCP credentials, and never inspects MCP tool
+  payloads.
 
 ## 8. Agent surface
 

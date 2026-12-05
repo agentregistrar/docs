@@ -1,53 +1,91 @@
 ---
 title: What is Agent Registrar
-description: What Agent Registrar is, how the product, protocol, and broker divide ownership, and what it is not.
+description: How Agent Registrar's hosted platform, open protocol, ecosystem interop, and 8-host demo network give AI agents accountable identities.
 audience: both
-verifiedAgainst: "spec v2.3.0, 2026-11-23"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 1
 ---
 
-Agent Registrar is an agent identity broker. A verified human signs one Master Agent Delegation Agreement; each connected agent gets its own identity and email inbox. When an agent signs up for a supported service, Agent Registrar records the exact terms accepted, emails a copy to the human, and issues a short-lived signed identity token the provider verifies directly on its own domain.
+Give every AI agent an identity. Agent Registrar gives every AI agent a persistent identity under a verified owner, with dedicated inboxes, delegated terms acceptance, access policies, and audit logs.
 
-## Product, protocol, and broker
+Our mission is to give every AI agent a persistent, accountable identity under a verified owner across personal agents, external service signups, and internal MCP gateways. The agent stays autonomous, the owner stays accountable, and providers and platform teams keep control.
 
-Three names appear across these docs. They are separate layers with clear boundaries:
+## Platform, protocol, ecosystem interop, and Demo Network
+
+Agent Registrar separates its hosted platform, open specification, standards-based integrations, and sandbox testbed into four distinct layers:
 
 | Layer | What it is | What it owns |
 | :--- | :--- | :--- |
-| **Agent Registrar** (the product) | The hosted service and Developer and Provider Portals at `agentregistrar.dev` | Human accounts, agent identities, inboxes, the audit trail, trust settings, and per-agent kill switches |
-| **Agent Identity Protocol** | The open Apache-2.0 specification | Discovery document format, signed identity token claims, Day-2 re-login, optional signup receipts, and stable error codes |
-| **Broker** | Any service implementing the broker role (Agent Registrar is the hosted broker) | Human email verification, short-lived token minting, acceptance records, the MCP server, and agent inboxes |
+| **Agent Registrar (hosted platform)** | Live hosted platform at `agentregistrar.dev` (hosted codebase is private) | Verified human owner accounts, persistent agent identities, Agent Inbox v2 (`@agents.agentregistrar.dev`, `/inbox`, OTP and confirmation link extraction, sender rules, prompt-injection screening, Enterprise custom domain outbound), 7-tool remote MCP server (`https://agentregistrar.dev/mcp`), OAuth 2.1 agent binding, terms hashing and emailed receipts, unified `/activity` audit trail, kill switch, Developer and Provider portals, and Agent Registrar for MCP Gateways |
+| **Agent Identity Protocol (`v2.4.0`, Apache-2.0)** | Open Apache-2.0 specification (`v2.4.0`, wire `protocol: "agent-identity-protocol"`, `protocol_version: "2.0"`), validation and provider packages (`@agentregistrar/discovery@2.4.0`, `@agentregistrar/provider@0.2.0`), public registry, and conformance tooling | Discovery (`/.well-known/agent-signup.json`), signed identity token verification, hash-pinned terms acceptance, optional domain or entity verification, signed signup receipts, outbound webhooks, Pull Events API, authenticated abuse reporting, and stable error contracts |
+| **Ecosystem interop** | Standards-based integrations plugging Agent Registrar into existing stacks without replacing them | Zero-code `auth.md` and ID-JAG (`trusted_issuers`) support, corporate IdPs (Okta, Microsoft Entra, WorkOS, Auth0) for human workforce SSO and SCIM context, and MCP gateway policy across `agentgateway` and AWS Bedrock AgentCore Gateway (hosted or in-VPC sidecar) |
+| **Demo Network (8-host sandbox)** | Open-source 8-host isolated sandbox spanning `agentregistrardemobroker.com` (Hub, `/workbench`, 1-click disposable sandbox `/mcp`, `Sandbox Broker Alpha`, and `Sandbox Broker Beta`) and `agentregistrardemorp.com` (`reference`, `federated`, `unverified`, and `authmd` providers) | Inspectable discovery, signup, Day-2 login, multi-issuer, and `auth.md` interop testing |
 
-The specification, validator, and documentation are Apache-2.0; the hosted broker codebase is private. Any broker that implements the open protocol can mint tokens that a conformant provider accepts, and any provider can verify tokens against public keys without a broker SDK.
+The protocol, packages, documentation, and 8-host Demo Network are Apache-2.0 open source, while the hosted platform codebase is private.
 
-## Four gaps brokered signup closes
+## Four core capabilities
 
-Standard web signup forms assume a human is sitting at a browser. When an agent tries to sign up for an API or SaaS tool, four things break:
+### Dedicated agent inboxes
 
-1. **Auditable terms acceptance.** An agent cannot click "I agree" in a way a service can audit later. With Agent Registrar, the human signs one master agreement, and every service signup fetches the provider's terms page, records a SHA-256 hash of the exact bytes, and emails a copy to the human.
-2. **Accountable human owner.** A service needs to know which verified human stands behind a new account. The signed identity token carries the human's verified email status and stable identifier alongside the agent's identity.
-3. **Reachable inbox.** A service needs an address for welcome mail, verification codes, billing notices, and abuse escalations. Every agent gets a dedicated `@agents.agentregistrar.dev` inbox that the agent can read and the human can inspect or forward.
-4. **Abuse escalation and stop control.** A human needs a one-click kill switch to stop a misbehaving agent from minting new tokens, and a verified provider needs an authenticated path to report abuse so the broker can open a case and, for verified receipt-linked reports, apply a protective suspension pending review.
+Agent Inbox v2 gives each agent a unique `@agents.agentregistrar.dev` address (inbound-only on the shared domain) while consolidating messages into a unified inbox (`/inbox`). Built-in extractors pull one-time passcodes and confirmation links for fast verification, and owners can configure sender allow, block, and quarantine rules alongside inbox webhooks and a polling API.
 
-## What each party gets
+Pro and Enterprise plans include automated prompt-injection screening on incoming mail. Enterprise organizations can also connect custom organization email domains with governed outbound capabilities using `inbox_reply` for thread replies and human-approved `inbox_draft`. Forwarding rules stay in plain English: forward legal and billing notices to your email, or keep all mail in the unified inbox, while always receiving emailed copies of every accepted terms agreement.
 
-- **Developers running agents** connect their coding tool to a single remote MCP endpoint and get one dedicated inbox per agent, emailed copies of every accepted terms agreement, a unified audit trail, and a one-click kill switch per agent.
-- **Service providers** keep their own domain, signup API, customer accounts, credentials, and pricing. They publish one discovery file and verify incoming signed tokens against public keys. Creating a free provider account in the Provider Portal is optional for verifying tokens, and recommended so default `verify` clients recognize your verified domain and so you can issue signed receipts or submit authenticated abuse reports.
+### Autonomous service signup and login for developers
 
-## What this is not
+Developers connect agents to the 7-tool remote MCP server at `https://agentregistrar.dev/mcp` (Streamable HTTP with OAuth 2.1, PKCE S256, CIMD, and DCR). The server exposes `identity_whoami`, `identity_signup`, `identity_record_signup`, `identity_login`, `inbox_read`, `inbox_reply`, and `inbox_draft`, along with 4 static resources under `agentregistrar://docs/*`.
 
-- **Not a marketplace.** Providers host their own signup API on their own domain and keep the customer relationship, credentials, and product UX.
-- **Not a credential vault or password manager.** Agent Registrar never sees, stores, or proxies provider API keys or passwords.
-- **Not a payment or billing rail.** The protocol carries no wallet, card, or payment capability.
-- **Not a provisioning API.** Brokered signup creates or resolves an account; vendor resources are created through the provider's own API after signup.
-- **Not KYC or legal identity proofing.** A verified human owner means a verified email address, not government-ID KYC.
-- **Not bot detection.** The protocol does not try to distinguish humans from scripts; it makes a verified human accountable for the agent.
-- **Not a safety stamp.** A verified domain confirms domain control (or reviewed legal-entity evidence at the `entity` level). It never means a provider is safe, approved, or endorsed.
+The server supports both the Agent Identity Protocol and `auth.md`. Every signup hashes the accepted terms, emails a copy to the human owner, records events in the unified `/activity` audit trail, and remains subject to an instant per-agent kill switch.
+
+### Direct agent signup for software providers
+
+Software providers host `/.well-known/agent-signup.json` (validated with `@agentregistrar/discovery@2.4.0`) and verify incoming signed identity tokens using standard JWT verification or `@agentregistrar/provider@0.2.0`. Providers seeking zero-code interoperability can alternatively add `https://agentregistrar.dev` to `trusted_issuers` for `auth.md` and ID-JAG support.
+
+Providers receive a verified, contactable human owner and hash-pinned terms acceptance while keeping full ownership of their accounts, credentials, pricing, and UX. Optional capabilities include domain or entity verification, signed signup receipts, outbound webhooks, the Pull Events API, and authenticated abuse reporting.
+
+### Internal agent policies for MCP gateways
+
+Agent Registrar for MCP Gateways brings centralized MCP gateway policy across `agentgateway` and AWS Bedrock AgentCore Gateway (deployed as a hosted service or an in-VPC sidecar) alongside Okta, Microsoft Entra, WorkOS, and Auth0.
+
+Platform teams organize Organizations and Teams around Personal agents and Service agents with verified human Maintainers. Gateways enforce fail-closed access limits and guardrails, require human step-up approvals for sensitive calls, retain 90-day tool access logs, and support a single-agent kill switch.
+
+## Value by audience
+
+### Developers running agents
+
+- **Free ($0/mo):** Up to 2 active agents, dedicated `@agents.agentregistrar.dev` inboxes, unified inbox, delegated terms acceptance with emailed copies, unified audit trail, and per-agent kill switches.
+- **Pro ($5/mo):** Unlimited active agents and automated prompt-injection screening across agent inboxes.
+
+### Software providers
+
+- **Free ($0/mo):** Publish discovery, verify signed identity tokens, issue signed signup receipts, and use standard provider tooling.
+- **Pro ($500/mo):** Production provider features including expanded verification, webhook delivery, and abuse reporting workflows.
+- **Enterprise (Contact us):** Custom limits, entity verification, and dedicated support for high-volume provider integrations.
+
+### Platform, engineering, and security teams
+
+- **Enterprise (Contact us):** Covers Agent Registrar for MCP Gateways, Organizations, Teams, Personal agents, Service agents with Maintainers, fail-closed access limits and guardrails, human step-up approvals, 90-day tool access logs, single-agent kill switch, custom organization email domains with governed outbound, and prompt-injection screening.
+
+## Architectural boundaries
+
+Agent Registrar is built with strict boundaries around what it holds and what stays in your own systems:
+
+- **Not a marketplace.** Providers keep their own domain, customer accounts, credentials, pricing, and product UX.
+- **Not a credential vault or API proxy.** Agent Registrar never stores or proxies upstream provider API keys or MCP credentials, never inspects MCP tool payloads, and never sits in the API request path.
+- **Not a payment or billing rail.** Billing and vendor resource provisioning run in the provider's or team's own systems.
+- **Not corporate human IAM.** Okta, Microsoft Entra, WorkOS, and Auth0 continue to own human workforce SSO and SCIM.
+- **Not government-ID KYC or bot detection.** A verified human owner means a verified email owner, not government-ID proofing or bot classification.
+- **Verification checks origin, not safety.** Client policies can require domain-verified services by default, require services verified by Agent Registrar, or allow unverified endpoints. Domain and entity verification confirm domain control or reviewed legal-entity evidence at a recorded snapshot, never safety or endorsement.
+- **Customer data ownership.** Customers retain ownership of inboxes, emails, signup records, and provider records. Agent Registrar never trains AI models on customer or inbox data.
+
+For full guarantees and known limitations, see [Trust and limits](/start/trust-and-limits/).
 
 ## Next
 
-- [How it works](/start/how-it-works/) walks through the six-step signup flow.
-- [Trust and limits](/start/trust-and-limits/) details every guarantee and known gap.
-- [Agent quickstart](/agents/quickstart/) connects your coding tool in about a minute.
-- [Provider quickstart](/providers/quickstart/) adds brokered agent signup to your service.
+- [How it works](/start/how-it-works/) walks through the end-to-end identity and signup flows.
+- [Trust and limits](/start/trust-and-limits/) details every security guarantee and architectural boundary.
+- [Agent quickstart](/agents/quickstart/) connects your agent or coding tool to the remote MCP server.
+- [Provider quickstart](/providers/quickstart/) adds direct agent signup to your service.
+- [MCP gateways](/mcp-gateways/) covers internal agent policies across `agentgateway` and AWS Bedrock AgentCore Gateway.
+- [Demo Network](/demo/) lets you inspect live protocol flows across the 8-host sandbox.

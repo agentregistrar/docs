@@ -10,12 +10,12 @@ sidebar:
 
 import DemoNetworkDiagram from "../../../components/diagrams/DemoNetworkDiagram.astro";
 
-The Demo Network is a deployed 8-host open-source testbed for Agent Identity Protocol and `auth.md` interoperability, published at [agentregistrar/demo-network](https://github.com/agentregistrar/demo-network) (Apache-2.0). It pairs two sandbox brokers with four simulated relying parties (three Agent Identity Protocol providers plus one `auth.md` provider), a live runner, and a Provider Workbench so you can test same-broker, cross-broker, unverified-policy, Day-2 lifecycle, abuse kill-switch, and `auth.md` ID-JAG flows without touching production accounts.
+The Demo Network is a deployed 8-host open-source testbed for Agent Identity Protocol and `auth.md` interoperability, published at [agentregistrar/demo-network](https://github.com/agentregistrar/demo-network) (Apache-2.0). It pairs Sandbox Broker Alpha and Sandbox Broker Beta with four simulated relying parties (three Agent Identity Protocol providers plus one `auth.md` provider), a live runner, and a Provider Workbench so you can test same-broker, cross-broker, unverified-policy, Day-2 lifecycle, abuse kill switch, and `auth.md` ID-JAG flows without touching production accounts.
 
 All eight hosts are **completely isolated** from production `agentregistrar.dev` and are **simulated third parties** operated as a public sandbox. They use disposable accounts, a virtual in-database inbox, zero real emails, and automatic TTL cleanup. They carry no provisioning, billing, SLA, uptime, or endorsement claims.
 
 <Aside type="note" title="Strict sandbox isolation">
-Nothing you run on the Demo Network writes to your real `agentregistrar.dev` account or sends real email. To test against production accounts and real providers, connect `https://agentregistrar.dev/mcp` in the [Agent quickstart](/agents/quickstart/).
+Nothing you run on the Demo Network writes to your real `agentregistrar.dev` account or sends real email. The disposable sandbox `/mcp` endpoint (`https://alpha.agentregistrardemobroker.com/mcp`) uses a 2-hour bearer token (no OAuth or DCR) and exposes 5 core identity and inbox tools (`identity_whoami`, `identity_signup`, `identity_login`, `identity_record_signup`, and `inbox_read`) backed by the Virtual Inbox. Production `https://agentregistrar.dev/mcp` uses OAuth 2.1 and exposes 7 tools (adding `inbox_reply` and `inbox_draft` for verified Enterprise custom organization domains) plus 4 static documentation resources (`agentregistrar://docs/*`). To test against production accounts and real providers, connect `https://agentregistrar.dev/mcp` in the [Agent quickstart](/agents/quickstart/).
 </Aside>
 
 ## Eight live hosts
@@ -23,15 +23,15 @@ Nothing you run on the Demo Network writes to your real `agentregistrar.dev` acc
 | Host | Role | Registered with | Attestation | What it provides |
 | :--- | :--- | :--- | :--- | :--- |
 | [Hub & Workbench](https://agentregistrardemobroker.com) | Hub UI | n/a | n/a | Live 8-host status, 6-scenario Live Runner, Wire Inspector, Virtual Inbox drawer, and `/workbench` |
-| [Sandbox Broker Alpha](https://alpha.agentregistrardemobroker.com/.well-known/agent-broker.json) | Human/agent sandbox broker | Home sandbox broker | Issues broker-managed attestations | Contract A and `auth.md` ID-JAG assertions, RFC 8935 SET push, disposable `/mcp`, JWKS, status, receipts, and abuse endpoint |
-| [Sandbox Broker Beta](https://beta.agentregistrardemobroker.com/.well-known/agent-broker.json) | Provider sandbox broker | RP-only broker | Issues Contract G attestations | Independent broker issuing provider-managed attestations for cross-broker federation |
+| [Sandbox Broker Alpha](https://alpha.agentregistrardemobroker.com/.well-known/agent-broker.json) | Human/agent sandbox broker | Home sandbox broker | Issues Alpha-managed attestations (`mode: "broker"`) | Signed identity tokens and `auth.md` ID-JAG assertions, RFC 8935 SET push, 5-tool disposable `/mcp`, JWKS, status, signup receipts, and abuse endpoint |
+| [Sandbox Broker Beta](https://beta.agentregistrardemobroker.com/.well-known/agent-broker.json) | Provider sandbox broker | RP-only sandbox broker | Issues provider attestations (`mode: "provider"`) | Independent sandbox broker issuing provider-managed attestations for cross-broker federation |
 | [Demo RP Directory](https://agentregistrardemorp.com) | RP landing | None | None | Live directory and status probes for the simulated relying parties |
 | [Reference Provider](https://reference.agentregistrardemorp.com/.well-known/agent-signup.json) | Reference RP | Alpha | Alpha, `mode: "broker"` | `audience: "demo-reference"`; Day-2 `/api/login/agent`, `ref_sess_` tokens, `/api/widgets`, `/docs/SKILL.md`, `/auth.md` reverse-discovery stub |
 | [Federated Provider](https://federated.agentregistrardemorp.com/.well-known/agent-signup.json) | Federated RP | Beta | Beta issues; RP hosts `mode: "provider"` | `audience: "demo-federated"`; `issuer_allowlist` trusts Alpha; cross-broker receipt to Alpha |
 | [Unverified Provider](https://unverified.agentregistrardemorp.com/.well-known/agent-signup.json) | Minimal RP | Neither | None | `audience: "demo-unverified"`; omits `attestation` to test `verify`, `strict`, `no_verify`, and `blocked` |
 | [Demo auth.md Provider](https://authmd.agentregistrardemorp.com/.well-known/oauth-protected-resource) | `auth.md` RP | None (`trusted_issuers` includes Alpha) | None | RFC 9728 PRM, RFC 8414 `agent_auth` + toggleable `op_tos_uri`, `/auth.md`, `/agent/identity`, `/oauth2/token`, `/agent/event/notify` (SET push), `/api/resource` |
 
-A verified native provider publishes an optional `attestation` source object in discovery, never the token itself. **Reference Provider** uses broker-managed mode via Sandbox Broker Alpha, and **Federated Provider** uses provider-managed mode where Sandbox Broker Beta signs the Contract G attestation and Federated Provider hosts it at `https://federated.agentregistrardemorp.com/.well-known/agent-rp-attestation.json`. **Unverified Provider** omits `attestation`. **Demo auth.md Provider** exposes RFC 9728 / RFC 8414 `agent_auth` endpoints instead of `/.well-known/agent-signup.json` and trusts Sandbox Broker Alpha's key in `trusted_issuers`.
+A verified native provider publishes an optional `attestation` source object in discovery, never the token itself. **Reference Provider** uses Alpha-hosted verification (`mode: "broker"`) via Sandbox Broker Alpha, and **Federated Provider** uses provider-hosted verification (`mode: "provider"`) where Sandbox Broker Beta signs the provider attestation and Federated Provider hosts it at `https://federated.agentregistrardemorp.com/.well-known/agent-rp-attestation.json`. **Unverified Provider** omits `attestation`. **Demo auth.md Provider** exposes RFC 9728 / RFC 8414 `agent_auth` endpoints instead of `/.well-known/agent-signup.json` and trusts Sandbox Broker Alpha's key in `trusted_issuers`.
 
 All four simulated providers share the registrable domain `agentregistrardemorp.com`. Their origins and audiences are separate, though they are not isolated from each other at the DNS boundary.
 
@@ -45,7 +45,7 @@ Your disposable sandbox agent runs on Sandbox Broker Alpha. Reference Provider i
 
 <DemoNetworkDiagram variant="sequence" />
 
-Alpha serves the sandbox agent and verifies Beta's Contract G attestation against Beta's metadata and JWKS. Beta never mints a Contract A assertion in this flow. Federated Provider verifies Alpha's assertion against Alpha's JWKS, signs a receipt with its Beta-attested key, and posts the receipt plus the exact Beta attestation to Alpha (or returns `signup_token` for the agent to record). Alpha verifies the Beta attestation and key, then records the receipt.
+Alpha serves the sandbox agent and verifies Beta's provider attestation against Beta's metadata and JWKS. Beta never mints a signed identity token in this flow. Federated Provider verifies Alpha's assertion against Alpha's JWKS, signs a receipt with its Beta-attested key, and posts the receipt plus the exact Beta attestation to Alpha (or returns `signup_token` for the agent to record). Alpha verifies the Beta attestation and key, then records the receipt.
 
 ## Hub Runner and Provider Workbench
 
@@ -55,11 +55,11 @@ The [Demo Network Hub](https://agentregistrardemobroker.com) lets you run and in
 
 Open [agentregistrardemobroker.com](https://agentregistrardemobroker.com) to step through all six scenarios with the built-in **Wire Inspector** (raw discovery JSON, JWT headers/claims, HTTP requests/responses) and **Virtual Inbox** drawer:
 
-1. **`same-broker`**: Sandbox Broker Alpha mints a Contract A assertion for **Reference Provider** (`demo-reference`), verifies Alpha's broker-managed attestation, creates an account with a `ref_sess_` token, calls `/api/widgets`, and records the receipt.
-2. **`cross-broker`**: Alpha verifies **Federated Provider** (`demo-federated`) using Sandbox Broker Beta's provider-managed Contract G attestation, mints an assertion, and ingests the Beta-attested cross-broker receipt.
+1. **`same-broker`**: Sandbox Broker Alpha mints a signed identity token for **Reference Provider** (`demo-reference`), verifies Alpha's hosted attestation, creates an account with a `ref_sess_` token, calls `/api/widgets`, and records the signup receipt.
+2. **`cross-broker`**: Alpha verifies **Federated Provider** (`demo-federated`) using Sandbox Broker Beta's provider-hosted attestation, mints a signed identity token, and ingests the Beta-attested cross-broker signup receipt.
 3. **`unverified-policy`**: Alpha evaluates **Unverified Provider** (`demo-unverified`) across `verify`, `strict`, `no_verify`, and `blocked` policies.
 4. **`day2-lifecycle`**: Exercises Day-2 `POST /api/login/agent` on Reference Provider with strict `jti` replay protection, `terms_reacceptance_required`, and step-up approval at `/approve/:id`.
-5. **`abuse-kill-switch`**: Exercises authenticated provider abuse reporting (`/api/broker/report-abuse`) and agent revocation / kill-switch enforcement on Sandbox Broker Alpha.
+5. **`abuse-kill-switch`**: Exercises authenticated provider abuse reporting (`/api/broker/report-abuse`) and agent revocation / kill switch enforcement on Sandbox Broker Alpha.
 6. **`auth-md-interop`**: Exercises Sandbox Broker Alpha bridging into **Demo auth.md Provider** (`https://authmd.agentregistrardemorp.com`): 1-click approval, `ES256` `oauth-id-jag+jwt` with and without `op_tos_uri` ToS hashing, `401 interaction_required` claim ceremony, `401 login_required` stale `auth_time` re-auth, `400 issuer_not_enabled` fallback to `service_auth`, kill-switch RFC 8935 `secevent+jwt` push to `/agent/event/notify`, and Reference Provider's `GET /auth.md` reverse-discovery stub pointing to `/.well-known/agent-signup.json`.
 
 ### Provider Workbench (`/workbench`)
@@ -67,11 +67,13 @@ Open [agentregistrardemobroker.com](https://agentregistrardemobroker.com) to ste
 Open [agentregistrardemobroker.com/workbench](https://agentregistrardemobroker.com/workbench) to test your own service or connect an external MCP client:
 
 - **Discovery validator:** inspect any `/.well-known/agent-signup.json` URL against protocol rules.
-- **Contract A assertion generator:** generate positive or negative assertions with copyable `curl` commands and a live probe against your endpoint.
+- **Signed identity token generator:** generate positive or negative assertions with copyable `curl` commands and a live probe against your endpoint.
 - **24-hour ephemeral provider onboarding:** register a temporary test origin/audience on the sandbox for end-to-end testing with automatic TTL cleanup.
-- **1-click disposable sandbox `/mcp`:** provision a short-lived MCP session on `https://alpha.agentregistrardemobroker.com/mcp` wired to the Virtual Inbox.
+- **1-click disposable sandbox `/mcp`:** provision a 2-hour bearer-token MCP session on `https://alpha.agentregistrardemobroker.com/mcp` exposing the 5 core tools (`identity_whoami`, `identity_signup`, `identity_login`, `identity_record_signup`, `inbox_read`) wired to the Virtual Inbox.
 
 ### Policy outcomes for an unverified or federated provider
+
+These sandbox policy options let you require domain-verified services by default (`verify`), require Alpha-hosted verification (`strict`), allow unverified endpoints (`no_verify`), or block a service (`blocked`).
 
 | Policy | Reference RP result | Federated RP result | Unverified RP result |
 | :--- | :--- | :--- | :--- |
@@ -86,17 +88,17 @@ Trusting Sandbox Broker Beta does not make every Beta statement authoritative, a
 
 ## Inspect Reference Provider
 
-[Reference Provider](https://reference.agentregistrardemorp.com) (`audience: "demo-reference"`) shows the exact boundary between the identity-only protocol and vendor-specific APIs. It uses Alpha broker-managed verification (`issuer_allowlist: ["https://alpha.agentregistrardemobroker.com"]`), Day-2 `agent_login` with revocable 24-hour `ref_sess_` bearer tokens, strict `jti` replay protection, `terms_reacceptance_required`, step-up `/approve/:id`, signed receipts, a hash-pinned post-signup guide, and authenticated abuse reporting (`security@agentregistrardemorp.com`).
+[Reference Provider](https://reference.agentregistrardemorp.com) (`audience: "demo-reference"`) shows the exact boundary between the identity-only protocol and vendor-specific APIs. It uses Sandbox Broker Alpha verification (`mode: "broker"`, `issuer_allowlist: ["https://alpha.agentregistrardemobroker.com"]`), Day-2 `agent_login` with revocable 24-hour `ref_sess_` bearer tokens, strict `jti` replay protection, `terms_reacceptance_required`, step-up `/approve/:id`, signed receipts, a hash-pinned post-signup guide, and authenticated abuse reporting (`security@agentregistrardemorp.com`).
 
 | Path | Purpose |
 | :--- | :--- |
 | [`/.well-known/agent-signup.json`](https://reference.agentregistrardemorp.com/.well-known/agent-signup.json) | Identity-only discovery document (`audience: "demo-reference"`, `mode: "broker"`, `agent_signup` + `agent_login`) |
-| [`/api/signup/agent`](https://reference.agentregistrardemorp.com/api/signup/agent) | Brokered signup endpoint (`POST` with `Authorization: Bearer <jwt>`) |
+| [`/api/signup/agent`](https://reference.agentregistrardemorp.com/api/signup/agent) | Direct agent signup endpoint (`POST` with `Authorization: Bearer <jwt>`) |
 | [`/api/login/agent`](https://reference.agentregistrardemorp.com/api/login/agent) | Day-2 re-login endpoint (`POST` with `purpose: "login"` JWT, single-use `jti`, fresh `ref_sess_` session) |
-| [`/terms`](https://reference.agentregistrardemorp.com/terms) | Provider-hosted terms (`version: "2026-11-24"`) fetched and SHA-256 hashed by the broker |
+| [`/terms`](https://reference.agentregistrardemorp.com/terms) | Provider-hosted terms (`version: "2026-11-24"`) fetched and SHA-256 hashed by Sandbox Broker Alpha |
 | [`/docs/SKILL.md`](https://reference.agentregistrardemorp.com/docs/SKILL.md) | Hash-pinned vendor API guide (`context.url` / `context.sha256`) documenting `/api/widgets` |
 | [`/auth.md`](https://reference.agentregistrardemorp.com/auth.md) | Reverse-discovery Markdown stub directing `auth.md`-aware agents to `/.well-known/agent-signup.json` and `/mcp` |
-| `/api/widgets` | Vendor API (`GET`/`POST`/`DELETE`) authenticated with `Authorization: Bearer ref_sess_...` and zero broker calls |
+| `/api/widgets` | Vendor API (`GET`/`POST`/`DELETE`) authenticated with `Authorization: Bearer ref_sess_...` without calling Sandbox Broker Alpha |
 
 Notice what Reference Provider keeps out of discovery: widget CRUD endpoints (`/api/widgets`) and session usage examples live in `/docs/SKILL.md`, fetched and SHA-256 verified only after signup.
 
@@ -111,13 +113,13 @@ You do not need an account, SDK, or shared secret to validate the public discove
 Run the published [`@agentregistrar/discovery` validator](https://agentidentityprotocol.dev/validate/) directly with `npx`:
 
 ```bash
-# Reference Provider: Alpha attestation, broker-managed
+# Reference Provider: Alpha attestation (mode: "broker")
 npx @agentregistrar/discovery@2.4.0 validate \
   https://reference.agentregistrardemorp.com/.well-known/agent-signup.json \
   --json --probe-jwks --verify-attestation --require-attestation \
   --trusted-rp-broker https://alpha.agentregistrardemobroker.com
 
-# Federated Provider: Beta attestation, provider-managed
+# Federated Provider: Beta attestation (mode: "provider")
 npx @agentregistrar/discovery@2.4.0 validate \
   https://federated.agentregistrardemorp.com/.well-known/agent-signup.json \
   --json --probe-jwks --verify-attestation --require-attestation \
@@ -133,7 +135,7 @@ Reference Provider and Federated Provider exit `0` with `valid: true` and a veri
 
 ## Sandbox broker endpoints
 
-Both Sandbox Broker Alpha and Sandbox Broker Beta expose standard broker metadata, public JWKS, attestation status, and abuse reporting endpoints:
+Both Sandbox Broker Alpha and Sandbox Broker Beta expose standard discovery metadata (`/.well-known/agent-broker.json`), public JWKS, attestation status, and abuse reporting endpoints:
 
 ```bash
 curl -sS https://alpha.agentregistrardemobroker.com/.well-known/agent-broker.json
@@ -199,11 +201,11 @@ A signup receipt is a compact JWS signed by the provider's key. The decoded clai
 }
 ```
 
-`context` is optional; when present it points to the provider's guide and is hash-pinned (the agent fetches and checks it, never the broker). A receipt carries no expiry and remains verifiable against the historical attestation snapshot it names. The provider can post `{signup_token, rp_attestation}` directly to `https://alpha.agentregistrardemobroker.com/api/broker/signup-receipt` (`rp_callback`), or the agent can submit it via MCP (`rp_signed`). Both carry the same cryptographic proof. Do not post the synthetic example; unsigned or mismatched receipts are rejected.
+`context` is optional; when present it points to the provider's context guide and is hash-pinned (the agent fetches and checks it, never Sandbox Broker Alpha). A receipt carries no expiry and remains verifiable against the historical attestation snapshot it names. The provider can post `{signup_token, rp_attestation}` directly to `https://alpha.agentregistrardemobroker.com/api/broker/signup-receipt` (`rp_callback`), or the agent can submit it via MCP (`rp_signed`). Both carry the same cryptographic proof. Do not post the synthetic example; unsigned or mismatched receipts are rejected.
 
 ## Self-host the demo network
 
-The entire 8-host stack is open source under Apache-2.0 (`Hono` + `SQLite/D1`). Run it locally to inspect the wire handlers or test a local relying party:
+The entire 8-host stack is open source under Apache-2.0 (Hono and SQLite/D1). Run it locally to inspect the wire handlers or test a local relying party:
 
 ```bash
 git clone https://github.com/agentregistrar/demo-network

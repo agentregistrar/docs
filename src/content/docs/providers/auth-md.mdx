@@ -32,13 +32,13 @@ That JWKS endpoint publishes dual active keys (plus any keys retained during rot
 - An `EdDSA` (`OKP` / `Ed25519`) key for native Agent Identity Protocol `agent-id+jwt` assertions.
 - An `ES256` (`EC` / `P-256`) key for `auth.md` `oauth-id-jag+jwt` identity assertions and `secevent+jwt` Security Event Tokens.
 
-Always select the verification key by the JWT header `kid` and `alg` (`ES256` for `auth.md` tokens). Never hard-code a key id and never accept `jku` or `x5u` headers. See [Broker HTTP and OAuth](/reference/broker-http/) for the JWKS format.
+Always select the verification key by the JWT header `kid` and `alg` (`ES256` for `auth.md` tokens). Never hard-code a key id and never accept `jku` or `x5u` headers. See [HTTP API and OAuth reference](/reference/broker-http/) for the JWKS format.
 
 ## 2. The `oauth-id-jag+jwt` contract
 
-When an agent attempts to sign up or log in at an origin where `/.well-known/agent-signup.json` returns `404` or `410`, the broker runs a bounded discovery probe for `/.well-known/oauth-protected-resource` (RFC 9728) followed by the advertised `authorization_servers[0]` RFC 8414 metadata (`/.well-known/oauth-authorization-server`).
+When an agent attempts to sign up or log in at an origin where `/.well-known/agent-signup.json` returns `404` or `410`, Agent Registrar runs a bounded discovery probe for `/.well-known/oauth-protected-resource` (RFC 9728) followed by the advertised `authorization_servers[0]` RFC 8414 metadata (`/.well-known/oauth-authorization-server`).
 
-When `agent_auth` metadata is present and the human owner approves sharing identity with your origin, the broker mints an `ES256` `oauth-id-jag+jwt` token (300-second default lifetime) with these header and claim values:
+When `agent_auth` metadata is present and the human owner approves sharing identity with your origin, Agent Registrar mints an `ES256` `oauth-id-jag+jwt` token (300-second default lifetime) with these header and claim values:
 
 | Field | Location | Value / Rule |
 | :--- | :--- | :--- |
@@ -46,7 +46,7 @@ When `agent_auth` metadata is present and the human owner approves sharing ident
 | `alg` | Header | `"ES256"` |
 | `kid` | Header | Active `P-256` key id published at `/.well-known/jwks.json` |
 | `iss` | Claims | `"https://agentregistrar.dev"` |
-| `sub` | Claims | Verified human owner id (`hum_...`) |
+| `sub` | Claims | Verified human owner ID (`hum_...`) |
 | `aud` | Claims | Exact RFC 8414 Authorization Server `issuer` (`as.issuer`) |
 | `resource` | Claims | Exact RFC 9728 Protected Resource `resource` (`prm.resource`) |
 | `client_id` | Claims | `agent_auth.client_id`, `agent_auth.default_client_id`, or normalized origin |
@@ -54,7 +54,7 @@ When `agent_auth` metadata is present and the human owner approves sharing ident
 | `iat`, `exp` | Claims | Unix epoch seconds (`exp = iat + 300`) |
 | `email` | Claims | Verified human owner email address |
 | `email_verified` | Claims | `true` |
-| `auth_time` | Claims | Unix epoch seconds of the human's real authentication or approval event |
+| `auth_time` | Claims | Unix epoch seconds of the human owner's authentication event |
 | `name` | Claims | Optional human display name |
 | `agent` | Claims | Optional object: `{ id, name, email, harness }` |
 | `agent_platform`, `agent_context_id`, `agent_email`, `agent_name` | Claims | Optional additive agent hints matching `agent` |
@@ -62,9 +62,9 @@ When `agent_auth` metadata is present and the human owner approves sharing ident
 
 Note the `aud` and `resource` distinction required by `auth.md`: `aud` equals `as.issuer`, while `prm.resource` is placed in the `resource` claim.
 
-When `agent_auth.identity_endpoint` (or `service.identity_endpoint`) is advertised, the agent runs a two-step exchange:
+When `agent_auth.identity_endpoint` (returned in tool output as `service.identity_endpoint`) is advertised, the agent runs a two-step exchange:
 
-- **Step 1 (`identity_endpoint`):** The agent sends `POST` with `Content-Type: application/json` and body `{ "type": "identity_assertion", "assertion_type": "urn:ietf:params:oauth:token-type:id-jag", "assertion": "<id_jag_jwt>" }`. On HTTP `200`, it reads the service-signed `identity_assertion` returned in JSON.
+- **Step 1 (`identity_endpoint`):** The agent sends `POST` with `Content-Type: application/json` and body `{ "type": "identity_assertion", "assertion_type": "urn:ietf:params:oauth:token-type:id-jag", "assertion": "<id_jag_jwt>" }`. On HTTP `200`, it reads the service-signed `identity.assertion` (`v0.7.0`) or `identity_assertion` (`v0.6.0`) returned in JSON.
 - **Step 2 (`token_endpoint`):** The agent sends `POST` with `Content-Type: application/x-www-form-urlencoded` and `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=<service_identity_assertion>` (or the direct ID-JAG JWT when no `identity_endpoint` is advertised), along with `client_id` and `resource`.
 
 The agent executes these requests directly and holds your service's access token; Agent Registrar never sends these requests and never stores or proxies your access tokens.
@@ -73,34 +73,34 @@ The agent executes these requests directly and holds your service's access token
 
 Agent Registrar guides coding agents to recover cleanly from standard `auth.md` responses using the human owner's verified email as a fallback login hint:
 
-- **`401 login_required` (stale `auth_time`):** The agent requests a fresh authentication check. If the human's last recorded authentication is older than 15 minutes, the broker requires the human to confirm a fresh-auth approval link, refreshes `auth_time`, and lets the agent retry with a new assertion.
-- **`401 interaction_required` (service claim or account link needed):** The agent follows the broker's `next_steps` to guide the human through the service's advertised claim ceremony (whether direct code submission at `<claim_endpoint>/complete` or token-endpoint claim polling) or falls back to direct sign-in with `fallback_login_hint`, pausing fresh-auth retries until the service-side interaction completes.
-- **`400 invalid_issuer` or `issuer_not_enabled`:** When `identity_endpoint` or `token_endpoint` rejects the broker issuer, the agent follows the broker's `next_steps` to start `service_auth` (with `login_hint: "<fallback_login_hint>"`) or `anonymous` at `identity_endpoint` if advertised and guide the human through the service's advertised claim ceremony (whether direct code submission at `<claim_endpoint>/complete` or token-endpoint claim polling). If no claim or `service_auth` flow is available, the agent stops retrying ID-JAG and guides the human to sign in directly using `fallback_login_hint`.
+- **`401 login_required` (stale `auth_time`):** The agent requests a fresh authentication check. If the human's last recorded authentication is older than 15 minutes, Agent Registrar requires the human to confirm a fresh-auth approval link, refreshes `auth_time`, and lets the agent retry with a new assertion.
+- **`401 interaction_required` (service claim or account link needed):** The agent follows Agent Registrar's `next_steps` to guide the human through the service's advertised claim ceremony (whether direct code submission at `<claim_endpoint>/complete` or token-endpoint claim polling) or falls back to direct sign-in with `fallback_login_hint`, pausing fresh-auth retries until the service-side interaction completes.
+- **`400 invalid_issuer` or `issuer_not_enabled`:** When `identity_endpoint` or `token_endpoint` rejects Agent Registrar's issuer, the agent follows Agent Registrar's `next_steps` to start `service_auth` (with `login_hint: "<fallback_login_hint>"`) or `anonymous` at `identity_endpoint` if advertised and guide the human through the service's advertised claim ceremony (whether direct code submission at `<claim_endpoint>/complete` or token-endpoint claim polling). If no claim or `service_auth` flow is available, the agent stops retrying ID-JAG and guides the human to sign in directly using `fallback_login_hint`.
 
 ## 4. Optional terms hashing (`op_tos_uri`)
 
-If your RFC 8414 Authorization Server Metadata advertises `op_tos_uri` (or `agent_auth.terms.url`), the broker fetches the exact UTF-8 bytes at that URL, computes the `sha256:...` digest, attaches the `delegation` object to the ID-JAG assertion, records the hash in the audit trail, and emails a terms receipt to both the agent's inbox and the human owner.
+If your RFC 8414 Authorization Server Metadata advertises `op_tos_uri` (or `agent_auth.terms.url`), Agent Registrar fetches the exact UTF-8 bytes at that URL, computes the `sha256:...` digest, attaches the `delegation` object to the ID-JAG assertion, records the hash in the audit trail, and emails a terms receipt to both the agent's inbox and the human owner.
 
 When `op_tos_uri` is omitted or cannot be fetched, Agent Registrar does not fabricate a terms hash: it omits `delegation` from the ID-JAG and labels the audit entry as an `auth.md` ID-JAG assertion without a hashed terms record.
 
 ## 5. Optional RFC 8935 / CAEP push revocation
 
-When an agent is revoked via the human kill switch or suspended by an operator, Agent Registrar can push an RFC 8935 / CAEP `secevent+jwt` Security Event Token to your service if your metadata advertises `agent_auth.event_notification_endpoint`, `agent_auth.set_endpoint`, or `agent_auth.events_endpoint` (checked in that order). Per RFC 8935 §2.4, the service's SET endpoint must return HTTP `202 Accepted` to confirm delivery (and redirects are not followed).
+When an agent is revoked via the human kill switch or suspended by an operator, Agent Registrar can push an RFC 8935 / CAEP `secevent+jwt` Security Event Token to your service if your metadata advertises `agent_auth.event_notification_endpoint`, `agent_auth.set_endpoint`, or `agent_auth.events_endpoint` (checked in that order). Per RFC 8935 Section 2.4, the service's SET endpoint must return HTTP `202 Accepted` to confirm delivery (and redirects are not followed).
 
-The broker sends `POST` with `Content-Type: application/secevent+jwt` and a compact `ES256` JWT body:
+Agent Registrar sends `POST` with `Content-Type: application/secevent+jwt` and a compact `ES256` JWT body:
 
 - **Header:** `typ: "secevent+jwt"`, `alg: "ES256"`, `kid` matching the active `P-256` key.
-- **Claims:** `iss: "https://agentregistrar.dev"`, `aud: <as.issuer>`, `sub: "<human.id>"`, `jti: "set_..."`, `iat`, and **no `exp`** (per RFC 8417).
-- **Event payload:** Inside `events` (valid per RFC 8417 Section 2.2), Agent Registrar emits both `https://schemas.workos.com/events/agent/auth/identity/assertion/revoked` and `https://schemas.openid.net/secevent/caep/event-type/session-revoked`, each with `subject: { format: "iss_sub", iss: "https://agentregistrar.dev", sub: "<human.id>" }`, `event_timestamp`, and optional `reason_admin.en`, so both `auth.md` / WorkOS servers and standard OpenID CAEP receivers act on it.
+- **Claims:** `iss: "https://agentregistrar.dev"`, `aud: <as.issuer>`, `sub: "hum_..."`, `jti: "set_..."`, `iat`, and **no `exp`** (per RFC 8417).
+- **Event payload:** Inside `events` (valid per RFC 8417 Section 2.2), Agent Registrar emits both `https://schemas.workos.com/events/agent/auth/identity/assertion/revoked` (with `event_timestamp` and optional `reason`) and `https://schemas.openid.net/secevent/caep/event-type/session-revoked` (with `subject: { format: "iss_sub", iss: "https://agentregistrar.dev", sub: "hum_..." }`, `event_timestamp`, and optional `reason_admin.en`), so both `auth.md` / WorkOS servers and standard OpenID CAEP receivers act on it.
 
 ### Multi-agent shared-`sub` protection
 
-In `auth.md` ID-JAG mode, `sub` is the **human owner's id** (`human.id`), not a single agent id. If a human has two active agents (`agent-a` and `agent-b`) that both signed into the same `auth.md` service and the human revokes only `agent-a`, automatically pushing a `session-revoked` SET for `sub: human.id` would invalidate `agent-b`'s sessions on that service too.
+In `auth.md` ID-JAG mode, `sub` is the **human owner's ID** (`hum_...`), not a single agent ID. If a human has two active agents (`agent-a` and `agent-b`) that both signed into the same `auth.md` service and the human revokes only `agent-a`, automatically pushing a `session-revoked` SET for that human `sub` would invalidate `agent-b`'s sessions on that service too.
 
 To prevent unintended collateral lockouts:
 
 - When **only the revoked agent** has an `auth.md` assertion recorded for that `as.issuer`, the kill switch pushes the `secevent+jwt` automatically.
-- When **other active agents** of the same human share that `as.issuer`, the kill switch revokes the agent locally on the broker and pauses automatic SET delivery, surfacing an explicit **Revoke all sessions** control in the portal so the human decides whether to push the SET across that service.
+- When **other active agents** of the same human share that `as.issuer`, the kill switch revokes the agent locally in Agent Registrar and pauses automatic SET delivery, surfacing an explicit **Revoke all sessions** control in the portal so the human decides whether to push the SET across that service.
 
 ## 6. Native Agent Identity Protocol vs. `auth.md` plug-in mode
 
@@ -108,16 +108,16 @@ To prevent unintended collateral lockouts:
 | :--- | :--- | :--- |
 | Discovery endpoint | `GET /.well-known/agent-signup.json` | RFC 9728 PRM + RFC 8414 `agent_auth` |
 | Assertion format & key | `EdDSA` (`Ed25519`), `typ: "agent-id+jwt"` | `ES256` (`P-256`), `typ: "oauth-id-jag+jwt"` |
-| Assertion `sub` & `aud` | `sub: agent.id`, `aud: discovery.audience` | `sub: human.id`, `aud: as.issuer` (plus `resource: prm.resource`) |
-| Terms acceptance & hash | Required (`terms.url` + `terms.version`, SHA-256 verified) | Optional (`op_tos_uri` best-effort hash; omitted when absent) |
+| Assertion `sub` & `aud` | `sub: agent.id`, `aud: discovery.audience` | `sub: "hum_..."`, `aud: as.issuer` (plus `resource: prm.resource`) |
+| Terms acceptance & hash | Required (`terms.url` + `terms.version`, SHA-256 verified) | Optional (`op_tos_uri` or `agent_auth.terms.url` best-effort hash; omitted when absent) |
 | Signed signup receipts | Optional provider-signed signup receipts | Not supported (no provider-signed signup receipt) |
-| Human approval on unverified origin | Controlled by human trust policy (`verify` / `strict` / `no_verify`) | 1-click human approval in the portal (24h window) |
+| Human approval on unverified origin | Controlled by human trust policy (require domain-verified services by default, require services verified by Agent Registrar, or allow unverified endpoints) | 1-click human approval in the portal (24h window) |
 | Kill-switch notification | Optional signed HMAC-SHA256 `agent.status_changed` webhook | Optional RFC 8935 `secevent+jwt` push (with multi-agent `sub` guard) |
 | Best fit | New agent signup endpoints or providers wanting mandatory hashed ToS receipts | Services already running `auth.md` or WorkOS AuthKit |
 
 ## 7. Try it on the Demo Network
 
-Test the full `auth.md` interoperability flow without touching production accounts on the isolated 8-host [Demo network](/demo/):
+Test the full `auth.md` interoperability flow without touching production accounts on the isolated 8-host [Demo Network](/demo/):
 
 - **Live `auth.md` test provider:** `https://authmd.agentregistrardemorp.com` (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/auth.md`, `/agent/identity`, `/oauth2/token`, `/agent/event/notify`).
 - **Interactive Scenario 6 (`auth-md-interop`):** Run the step-by-step live trace in the [Demo Network Hub](https://agentregistrardemobroker.com) with the Wire Inspector and Virtual Inbox drawer.
