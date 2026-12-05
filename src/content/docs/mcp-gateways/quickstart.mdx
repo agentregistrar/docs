@@ -1,0 +1,91 @@
+---
+title: MCP gateways quickstart
+description: Connect an MCP gateway, sync a tool catalog fail-closed, enforce per-agent access limits, and verify policy checks end to end.
+audience: both
+verifiedAgainst: "agentregistrar-api 283f0d11, gateway-cli 0.1.0, gateway-sidecar 0.1.0, 2026-12-04"
+sidebar:
+  order: 2
+---
+
+Connect your `Gateway`, sync an `MCP server` tool catalog fail-closed, enforce per-agent `Access limit` and `Access policy` rules, and verify `Policy checks` end to end in five steps.
+
+## Prerequisites
+
+- An Enterprise `Organization` enabled in the [Organization portal](https://agentregistrar.dev/org).
+- A `Gateway` connection key (`ar_gw_...`) generated in `/org/gateways`.
+- A reachable `MCP server` endpoint (such as `https://mcp.internal.example.com/mcp`) and any local bearer token required for `tools/list`.
+- `agentgateway` or AWS Bedrock AgentCore Gateway deployed in your environment, plus Node.js 20 or newer to run `@agentregistrar/gateway-cli`.
+
+## Setup steps
+
+<Steps>
+<Step title="Register your gateway and MCP server">
+
+In the [Organization portal](https://agentregistrar.dev/org), open `/org/gateways` to register your `Gateway` and export its connection key (`ar_gw_...`) as `AR_GATEWAY_KEY`. Next, open `/org/targets` to register your `MCP server` (for example with slug `notion`), and set `public_base_url` if you want generated `Client route` snippets for callers.
+
+</Step>
+
+<Step title="Sync your MCP server tool catalog">
+
+Run `sync-catalog` so Agent Registrar records the tools exposed by your `MCP server` and classifies each tool fail-closed:
+
+```bash
+npx @agentregistrar/gateway-cli sync-catalog \
+  --control-plane https://agentregistrar.dev \
+  --target notion \
+  --mcp-url https://mcp.internal.example.com/mcp \
+  --token "$AR_GATEWAY_KEY" \
+  --mcp-bearer "$LOCAL_ONLY_MCP_TOKEN"
+```
+
+Catalog sync enforces two fail-closed boundaries:
+
+- **Fail-closed `read` vs `write` classification:** A tool is classified as `read` only when `readOnlyHint` is `true` and `destructiveHint` is not `true` (`destructiveHint` is absent or `false`). Every other tool defaults to `write`, including tools without hints or tools marked destructive.
+- **Local credential isolation:** `--mcp-bearer` is used solely for the local `tools/list` call to `--mcp-url`. That token stays on your machine and is never sent to Agent Registrar. Only sanitized tool names, truncated descriptions, and hint flags are uploaded.
+
+</Step>
+
+<Step title="Verify keys, connectivity, and fail-closed rejection">
+
+Run `doctor` to verify control-plane connectivity, JWKS key resolution, and fail-closed rejection of invalid credentials:
+
+```bash
+npx @agentregistrar/gateway-cli doctor \
+  --control-plane https://agentregistrar.dev \
+  --target notion \
+  --token "$AR_GATEWAY_KEY"
+```
+
+</Step>
+
+<Step title="Apply a gateway configuration kit">
+
+Apply the configuration kit for `agentgateway` or AWS Bedrock AgentCore Gateway so your `Gateway` sends `Policy checks` before forwarding tool calls. Follow [Gateway integrations](/mcp-gateways/gateway-integrations/) to install the `Gateway` configuration or sidecar setup, and configure your `Access limit`, `Access policy`, and `Guardrails` in the [Organization portal](https://agentregistrar.dev/org).
+
+</Step>
+
+<Step title="Connect an agent">
+
+Configure your client or `Gateway` to pass one of the three supported agent identification signals using details from `/agents/<id>` or your corporate IdP:
+
+- **`Client route`:** Send requests to `/a/<agent_id>/<server>` on your `Gateway` for path-routed MCP clients.
+- **`JWT actor claim`:** Include `act.sub` inside the caller JWT issued by your corporate IdP.
+- **`Signed agent token`:** Send the `X-Agent-Token` header minted on `/agents/<id>` for automated runners and headless clients.
+
+</Step>
+</Steps>
+
+## Verify
+
+Confirm the setup passes end-to-end checks before enabling live traffic:
+
+1. Check that `npx @agentregistrar/gateway-cli doctor` prints passing checks for control-plane reachability, JWKS key resolution, the synced `MCP server` catalog, and fail-closed rejection when an invalid token is tested.
+2. Send a tool call through your `Gateway` for a connected agent and open `/org/audit` in the [Organization portal](https://agentregistrar.dev/org). Confirm the `Tool access log` lists the agent, `MCP server`, tool name, caller subject, and expected `Policy checks` decision (`allow`, `deny`, or `step_up_required`).
+3. Toggle the kill switch on `/agents/<id>` and repeat the call to confirm active `Policy checks` reject the disabled agent immediately.
+
+## Next
+
+- [Organizations and agents](/mcp-gateways/organizations-and-agents/) - manage `Organization` settings, `Team` groups, `Personal agent` and `Service agent` ownership, `Maintainer` roles, and `Allowed callers`.
+- [Gateway integrations](/mcp-gateways/gateway-integrations/) - configure `agentgateway`, AWS Bedrock AgentCore Gateway, `Client route`, `JWT actor claim`, and `Signed agent token` flows.
+- [CLI and sidecar](/mcp-gateways/cli-and-sidecar/) - automate catalog syncs and deploy the in-VPC `gateway-sidecar`.
+- [Approvals and audit](/mcp-gateways/approvals-and-audit/) - review `Guardrails`, handle `Step-up approval` requests, and inspect the 90-day `Tool access log`.

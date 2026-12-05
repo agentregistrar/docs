@@ -41,13 +41,20 @@ Opening any agent shows its identity header, session controls, kill switch, and 
   - **Activity:** filtered view of `/activity` showing only this agent's terms acceptances and signup receipts.
   - **Abuse Reports:** lists any authenticated abuse reports filed by providers against this agent, including whether the provider is verified (`verified` or `unverified`), reason, evidence ID, and case details.
 
+### MCP gateway policy
+
+For Organization-bound agents, the **MCP gateway policy** panel displays policy details and connection snippets:
+
+- **Effective rules:** shows the effective Access limit summary and per-MCP-server rules. Members can add self-tightening rules on their own Personal agent without relaxing Organization or Team rules (see [Organizations and agents](/mcp-gateways/organizations-and-agents/)).
+- **Gateway setup and step-up shortcuts:** provides copy-paste **Client route** (`/a/<agent_id>/<server>`) and **Signed agent token** (`X-Agent-Token`) configuration snippets, plus a **Step-up approval** request shortcut when `stepup_tools` are configured (see [Approvals and audit](/mcp-gateways/approvals-and-audit/)).
+
 ## Kill switch, suspension, and compromise response
 
 ### Revoke vs. operator suspension
 
 | State | Who sets it | What stops immediately | How it is restored |
 | :--- | :--- | :--- | :--- |
-| **`revoked`** | Human owner via one-click **Revoke agent** in `/dashboard` or `/agents/[id]` | New signups, logins, identity checks, and inbox reads for that agent. Other agents stay active. | Human clicks **Reactivate agent** (restores the exact same ID and inbox). |
+| **`revoked`** | Human owner via one-click **Revoke agent** in `/dashboard` or `/agents/[id]` | New signups, logins, identity checks, and inbox reads for that agent, plus internal MCP gateway Policy checks for Organization-bound agents. Other agents stay active. | Human clicks **Reactivate agent** (restores the exact same ID and inbox). |
 | **`suspended`** | Broker operator following a verified, receipt-linked provider abuse report | Same blocks as `revoked`, plus new browser OAuth approvals on the account are blocked. | Operator review and restore only; the kill switch is hidden and cannot clear it. |
 
 ### What revocation does not do

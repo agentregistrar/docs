@@ -2,7 +2,7 @@
 title: Glossary
 description: Canonical definitions of Agent Registrar and Agent Identity Protocol terms, with links to the pages that own each mechanism.
 audience: both
-verifiedAgainst: "spec v2.3.0, 2026-11-23"
+verifiedAgainst: "spec v2.4.0, agentregistrar-api 283f0d11, 2026-12-04"
 sidebar:
   order: 5
 ---
@@ -235,6 +235,44 @@ A report linked to an RP-signed signup with a verified attestation is `verified`
 and may trigger protective suspension pending operator review; an unlinked
 report opens a case without suspending. See [Abuse
 reporting](/providers/guides/abuse-reporting/).
+
+## MCP gateways and organizations
+
+**Agent Registrar for MCP Gateways.** Enterprise policy enforcement for MCP traffic routed through a Gateway, combining Organization governance, agent accountability, fail-closed tool classification, Step-up approval, and sanitized audit logging while keeping tool payloads inside your network. See [Agent Registrar for MCP Gateways](/mcp-gateways/).
+
+**Organization.** The top-level enterprise tenant boundary (`orgs`) holding verified domains, Teams, Service agents, Gateway connections, MCP server catalogs, and Organization-wide Access limits. See [Organizations and roles](/mcp-gateways/organizations-and-agents/#organizations-and-roles).
+
+**Team.** A group inside an Organization that holds member subjects, a Team-level Access limit (`max_access`), denied tool lists, and shared Service agents. See [Teams and team access limits](/mcp-gateways/organizations-and-agents/#teams-and-team-access-limits).
+
+**Personal agent.** An agent (`owner_type: "human"`) owned by a single human user (`owner_human_sub`). Only that owner can invoke it through Policy checks (`owner_mismatch` otherwise). See [Personal agents vs. Service agents](/mcp-gateways/organizations-and-agents/#personal-agents-vs-service-agents).
+
+**Service agent.** A Team-owned agent (`owner_type: "team"`) shared across authorized callers in an Organization. Every Service agent must have an active Maintainer (`steward_sub`) and fails closed with `missing_accountable_steward` otherwise. See [Personal agents vs. Service agents](/mcp-gateways/organizations-and-agents/#personal-agents-vs-service-agents).
+
+**Maintainer.** The accountable human steward (`steward_human_id` / `steward_sub`) assigned to a Service agent for audit attribution and operational oversight. See [Personal agents vs. Service agents](/mcp-gateways/organizations-and-agents/#personal-agents-vs-service-agents).
+
+**Gateway.** An MCP proxy or API gateway (such as agentgateway, Envoy `ext_authz`, AWS Bedrock AgentCore Gateway, or a custom proxy) authenticated to `/api/pdp/v1/*` with an `ar_gw_...` credential. See [Gateway integrations](/mcp-gateways/gateway-integrations/).
+
+**MCP server.** A registered upstream MCP server identified by a `target_slug` whose tool metadata is synced via `POST /api/pdp/v1/targets/:slug/catalog` for fail-closed `read` or `write` classification. See [Sync tool catalogs with the gateway CLI](/mcp-gateways/cli-and-sidecar/#sync-tool-catalogs-with-the-gateway-cli).
+
+**Access limit.** The ceiling (`none`, `read`, or `write`) enforced at each layer of the four-layer intersection (`caller_scopes`, Organization default, Team ceiling, and Access policy rules). The strictest limit wins. See [Four-layer access policy intersection](/mcp-gateways/organizations-and-agents/#four-layer-access-policy-intersection).
+
+**Access policy.** A scoped rule (`org`, `team`, or `agent`) specifying `max_access`, tool allowlists (`allowed_tools`), `denied_tools`, `denied_databases`, `stepup_tools`, and `require_signed_agent_token`. See [Four-layer access policy intersection](/mcp-gateways/organizations-and-agents/#four-layer-access-policy-intersection).
+
+**Guardrails.** Runtime enforcement metadata returned by Policy checks (`allowed_tools`, `denied_databases`, `stepup_tools`) or enforced natively by Gateway filters (`mcpGuardrails`). See [Handle `stepup_required` or `mcpGuardrails` rejections](/mcp-gateways/approvals-and-audit/#2-handle-stepup_required-or-mcpguardrails-rejections).
+
+**Client route.** Path-based agent identification using `/a/<agent_id>/<server>` (wire value `propagation_mode: "mode_a"`), parsed from `x-ar-original-path` or `x-ar-request-path`. See [Client route](/mcp-gateways/gateway-integrations/#client-route).
+
+**JWT actor claim.** Token-claim agent identification (`act.sub` or `agent_id`, wire value `propagation_mode: "mode_b"`) forwarded via `x-ar-act-sub`, `x-ar-agent-claim`, or `x-ar-jwt-actor`. Multiple distinct values fail closed with `agent_identity_mismatch`. See [Agent identification methods](/mcp-gateways/organizations-and-agents/#agent-identification-methods).
+
+**Signed agent token.** An `ES256`-signed `ar-agent+jwt` token carried in `X-Agent-Token` (wire value `propagation_mode: "mode_c"`) that cryptographically binds `agent_id`, `org_id`, `owner_type`, and `steward_sub`. See [Signed agent token](/mcp-gateways/gateway-integrations/#signed-agent-token).
+
+**Policy checks.** Real-time fail-closed authorization evaluations executed by the hosted broker (`/api/pdp/v1/ext-authz/check`, `/api/pdp/v1/decisions/evaluate`) or an in-VPC sidecar using signed snapshots. See [How policy checks flow](/mcp-gateways/#how-policy-checks-flow).
+
+**Tool access log.** The sanitized Organization audit trail of Policy checks decisions (`decision_id`, `agent_id`, `caller_sub`, `target_slug`, `reason_code`, `effective_mode`) without request bodies, arguments, or raw tokens. See [Tool access log](/mcp-gateways/approvals-and-audit/#tool-access-log).
+
+**Step-up approval.** An asynchronous human approval flow (`POST /api/pdp/v1/stepup-requests`) for sensitive `stepup_tools` that mints a short-lived `ES256` `X-Stepup-Token` (`typ: "ar-stepup+jwt"`). See [Step-up approval workflow](/mcp-gateways/approvals-and-audit/#step-up-approval-workflow).
+
+**Allowed callers.** The explicit `allowed_caller_subjects` list on a Service agent permitting specific human subjects (or `"*"`) to invoke the agent alongside Team members. See [Personal agents vs. Service agents](/mcp-gateways/organizations-and-agents/#personal-agents-vs-service-agents).
 
 ## Related
 

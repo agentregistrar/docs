@@ -1,110 +1,77 @@
 ---
 title: Agent Registrar for MCP Gateways
-description: Per-agent access limits, verified human maintainers, step-up approvals, tool access logs, and a kill switch for MCP gateways alongside your corporate IdP.
-audience: human
-lastUpdated: 2026-12-04
-verifiedAgainst: "2026-12-04"
+description: Add per-agent access limits, verified human maintainers, step-up approvals, tool access logs, and a kill switch to your MCP gateway.
+audience: both
+verifiedAgainst: "agentregistrar-api 283f0d11, gateway-cli 0.1.0, gateway-sidecar 0.1.0, 2026-12-04"
 sidebar:
   order: 1
 ---
 
-Agent Registrar gives every agent one accountable identity and one kill switch across external brokered signups and internal MCP gateways. It works alongside your corporate IdP (Okta, Microsoft Entra, WorkOS, or Auth0) and your MCP gateway (`agentgateway` or AWS Bedrock AgentCore Gateway), adding per-agent access limits, verified human maintainers, async step-up approvals, and a 90-day tool access log.
+`Agent Registrar for MCP Gateways` extends one accountable agent identity and one kill switch to your internal MCP `Gateway` deployments (`agentgateway` and AWS Bedrock AgentCore Gateway) alongside your corporate identity provider (Okta, Microsoft Entra, WorkOS, or Auth0).
 
-## How it works with your IdP and gateway
+Your corporate IdP still authenticates callers and issues tokens, and your `Gateway` still routes requests and holds upstream credentials. Agent Registrar adds `MCP gateway policy` enforcement so every agent has clear human accountability, narrow permissions, and an immediate revocation control.
 
-Your corporate IdP still authenticates human callers, and your MCP gateway still routes requests and terminates upstream tokens. Agent Registrar adds the missing agent-level control plane:
+## Core capabilities
 
-1. Your IdP issues the caller token and scopes for the human or workload calling the gateway.
-2. Your gateway identifies the target agent and sends an authorization check (`Policy checks`) to Agent Registrar before forwarding an MCP tool call.
-3. Agent Registrar intersects the caller's scopes with Organization, Team, and Agent rules, checks agent status and maintainer ownership, and returns `allow`, `deny`, or `step_up_required`.
-4. Flipping the single-agent kill switch revokes the agent across both external brokered signups and internal MCP gateway policy checks.
+- **Per-agent `Access limit` and `Access policy` rules:** Restrict each agent to `none`, `read`, or `write` access per `MCP server` by intersecting caller scopes with `Organization`, `Team`, and agent-level `MCP gateway policy` rules so permissions only narrow and never escalate.
+- **`Personal agent` and `Service agent` ownership:** Bind every `Personal agent` to one verified human owner, and bind every `Service agent` to a `Team`, a verified human `Maintainer`, and an explicit `Allowed callers` list.
+- **In-gateway `Guardrails` and `Step-up approval` workflows:** Require human confirmation before sensitive tools run while keeping MCP tool arguments and responses inside your `Gateway`, with zero payload inspection by Agent Registrar.
+- **Single-agent kill switch mid-session:** Disable an agent once to block its active `Policy checks` across internal `Gateway` connections as well as external brokered signups.
+- **90-day `Tool access log`:** Record every allow, deny, and step-up decision with the `Organization`, agent, `Maintainer`, caller subject, `MCP server`, tool name, and decision reason.
 
-## Organizations, teams, and agents
+## How policy checks flow
 
-Create an **Organization** at [agentregistrar.dev/org](https://agentregistrar.dev/org) to group users, teams, gateways, and policies under one administrative boundary. Organizations support unlimited members and unlimited agents, with optional verified-domain OAuth auto-join so employees with a verified corporate email domain join automatically.
-
-Inside an Organization, you can organize access into **Team** groups and register two types of agents:
-
-- **Personal agent:** owned by a single verified human account (`owner_human_sub`) and usable only by that owner.
-- **Service agent:** owned by a **Team** with a named verified human **Maintainer** (`steward_human_id`) and an explicit **Allowed callers** list (`allowed_caller_subjects` or team membership).
-
-## Gateways and tool catalogs
-
-Register each **Gateway** (`agentgateway`, AWS Bedrock AgentCore Gateway, or compatible Envoy `ext_authz` / HTTP PDP gateways) in your Organization and sync tool definitions for each **MCP server** using the CLI:
-
-```bash
-npx @agentregistrar/gateway-cli sync-catalog \
-  --control-plane https://agentregistrar.dev \
-  --target notion \
-  --mcp-url https://mcp.internal.example.com/mcp \
-  --token "$AR_GATEWAY_KEY" \
-  --mcp-bearer "$LOCAL_ONLY_MCP_TOKEN"
-```
-
-Catalog sync is fail-closed:
-
-- `--mcp-bearer` is used only for the local `tools/list` call to `--mcp-url` and is never sent to Agent Registrar.
-- Only sanitized tool names, truncated descriptions, and `readOnlyHint` / `destructiveHint` flags are uploaded.
-- Any tool missing `readOnlyHint: true` or marked `destructiveHint: true` is classified as `write` by default.
-
-Verify connectivity, JWKS key resolution, and fail-closed credential rejection with `doctor`:
-
-```bash
-npx @agentregistrar/gateway-cli doctor \
-  --control-plane https://agentregistrar.dev \
-  --target notion \
-  --token "$AR_GATEWAY_KEY"
-```
-
-## Four-layer access limits and guardrails
-
-Every **Access policy** evaluates a strict four-layer ceiling intersection with zero privilege escalation (`none < read < write`):
+Before forwarding a tool call to an upstream `MCP server`, your `Gateway` identifies the agent using a `Client route` (`/a/<agent_id>/<server>`), `JWT actor claim` (`act.sub`), or `Signed agent token` (`X-Agent-Token`) and sends `Policy checks` to Agent Registrar or an in-VPC sidecar:
 
 ```text
-effective_access = min(caller_scopes, Organization ceiling, Team ceiling, Agent Access limit)
+Caller + IdP token
+  -> MCP Gateway (Client route / JWT actor claim / Signed agent token)
+  -> Policy checks (Organization, Team, Agent Access policy + Guardrails)
+  -> Allow    -> Forward tool call to MCP server
+  -> Deny     -> Reject request fail-closed
+  -> Step-up  -> Return approval URL for human Step-up approval
 ```
-
-- **Caller scopes:** scopes carried by the upstream IdP token (`caller_scopes`).
-- **Organization ceiling:** org-wide baseline **Access limit** and **Guardrails** per MCP server.
-- **Team ceiling:** team-level ceiling for shared **Service agent** workflows.
-- **Agent rule:** per-agent **Access limit** (`none`, `read`, `write`, or tool-level step-up rules).
-
-Because every layer is intersected, a misconfigured agent or team policy can only narrow permissions and never widen them beyond `caller_scopes` or the Organization ceiling.
-
-## Agent identification methods
-
-Gateways can identify the calling agent using any of three methods, with fail-closed conflict detection if multiple signals disagree:
-
-| Method | Signal | Typical use |
-| :--- | :--- | :--- |
-| **Client route** | Path prefix `/a/<agent_id>/<server>` | Interactive MCP clients and path-routed gateway listeners |
-| **JWT actor claim** | `act.sub` (or `agent_id`) in the caller JWT | Corporate IdP OAuth 2.0 Token Exchange (RFC 8693) |
-| **Signed agent token** | `ES256` `X-Agent-Token` header (with optional `X-Agent-Id`) | CI runners, cron jobs, and headless harnesses |
-
-## Step-up approvals and tool access logs
-
-- **Step-up approval:** When a tool rule requires human confirmation and the request has no valid `X-Stepup-Token`, **Policy checks** return `step_up_required` with an approval URL. An Organization admin, Team maintainer, or Personal agent owner reviews the request at [agentregistrar.dev/approvals](https://agentregistrar.dev/approvals) (`/approvals`) to mint a short-lived `ES256` `X-Stepup-Token` (`180` seconds by default), allowing the caller to retry the tool call.
-- **Tool access log:** Every allow, deny, and step-up decision is recorded in a 90-day **Tool access log** at [agentregistrar.dev/org/audit](https://agentregistrar.dev/org/audit) (`/org/audit`), indexed by Organization, agent, maintainer, caller subject, MCP server, tool name, and decision reason.
-
-## Deployment modes
-
-Choose between hosted **Policy checks** and an in-VPC sidecar depending on your latency and network boundary requirements:
-
-| Mode | Endpoint or image | How it runs |
-| :--- | :--- | :--- |
-| **Hosted policy checks** | `/api/pdp/v1/ext-authz/check` and `/api/pdp/v1/decisions/evaluate` | Your gateway calls Agent Registrar directly using a gateway key (`ar_gw_...`). |
-| **In-VPC sidecar (Apache-2.0)** | `ghcr.io/agentregistrar/gateway-sidecar:latest` | Zero-DB container polls signed policy snapshots (`GET /api/pdp/v1/sync/snapshot`), evaluates locally over HTTP (`:4100`) or Envoy v3 gRPC (`:4101`), and ships sanitized audit batches (`POST /api/pdp/v1/events/ingest`). |
 
 ## Scope boundaries
 
-Agent Registrar is an identity, policy decision, and audit layer, not a proxy or secret vault:
+`Agent Registrar for MCP Gateways` only issues policy decisions and records decision metadata:
 
-- **Never stores or proxies upstream credentials:** gateway keys, caller IdP bearer tokens, `X-Agent-Token`, `X-Stepup-Token`, and upstream `--mcp-bearer` tokens are never persisted or proxied to MCP servers.
-- **Never inspects or stores MCP tool payloads:** hosted `/api/pdp/v1/ext-authz/check` never reads HTTP request bodies, and the in-VPC sidecar never stores or ships MCP JSON-RPC arguments or responses.
-- **Never replaces your corporate IdP or MCP gateway:** Okta, Microsoft Entra, WorkOS, and Auth0 remain your human identity provider, and `agentgateway` or AWS Bedrock AgentCore Gateway remains your data-plane proxy.
+- **Never stores or proxies upstream tokens:** `Gateway` connection keys (`ar_gw_...`), caller IdP tokens, `Signed agent token` headers, step-up tokens, and upstream MCP credentials stay out of Agent Registrar storage and are never proxied to an `MCP server`.
+- **Never inspects or stores MCP tool payloads:** `Policy checks` evaluate identity, caller scopes, `MCP server`, and tool name metadata without reading or storing MCP JSON-RPC arguments or responses.
+- **Never replaces corporate IdP, SSO, SCIM, or the `Gateway`:** Okta, Microsoft Entra, WorkOS, and Auth0 remain your human identity provider for SSO and SCIM, and `agentgateway` or AWS Bedrock AgentCore Gateway remains your data-plane proxy.
 
-See [Trust and limits](/start/trust-and-limits/) for the full accountability model, liability boundaries, and known gaps.
+See [Trust and limits](/start/trust-and-limits/) for the full accountability model and known boundaries.
+
+## Explore MCP gateways guides
+
+<CardGrid>
+  <LinkCard
+    title="MCP gateways quickstart"
+    description="Register a Gateway and MCP server, sync a tool catalog fail-closed, and verify Policy checks end to end."
+    href="/mcp-gateways/quickstart/"
+  />
+  <LinkCard
+    title="Organizations and agents"
+    description="Create an Organization, organize Team groups, and manage Personal agent and Service agent ownership with Maintainer and Allowed callers rules."
+    href="/mcp-gateways/organizations-and-agents/"
+  />
+  <LinkCard
+    title="Gateway integrations"
+    description="Configure agentgateway and AWS Bedrock AgentCore Gateway with Client route, JWT actor claim, and Signed agent token identification."
+    href="/mcp-gateways/gateway-integrations/"
+  />
+  <LinkCard
+    title="CLI and sidecar"
+    description="Sync MCP server tool catalogs fail-closed, run doctor diagnostics, and deploy the in-VPC gateway-sidecar."
+    href="/mcp-gateways/cli-and-sidecar/"
+  />
+  <LinkCard
+    title="Approvals and audit"
+    description="Configure Guardrails, approve Step-up approval requests, and query the 90-day Tool access log."
+    href="/mcp-gateways/approvals-and-audit/"
+  />
+</CardGrid>
 
 ## Enterprise access
 
-Create an Organization directly at [agentregistrar.dev/org](https://agentregistrar.dev/org), or email `hello@agentregistrar.dev` for enterprise deployment questions and multi-gateway onboarding.
+Request Enterprise access by emailing `hello@agentregistrar.dev`, or manage an enabled `Organization` directly in the [Organization portal](https://agentregistrar.dev/org).

@@ -1,8 +1,8 @@
 ---
 title: Broker HTTP API and OAuth
-description: Broker metadata, JWKS, MCP transport, OAuth 2.1 agent binding, signup receipts, abuse reports, and Provider API v1 webhooks and events.
+description: Broker metadata, JWKS, MCP transport, OAuth 2.1 agent binding, Provider API v1, and MCP gateway policy endpoints.
 audience: both
-verifiedAgainst: "spec v2.4.0, 2026-12-04"
+verifiedAgainst: "spec v2.4.0, agentregistrar-api 283f0d11, 2026-12-04"
 sidebar:
   order: 3
 ---
@@ -31,6 +31,7 @@ string, and no example contains a real token.
 | `POST /api/broker/report-provider` | Human owner | Human login session |
 | `POST /api/broker/signup-receipt` | Relying party server | Exact historical RP attestation + RP-signed `signup_token` |
 | `/api/provider/v1/*` | Provider portal or automation | Provider session or scoped provider API key (`Authorization: Bearer`) |
+| `/api/pdp/v1/*` | Gateway or in-VPC sidecar | `Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key` |
 | `POST /api/webhooks/resend` | Mail provider only | Provider webhook signature (operator surface) |
 
 ## Discovery and metadata
@@ -129,7 +130,7 @@ Unknown properties are forbidden (`additionalProperties: false`). See [spec sect
 }
 ```
 
-The `iss` in an assertion equals this issuer origin. Native Agent Identity Protocol assertions carry `alg` `EdDSA`, a `kid` matching the Ed25519 key in the issuer's current JWKS, and `typ` `agent-id+jwt`. For `auth.md` interoperability, `oauth-id-jag+jwt` assertions and `secevent+jwt` revocation tokens carry `alg` `ES256` and a `kid` matching the `P-256` key; see [Already using auth.md?](/providers/auth-md/). Verify against the JWKS, never against a key URL supplied by the assertion, and never hard-code `kid`. JWKS verifiers must ignore unknown `kty`, `crv`, or `alg` entries without failing JWKS loads and should support JWKS responses up to at least 256 KiB. See [Issuer and JWKS assumptions](https://agentidentityprotocol.dev/spec/v2.4/#10-issuer--jwks-assumptions).
+The `iss` in an assertion equals this issuer origin. Native Agent Identity Protocol assertions carry `alg` `EdDSA`, a `kid` matching the Ed25519 key in the issuer's current JWKS, and `typ` `agent-id+jwt`. For `auth.md` interoperability, `oauth-id-jag+jwt` assertions and `secevent+jwt` revocation tokens carry `alg` `ES256` and a `kid` matching the `P-256` key; see [Already using auth.md?](/providers/auth-md/). The same `ES256` (`P-256`) key also signs `X-Agent-Token` (`typ: "ar-agent+jwt"`), `X-Stepup-Token` (`typ: "ar-stepup+jwt"`), and `ar-pdp-snapshot+jwt` for MCP gateway policy checks. Verify against the JWKS, never against a key URL supplied by the assertion, and never hard-code `kid`. JWKS verifiers must ignore unknown `kty`, `crv`, or `alg` entries without failing JWKS loads and should support JWKS responses up to at least 256 KiB. See [Issuer and JWKS assumptions](https://agentidentityprotocol.dev/spec/v2.4/#10-issuer--jwks-assumptions).
 
 ## OAuth 2.1 with agent binding
 
@@ -562,7 +563,144 @@ redacted scalar `changes` (max `1,024` UTF-8 bytes), and `created_at`. Raw
 client IP addresses, User-Agent strings, secrets, and provider credentials are
 never stored or returned.
 
+## MCP gateway policy API
+
+Endpoints under `/api/pdp/v1/*` enforce Organization Access policies, Team Access limits, Personal agent and Service agent identities, and Guardrails for [Agent Registrar for MCP Gateways](/mcp-gateways/). Every request authenticates a Gateway or in-VPC sidecar using `Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key`. All responses set `Cache-Control: no-store` except `GET /api/pdp/v1/sync/snapshot`, and HTTP errors return `{ error, code, message }`. See [MCP gateway policy reason codes and errors](/reference/error-codes/#mcp-gateway-policy-reason-codes-and-errors) for every decision reason and error code.
+
+### ALL /api/pdp/v1/ext-authz/check
+
+Supports `POST`, `GET`, and `DELETE` for external-authorization Gateway checks. This endpoint never reads request body bytes so MCP JSON-RPC arguments and responses stay inside the Gateway.
+
+Request headers:
+
+| Header | Required | Meaning |
+| :--- | :-: | :--- |
+| `x-ar-gateway-key` | conditional | Gateway API key (`ar_gw_...`), or pass `authorization: Bearer ar_gw_...`. |
+| `x-ar-human-sub` | yes | Authenticated human caller subject; missing values fail closed with `403 missing_human_identity`. |
+| `x-ar-human-scopes` | no | Space- or comma-delimited caller scopes (for example `<server>:read` or `<server>:write`). |
+| `x-ar-original-path` / `x-ar-request-path` | no | Request path parsed for a `/a/<agent_id>/<server>` Client route. |
+| `x-ar-act-sub` / `x-ar-agent-claim` / `x-ar-jwt-actor` | no | JWT actor claim identifying the agent; multiple distinct values fail closed with `403 agent_identity_mismatch`. |
+| `x-agent-id` | no | Explicit agent identifier header (`agt_...`). |
+| `x-agent-token` | no | Signed agent token (`ES256` JWS, `typ: "ar-agent+jwt"`). |
+| `x-stepup-token` | no | Step-up approval token (`ES256` JWS, `typ: "ar-stepup+jwt"`). |
+| `x-ar-requested-tool` | no | Specific MCP tool name being invoked, when available in request headers. |
+| `x-ar-target-slug` / `x-ar-mcp-target` | conditional | Target MCP server slug; falls back to the Client route server segment when omitted. |
+
+Returns HTTP `200` on allow or `403` on deny, with response header `x-ar-decision-id` and (when resolved) `x-ar-agent-id`, `x-ar-human-sub`, and `x-ar-steward-sub`.
+
+Response JSON metadata fields:
+
+| Field | Type | Meaning |
+| :--- | :--- | :--- |
+| `decision_id` | string | Unique evaluation identifier (`dec_<uuid>`) recorded in the Tool access log. |
+| `reason_code` | string | `allowed` on allow, or one of the 14 deny reason codes. |
+| `agent_id` | string or `null` | Resolved agent identifier, or `null` if unresolved. |
+| `agent_status` | string or `null` | `"active"`, `"revoked"`, `"suspended"`, or `null`. |
+| `owner_type` | string or `null` | `"human"` (Personal agent), `"team"` (Service agent), or `null`. |
+| `human_sub` | string | Normalized `x-ar-human-sub` value. |
+| `steward_sub` | string or `null` | Accountable Maintainer or Personal agent owner subject, when resolved. |
+| `effective_mode` | string | `"none"`, `"read"`, or `"write"` after intersecting all four policy layers. |
+| `allowed_tools` | array of strings | Tool names allowed for the requested MCP server. |
+| `allowed_tools_by_target` | object | Map of MCP server slug to allowed tool names across the Organization. |
+| `denied_databases` | array of strings | Database identifiers blocked by Organization or Access policy rules. |
+| `stepup_tools` | array of strings | Tool names requiring a valid Step-up approval token. |
+| `stepup_approved` | boolean | Whether a verified `X-Stepup-Token` authorized the request. |
+| `policy_version` | integer or `null` | Organization policy snapshot version used for evaluation. |
+
+### POST /api/pdp/v1/decisions/evaluate
+
+Evaluates MCP gateway policy from a structured JSON body and always returns HTTP `200` JSON with the decision, built for AWS Bedrock AgentCore Gateway Lambda Interceptors and custom proxies.
+
+Request JSON fields:
+
+| Field | Type | Required | Meaning |
+| :--- | :--- | :-: | :--- |
+| `caller_sub` | string | yes | Authenticated human caller subject. |
+| `caller_scopes` | array of strings | no | Caller scopes; defaults to `[]`. |
+| `target_slug` | string | yes | Target MCP server slug. |
+| `requested_tool` | string | no | Specific MCP tool name to evaluate. |
+| `mode_a_agent_id` | string | no | Agent identifier parsed from a Client route (`/a/<agent_id>/<server>`). |
+| `mode_b_agent_id` | string | no | Agent identifier extracted from a JWT actor claim. |
+| `header_agent_id` | string | no | Agent identifier sent via `X-Agent-Id`. |
+| `agent_token` | string | no | Signed agent token (`X-Agent-Token`). |
+| `stepup_token` | string | no | Step-up approval token (`X-Stepup-Token`). |
+
+Response `200` JSON includes every metadata field returned by `ALL /api/pdp/v1/ext-authz/check` plus:
+
+| Field | Type | Meaning |
+| :--- | :--- | :--- |
+| `decision` | string | `"allow"` or `"deny"`. |
+| `propagation_mode` | string | `"mode_a"` for Client route, `"mode_b"` for JWT actor claim, `"mode_c"` for Signed agent token or `X-Agent-Id`, or `"none"`. |
+
+### POST /api/pdp/v1/targets/:slug/catalog
+
+Registers or updates an MCP server tool catalog for fail-closed classification. Path parameter `:slug` must be `2-64` characters matching `^[a-z0-9][a-z0-9_-]*$`.
+
+Request JSON fields:
+
+| Field | Type | Required | Meaning |
+| :--- | :--- | :-: | :--- |
+| `target_name` | string | no | Display name for the MCP server; defaults to `:slug` on creation. |
+| `upstream_url` | string | conditional | Absolute `http(s)://` upstream URL; required if the MCP server is not yet registered (`404 target_not_found` otherwise). |
+| `tools` | array of objects | yes | Up to `500` tools, each with `name`, optional `description` (max `2048` chars), and optional `annotations` (`readOnlyHint`, `destructiveHint`). |
+
+Classification is fail-closed: a tool is classified as `read` only when `annotations.readOnlyHint === true` and `annotations.destructiveHint !== true`; all other tools default to `write`.
+
+Response `200` JSON:
+
+```json
+{
+  "target": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "slug": "postgres",
+    "name": "Postgres MCP",
+    "catalog_version": 2,
+    "last_synced_at": "2026-12-04T12:00:00.000Z"
+  },
+  "changed": true,
+  "tools_count": 1,
+  "tools": [
+    {
+      "tool_name": "query_readonly",
+      "access_class": "read",
+      "read_only_hint": true,
+      "destructive_hint": false
+    }
+  ]
+}
+```
+
+### GET /api/pdp/v1/sync/snapshot
+
+Returns `200` JSON `{ snapshot_jwt, policy_version, etag, generated_at }`, where `snapshot_jwt` is an `ES256`-signed `ar-pdp-snapshot+jwt` JWS containing the Organization policy snapshot for in-VPC sidecar deployments.
+
+- Sets `ETag: W/"org-<org_id>-v<policy_version>"` and `Cache-Control: private, max-age=0, must-revalidate`.
+- Supports `If-None-Match` conditional polling and returns `304 Not Modified` when the policy version is unchanged.
+
+### POST /api/pdp/v1/events/ingest
+
+Accepts `{ events: [...] }` containing `1-500` sanitized Policy checks events from an in-VPC sidecar for the Tool access log, deduplicated on `decision_id`.
+
+Each event object contains `decision_id`, `agent_id`, `owner_type`, `caller_sub`, `steward_human_id`, `target_slug`, `propagation_mode`, `decision`, `reason_code`, `effective_mode`, `requested_tool`, `allowed_tools_count`, `policy_version`, and `evaluated_at`. Any string field containing JWT-like (`eyJ...`) or Bearer-like (`Bearer ...`) values is rejected with `400 invalid_request`.
+
+Returns `200` `{ "ok": true, "accepted": <count> }`.
+
+### POST /api/pdp/v1/stepup-requests
+
+Enqueues an asynchronous human Step-up approval request for an active Organization agent and returns `201` `{ ok: true, approval, approval_url }`. Pending requests expire after `15` minutes.
+
+| Field | Type | Required | Meaning |
+| :--- | :--- | :-: | :--- |
+| `agent_id` | string | yes | Active agent identifier (`agt_...`) in the Gateway's Organization. |
+| `target_slug` | string | yes | Target MCP server slug (`1-64` chars). |
+| `tool_name` | string | yes | Tool name requiring Step-up approval (`1-128` chars). |
+| `caller_sub` | string | yes | Authenticated human caller subject (`1-256` chars). |
+| `reason` | string | no | Context shown to the reviewer (`1-500` chars). |
+| `ttl_seconds` | integer | no | Approved `X-Stepup-Token` lifetime (`60-300`, default `180`). |
+
 ## Related
+
+- [Agent Registrar for MCP Gateways](/mcp-gateways/) for gateway integrations, policy hierarchy, and in-VPC sidecar guides.
 
 - [Receive signed webhooks](/providers/webhooks/) for HMAC verification code and secret rotation.
 - [Pull events and audit log](/providers/events-and-audit/) for cursor backfill examples and the full event catalog.

@@ -2,8 +2,7 @@
 title: Brokered identity vs enterprise IAM
 description: How brokered agent identity differs from SPIFFE, Okta, or Auth0 workload IAM when agents sign up at external third-party SaaS services.
 audience: both
-lastUpdated: 2026-11-24
-verifiedAgainst: "spec v2.3.0, 2026-11-24"
+verifiedAgainst: "agentregistrar-api 283f0d11, 2026-12-04"
 sidebar:
   order: 10
 ---
@@ -16,10 +15,11 @@ SPIFFE issues X.509 or JWT SVIDs for services you already operate, and enterpris
 
 ## Limits
 
-Brokered identity is not an internal service-mesh identity plane, directory sync, or enterprise SSO replacement; both layers are complementary. See [Trust and limits](/start/trust-and-limits/).
+Brokered identity is not an internal service-mesh identity plane, directory sync, or enterprise SSO replacement; both layers are complementary. For internal **Gateway** deployments, [Agent Registrar for MCP Gateways](/mcp-gateways/) adds per-agent **Access limit** rules, **Maintainer** ownership, **Step-up approval** gates, and a per-agent kill switch alongside corporate IdPs (Okta, Microsoft Entra, WorkOS, and Auth0) without replacing corporate SSO or SCIM. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
+- [MCP gateway policy with corporate IdP](/faq/how-does-mcp-gateway-policy-work-with-idp/)
 - [AI agent identity providers](https://agentregistrar.dev/topics/ai-agent-identity-providers)
 - [Protocol security](https://agentidentityprotocol.dev/spec/v2.4/#20-security-considerations)
 - [What is Agent Registrar](/start/what-is-agent-registrar/)
