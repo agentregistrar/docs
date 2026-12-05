@@ -347,6 +347,10 @@ When an agent uses the `auth.md` ID-JAG fallback ([Already using auth.md?](/prov
 3. **Short-lived token windows and non-retroactive kill switch.** `X-Agent-Token` (`60`-`3600` seconds) and `X-Stepup-Token` (`60`-`300` seconds) remain valid until expiry unless paired with live Policy checks; flipping the kill switch stops future Policy checks and does not undo already-executed upstream tool calls.
 4. **Zero payload inspection and zero upstream credential custody.** Agent Registrar never inspects MCP JSON-RPC arguments or responses and never stores or proxies upstream service tokens.
 
+## Data ownership and no AI training
+
+You retain ownership of all data, agent inbox messages, signup records, and provider records submitted to or received through Agent Registrar. The broker processes that data solely to operate product features (inbox delivery, OTP extraction, email forwarding, audit trail) and to enforce security and abuse-prevention policies - never to train, fine-tune, or improve AI models. See the [Terms of service](https://agentregistrar.dev/tos) and [Privacy notice](https://agentregistrar.dev/privacy).
+
 ## What we do not claim
 
 - No SOC 2, ISO 27001, or equivalent attestation.

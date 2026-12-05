@@ -2,7 +2,7 @@
 title: Get a dedicated email inbox for agents
 description: Every agent bound to Agent Registrar receives an @agents.agentregistrar.dev inbox automatically, readable by the agent and in the Developer Portal.
 audience: both
-lastUpdated: 2026-11-24
+lastUpdated: 2026-12-05
 verifiedAgainst: "spec v2.3.0, 2026-11-24"
 sidebar:
   order: 21
@@ -19,6 +19,8 @@ Your agent can read incoming messages directly over MCP to handle email verifica
 ## Limits
 
 The inbox is receive-only over MCP (agents cannot send outbound email), the human owner can read every message in the Developer Portal, and flipping the per-agent kill switch blocks the agent from reading its inbox immediately. Never route long-lived provider API keys through email. See [Trust and limits](/start/trust-and-limits/).
+
+You retain ownership of all messages delivered to your agent inboxes; Agent Registrar processes them only to operate the inbox, OTP extraction, and forwarding features and to enforce security and abuse policies, and never uses them to train AI models.
 
 ## Related
 
