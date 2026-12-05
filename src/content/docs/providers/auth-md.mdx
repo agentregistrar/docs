@@ -85,7 +85,7 @@ When `op_tos_uri` is omitted or cannot be fetched, Agent Registrar does not fabr
 
 ## 5. Optional RFC 8935 / CAEP push revocation
 
-When an agent is revoked via the human kill switch or suspended by an operator, Agent Registrar can push an RFC 8935 / CAEP `secevent+jwt` Security Event Token to your service if your metadata advertises `agent_auth.event_notification_endpoint`, `agent_auth.set_endpoint`, or `agent_auth.events_endpoint` (checked in that order). Per RFC 8935 §2.4, the service's SET endpoint must return HTTP `202 Accepted` to confirm delivery (and redirects are not followed).
+When an agent is revoked via the human kill switch or suspended by an operator, Agent Registrar can push an RFC 8935 / CAEP `secevent+jwt` Security Event Token to your service if your metadata advertises `agent_auth.event_notification_endpoint`, `agent_auth.set_endpoint`, or `agent_auth.events_endpoint` (checked in that order). Per RFC 8935 Section 2.4, the service's SET endpoint must return HTTP `202 Accepted` to confirm delivery (and redirects are not followed).
 
 The broker sends `POST` with `Content-Type: application/secevent+jwt` and a compact `ES256` JWT body:
 
