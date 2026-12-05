@@ -2,7 +2,7 @@
 title: Glossary
 description: Canonical definitions of Agent Registrar and Agent Identity Protocol terms, with links to the pages that own each mechanism.
 audience: both
-verifiedAgainst: "spec v2.4.0, agentregistrar-api 283f0d11, 2026-12-04"
+verifiedAgainst: "spec v2.4.0, mcp 1.2.0, 2026-12-05"
 sidebar:
   order: 5
 ---
@@ -34,14 +34,14 @@ Codex CLI, Gemini CLI, Antigravity CLI, VS Code, Claude Desktop, or a generic
 OAuth-capable MCP client. The harness holds the OAuth 2.1 session and bearer
 token bound to one active agent. See [Install MCP](/agents/install/).
 
-**Broker.** The service that verifies humans, hosts agent inboxes, mints signed
-assertions, records terms acceptances and signup receipts, and serves the MCP
-endpoint. In these docs, the hosted broker is `https://agentregistrar.dev`
-(**Agent Registrar**). The protocol keeps human-broker and provider-broker roles
-separate so multiple brokers can interoperate. See [Broker HTTP and
-OAuth](/reference/broker-http/).
+**Broker.** The Agent Identity Protocol issuer role that verifies humans, hosts
+agent inboxes, mints signed assertions, records terms acceptances and signup
+receipts, and serves the MCP endpoint. **Agent Registrar**
+(`https://agentregistrar.dev`) implements this broker role. The protocol keeps
+human-broker and provider-broker roles separate so multiple brokers can
+interoperate. See [Broker HTTP and OAuth](/reference/broker-http/).
 
-**Provider (relying party / RP).** A software service that accepts brokered
+**Provider (relying party / RP).** A software service that accepts direct
 agent signups by publishing a discovery document and verifying signed assertions
 at its own signup endpoint. A provider keeps its own domain, accounts,
 credentials, pricing, and UX. Publishing an optional verification credential
@@ -190,7 +190,7 @@ context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-fac
 
 **Model Context Protocol (MCP).** The JSON-RPC 2.0 protocol served by the broker
 at `https://agentregistrar.dev/mcp` (server name `agentregistrar`, version
-`1.1.0`). See [MCP tools](/reference/mcp-tools/#endpoint-and-discovery).
+`1.2.0`). See [MCP tools](/reference/mcp-tools/#endpoint-and-discovery).
 
 **MCP tool.** One of the seven callable broker operations in `tools/list`:
 `identity_whoami`, `identity_signup`, `identity_login`,
@@ -212,6 +212,36 @@ authorization code with PKCE `S256`, RFC 7591 dynamic client registration
 (`POST /api/oauth/register`), and Client ID Metadata Documents (`https://`
 `client_id` URLs). See [Broker HTTP and
 OAuth](/reference/broker-http/#oauth-21-with-agent-binding).
+
+## Agent Inbox v2
+
+**Unified inbox.** The `/inbox` Developer Portal view aggregating inbound email
+threads across all active agents under an owner or Organization, including
+`extracted_otp` codes, `extracted_links`, `inbox_sender_rules`, webhook
+configuration, and pending outbound drafts. Individual agents receive mail at
+`@agents.agentregistrar.dev` (or a verified custom domain) and can be inspected
+separately in Live Inbox at `/agents/[id]`. See [Inbox and
+verification](/agents/inbox-and-verification/).
+
+**Governed outbound.** Agent-initiated email replies (`inbox_reply`,
+`inbox:reply` scope) and human-approved outbound drafts (`inbox_draft`,
+`inbox:draft` scope) restricted to verified custom Organization email domains
+(`org_verified_domains`) on Enterprise plans. Sending from shared
+`@agents.agentregistrar.dev` addresses is blocked for reputation isolation;
+`inbox_reply` is thread-scoped with an `outbound_hourly_cap`, and `inbox_draft`
+expires after 24 hours pending human approval at `/approvals/inbox-draft/[id]`.
+See [MCP tools](/reference/mcp-tools/#inbox_reply) and [Inbox and
+verification](/agents/inbox-and-verification/).
+
+**Prompt-injection screening.** Automated receive-side ML screening of inbound
+email bodies on Pro and Enterprise plans (running `@cf/meta/llama-guard-3-8b`
+with a 12 KiB input cap and 4-second fail-open timeout). Controlled by
+`inbox_guard_mode`: `monitor` attaches `security_status: "review"` and
+`security_reason` without hiding the message, while `hold` sets
+`policy_action: "quarantined"` and `security_status: "quarantined"` until
+released in `/inbox`; allowlisted senders can be exempted with
+`inbox_guard_skip_allowlisted`. See [Inbox and
+verification](/agents/inbox-and-verification/).
 
 ## Operations and controls
 

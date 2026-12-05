@@ -2,7 +2,7 @@
 title: Trust and limits
 description: The liability chain, provider verification modes, trust policy, receipts, abuse reporting, and known gaps.
 audience: both
-verifiedAgainst: "spec v2.3.0, 2026-11-23"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 3
 ---
@@ -346,6 +346,12 @@ When an agent uses the `auth.md` ID-JAG fallback ([Already using auth.md?](/prov
 2. **In-VPC sidecar snapshot staleness.** The optional in-VPC sidecar evaluates signed policy snapshots locally up to `MAX_STALENESS_SECONDS` (default `60` seconds) before failing closed. Policy changes and revocations propagate on the next poll or push invalidation within that window.
 3. **Short-lived token windows and non-retroactive kill switch.** `X-Agent-Token` (`60`-`3600` seconds) and `X-Stepup-Token` (`60`-`300` seconds) remain valid until expiry unless paired with live Policy checks; flipping the kill switch stops future Policy checks and does not undo already-executed upstream tool calls.
 4. **Zero payload inspection and zero upstream credential custody.** Agent Registrar never inspects MCP JSON-RPC arguments or responses and never stores or proxies upstream service tokens.
+
+### Agent Inbox v2 limits
+
+1. **Receive-only shared domain.** `@agents.agentregistrar.dev` is strictly receive-only and outbound-isolated. Agent Registrar never sends agent-initiated outbound mail from `@agents.agentregistrar.dev`.
+2. **Governed outbound requires a custom domain and explicit limits.** Outbound mail via `inbox_reply` or `inbox_draft` requires a verified custom Organization domain, explicit `inbox:reply` or `inbox:draft` scopes, and per-agent `outbound_hourly_cap` limits.
+3. **Bounded fail-open prompt-injection screening.** Automated ML prompt-injection screening (`@cf/meta/llama-guard-3-8b` on Pro and Enterprise) caps scanned input at 12 KiB and fails open after 4 seconds so inbound mail delivery is not blocked.
 
 ## Data ownership and no AI training
 

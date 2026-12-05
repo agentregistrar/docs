@@ -2,7 +2,7 @@
 title: MCP server and tools
 description: All seven broker MCP tools with input and output schemas, annotations, side effects, retry rules, errors, and static resources.
 audience: both
-verifiedAgainst: "spec v2.4.0, 2026-12-05"
+verifiedAgainst: "spec v2.4.0, mcp 1.2.0, 2026-12-05"
 sidebar:
   order: 2
 ---
@@ -25,8 +25,11 @@ codes](/reference/error-codes/).
   sub-identity selected or created during OAuth consent.
 - **Transport:** One stateless handler per request. No session id is required,
   and `POST` is the only method the tool flow needs.
-- **`initialize`:** Reports `serverInfo.name` `agentregistrar`, version `1.1.0`,
-  capabilities `tools` and `resources`, and the system instructions below.
+- **`initialize`:** Reports `serverInfo.name` `agentregistrar`, version
+  `1.2.0`, `icons`, capabilities `tools` and `resources`, and the system
+  instructions below.
+- **Discovery manifests:** `/.well-known/mcp.json` and
+  `/.well-known/mcp/server-card.json` expose `title` `"Agent Registrar"`.
 - **`tools/list`:** Returns seven tools.
 - **`resources/list`:** Returns four static `text/markdown` resources.
 
@@ -469,7 +472,7 @@ read modes. Requires the `inbox:read` scope on the active agent.
 | `subject_contains` | string | no | - | Case-insensitive subject substring filter (Modes B and C). |
 | `thread_id` | string | no | `1` to `128` chars | Filter or group messages by thread id (Modes B and C). |
 | `label` | string | no | `1` to `64` chars | Filter messages by auto-applied label, such as `otp`, `legal`, `billing`, `unauthenticated`, `blocked_sender`, or `has_attachments` (Modes B and C). |
-| `query` | string | no | `1` to `200` chars | Search message `subject`, `from_address`, and `extracted_text` (Modes B and C). |
+| `query` | string | no | `1` to `200` chars | Search message `subject` and `extracted_text` (Modes B and C; use `from_contains` to match `from_address`). |
 | `include_quarantined` | boolean | no | default `false` | Include messages with `policy_action: "quarantined"` in results. By default, only `accepted` messages are returned. |
 | `include_raw_html` | boolean | no | default `false` | Include raw `html_body` on returned messages. Omitted by default to reduce token usage. |
 | `wait_seconds` | integer | no | `1` to `25` | **Mode B:** poll inbound messages every `1500ms` until a matching message arrives or the budget expires (`wait_timeout`). |
@@ -508,7 +511,7 @@ Extracted and policy fields on returned messages:
 - `extracted_links`: array of `{ url, label }` objects for verification, confirmation, or magic-login `https://` links extracted from the message.
 - `auth_results`: `{ spf?, dkim?, dmarc?, raw? }` parsed from `Authentication-Results`.
 - `attachments`: metadata array `[{ id, filename, content_type, size_bytes, content_disposition }]`.
-- `labels`: auto-applied tags (`otp`, `legal`, `billing`, `unauthenticated`, `blocked_sender`, `has_attachments`, `read`).
+- `labels`: auto-applied tags (`otp`, `legal`, `billing`, `unauthenticated`, `blocked_sender`, `prompt_injection_review`, `has_attachments`).
 
 **Side effects:** none (`{}`). **Retry:** always safe. **Errors:**
 `message_not_found`, `wait_timeout` (retryable), `scope_not_granted`,

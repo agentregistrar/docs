@@ -2,7 +2,7 @@
 title: Error codes
 description: Canonical error catalog across discovery validation, MCP transport, MCP tools, provider HTTP, OAuth, and MCP gateway policy.
 audience: both
-verifiedAgainst: "spec v2.4.0, agentregistrar-api 283f0d11, 2026-12-04"
+verifiedAgainst: "spec v2.4.0, mcp 1.2.0, 2026-12-05"
 sidebar:
   order: 4
 ---
@@ -15,7 +15,7 @@ and the Agent Identity Protocol. Identify the layer first, then branch on
 | Layer | Where it appears | Envelope shape |
 | :--- | :--- | :--- |
 | Discovery validation | Conformance validator CLI | Exit code (`0`, `1`, `2`) plus `errors`, `warnings`, `conformance`, `attestation` |
-| MCP transport | `POST /mcp` before any tool runs | HTTP status plus JSON-RPC `error` object (`id: null`) |
+| MCP transport | `/mcp` (`POST` or `GET`) before any tool runs | HTTP status plus JSON-RPC `error` object (`id: null`) |
 | MCP tools | Inside a tool result | HTTP `200` with `isError: true` and `{ error: { code, message, retryable, side_effects, next_step?, docs, extra? } }` |
 | Provider handshake | Relying party's `POST endpoints.agent_signup` / `endpoints.agent_login` | HTTP status plus `{ error, error_description?, retryable? }` (plus Day-2 step-up/terms fields) |
 | Broker APIs and OAuth | `/api/broker/*`, `/api/provider/v1/*`, `/api/oauth/*` | HTTP status plus `{ error, error_description, code? }` |
@@ -69,14 +69,15 @@ validator](https://agentidentityprotocol.dev/validate/).
 
 ## MCP transport and gate errors
 
-Returned with a non-`200` HTTP status from `POST /mcp`, before any tool runs
+Returned with a non-`200` HTTP status from `/mcp` (`POST` or `GET`), before any tool runs
 (`id: null`):
 
 | JSON-RPC code | HTTP | Retryable | Meaning | Next action |
 | :--- | :-: | :-: | :--- | :--- |
 | `-32001` | `401` | no | Bearer token missing, invalid, expired, or revoked. Response includes `WWW-Authenticate` with `resource_metadata` and `scope`. | Re-run the client's OAuth flow. Do not retry the same token. |
 | `-32003` | `403` | no | Human owner account is suspended, email is unverified, or current Master Agent Delegation Agreement is unsigned. | Human resolves the account gate in the Developer Portal. |
-| `-32000` | `406` | no | Request did not accept an allowed media type (for example `GET /mcp` without `Accept: text/event-stream`). | Send `POST /mcp` with `Accept: application/json, text/event-stream`. |
+| `-32000` | `405` | no | Authenticated `GET /mcp` request (server-initiated SSE streams are not supported; `Allow: POST, DELETE, OPTIONS`). | Send JSON-RPC requests with `POST /mcp`. |
+| `-32000` | `415` | no | `POST /mcp` sent a non-JSON `Content-Type` header. | Send `POST /mcp` with `Content-Type: application/json`. |
 
 ## MCP tool errors (39 stable codes)
 
@@ -137,6 +138,8 @@ agent returns `agent_revoked` with a suspension-specific message and `next_step`
 | `identity_login` | `terms_reaccepted`, `acceptance_created`, `login_event_recorded`, `ledger_email_sent_to_agent`, `ledger_email_forwarded_to_human`, `new_session_alert_sent`, `rp_verification_recorded`, `rp_verification_reused`, plus `assertion_minted` on errors |
 | `identity_record_signup` | `signup_recorded`, `signup_upgraded`, `rp_verification_recorded`, `conflict_flagged` |
 | `inbox_read` | `{}` |
+| `inbox_reply` | `{}` (or `email_sent` if outbound delivery succeeded before persistence failed) |
+| `inbox_draft` | `{}` |
 
 An all-`false` `side_effects` object on `identity_signup`, `identity_login`, or
 `identity_record_signup` is positive evidence that nothing was written or
@@ -193,7 +196,8 @@ and `POST /api/broker/report-abuse` (Contract D.2) using
 
 | Code | HTTP | Surface | Meaning |
 | :--- | :-: | :--- | :--- |
-| `invalid_api_key` | `401` | `/api/provider/v1/*` | Missing, malformed, revoked, or unknown provider API key. |
+| `missing_api_key` | `401` | `/api/provider/v1/*` | Absent, empty, or non-Bearer `Authorization` credential. |
+| `invalid_api_key` | `401` | `/api/provider/v1/*` | Malformed, unknown, or revoked provider API key. |
 | `insufficient_provider_scope` | `403` | `/api/provider/v1/*` | Key lacks the required scope (`account:read`, `keys:write`, `attestation:read`, `attestation:write`, `events:read`, `webhooks:write`). |
 | `insufficient_provider_role` | `403` | `/api/provider/v1/*` | Session member lacks the required role (`owner` or `admin`) for a mutation. |
 | `plan_feature_unavailable` | `403` | `/api/provider/v1/*` | Provider plan does not include the required feature flag (such as `webhooks` or `events_api`). |

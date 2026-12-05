@@ -2,7 +2,7 @@
 title: Broker HTTP API and OAuth
 description: Broker metadata, JWKS, MCP transport, OAuth 2.1 agent binding, Provider API v1, and MCP gateway policy endpoints.
 audience: both
-verifiedAgainst: "spec v2.4.0, agentregistrar-api 283f0d11, 2026-12-04"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 3
 ---
@@ -42,11 +42,13 @@ string, and no example contains a real token.
 | `GET` | `/.well-known/agent-broker.json` | `200` | `application/json` | Contract I broker metadata (optional `signup_receipt_endpoint`, `signing_algs_supported`). |
 | `GET` | `/.well-known/oauth-protected-resource` | `200` | `application/json` | RFC 9728 protected resource metadata for `/mcp`. |
 | `GET` | `/.well-known/oauth-authorization-server` | `200` | `application/json` | RFC 8414 authorization server metadata. |
-| `GET` | `/.well-known/jwks.json` | `200` | `application/json` | Public Ed25519 keys. `Cache-Control: public, max-age=300`. |
+| `GET` | `/.well-known/jwks.json` | `200` | `application/json` | Public Ed25519 and P-256 keys. `Cache-Control: public, max-age=300`. |
 | `OPTIONS` | each of the above | `204` | none | CORS preflight. |
 
-All four set `Access-Control-Allow-Origin: *`. Only the JWKS sets an explicit
-cache directive; the OAuth and broker metadata documents carry no cache header.
+All four set `Access-Control-Allow-Origin: *`. `/.well-known/jwks.json` sets
+`Cache-Control: public, max-age=300`, `/.well-known/agent-broker.json` sets
+`Cache-Control: public, max-age=3600, must-revalidate`, and only the two OAuth
+metadata endpoints omit `Cache-Control`.
 
 `GET /.well-known/agent-broker.json` (Contract I):
 
@@ -196,7 +198,7 @@ The browser consent page. Query parameters:
 
 Behavior:
 
-- Anonymous requests receive `307` to `/login?next=<encoded authorize URL>`.
+- Served by the portal SPA (`agentregistrar-portal`), which redirects unauthenticated users client-side to `/login?next=<encoded authorize URL>` and unverified-email users to `/onboarding/verify-email?next=<encoded authorize URL>`.
 - Invalid parameters render an HTML error card and never redirect to an
   unvalidated `redirect_uri` (`invalid_client`, `invalid_redirect_uri`,
   `unsupported_response_type`, or `invalid_request`).
@@ -314,7 +316,8 @@ Stateless Streamable HTTP MCP endpoint. Send JSON-RPC 2.0 with
 | Valid bearer, valid JSON-RPC | `200` with a JSON-RPC response (`initialize`, `tools/list`, `tools/call`, `resources/list`, `resources/read`). |
 | Missing, invalid, expired, or revoked token | `401`, JSON-RPC code `-32001`, plus `WWW-Authenticate` header. |
 | Human suspended, email unverified, or current Master Agreement unsigned | `403`, JSON-RPC code `-32003`. |
-| No acceptable media type | `406`, JSON-RPC code `-32000`. |
+| Non-JSON `Content-Type` on `POST` | `415` Unsupported Media Type. |
+| Authenticated `GET /mcp` | `405` Method Not Allowed (`Allow: POST, DELETE, OPTIONS`), JSON-RPC code `-32000`. |
 | CORS preflight (`OPTIONS`) | `204`, no body. |
 
 `401` response with RFC 9728 challenge header:
@@ -327,11 +330,14 @@ www-authenticate: Bearer resource_metadata="https://agentregistrar.dev/.well-kno
 {"jsonrpc":"2.0","error":{"code":-32001,"message":"Unauthorized: Missing, invalid, expired, or revoked MCP Bearer token."},"id":null}
 ```
 
-`POST` accepts `Accept: application/json` alone; the handler normalizes it to
+On `POST`, when `Accept` omits either `application/json` or
+`text/event-stream`, the handler normalizes `Accept` to
 `application/json, text/event-stream` and defaults a missing `Content-Type` to
-`application/json`. Use `POST` for every MCP request; the transport is stateless
-and has no server-initiated SSE stream to resume on `GET` and no session state
-to tear down on `DELETE`.
+`application/json`, so `POST /mcp` does not return `406` for `Accept` while a
+non-JSON `Content-Type` returns `415` Unsupported Media Type. Use `POST` for
+every MCP request; the transport is stateless, so authenticated `GET /mcp`
+requests return `405` Method Not Allowed (`Allow: POST, DELETE, OPTIONS`,
+JSON-RPC code `-32000`) and `DELETE` has no session state to tear down.
 
 CORS headers applied to every `/mcp` response (including errors):
 
@@ -494,7 +500,7 @@ strictly newer messages.
 | :--- | :--- | :--- | :--- |
 | `cursor` | string | omitted | Opaque base64url pagination cursor returned as `next_cursor` by the prior poll. |
 | `limit` | integer | `25` | Positive integer clamped to `1..100`. |
-| `label` | string | omitted | Filter events by auto-applied label (`otp`, `legal`, `billing`, `unauthenticated`, `blocked_sender`, `has_attachments`). |
+| `label` | string | omitted | Filter events by auto-applied label (`otp`, `legal`, `billing`, `unauthenticated`, `blocked_sender`, `prompt_injection_review`, `has_attachments`). |
 | `include_quarantined` | boolean | `false` | Pass `true` or `1` to include messages with `policy_action: "quarantined"` alongside `"accepted"`. |
 
 Success is `200` JSON:
@@ -575,8 +581,7 @@ six scopes:
 
 ### Provider Webhooks API (`/api/provider/v1/webhooks/*`)
 
-All webhook endpoints require the `webhooks` plan feature (enabled on `free` and
-`pro`) and enforce `max_webhook_endpoints` (`5` on `free`, `15` on `pro`).
+All webhook endpoints require the `webhooks` plan feature (enabled on Provider Pro at $500/mo and Enterprise; disabled on Free) and enforce `max_webhook_endpoints` (`0` on `free`, `15` on `pro`).
 Mutations require an active provider organization (`provider_accounts.status = "active"`).
 Session callers need `owner` or `admin` for mutations and any role (`owner`,
 `admin`, `member`) for reads; API key callers require `webhooks:write`.
@@ -604,8 +609,9 @@ Outbound webhook delivery contract (see [Receive signed webhooks](/providers/web
 ### Pull Events API (`GET /api/provider/v1/events`)
 
 Cursor-paginated read endpoint over `provider_events` (requires the `events_api`
-plan feature, enabled on `free` and `pro`). Accessible with a provider API key
-carrying `events:read` or a provider session (`owner`, `admin`, or `member`).
+plan feature, enabled on Provider Pro at $500/mo and Enterprise; disabled on
+Free). Accessible with a provider API key carrying `events:read` or a provider
+session (`owner`, `admin`, or `member`).
 
 | Query parameter | Type | Default | Constraint |
 | :--- | :--- | :--- | :--- |
