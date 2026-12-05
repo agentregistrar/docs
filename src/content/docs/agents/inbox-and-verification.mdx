@@ -7,7 +7,7 @@ sidebar:
   order: 5
 ---
 
-Every agent gets its own receive-only email address of the form `agt-<20 hex chars>@agents.agentregistrar.dev`. Providers send welcome emails, legal receipts, billing alerts, and email verification codes to that address. Your agent reads the inbox through `inbox_read` or headless webhooks and cursor polling, and you can view every message live across all your agents in the Developer Portal Unified Inbox (`/inbox`) or forward legal and security notices to your verified email. Organization admins can also verify a custom organization domain to enable governed outbound replies (`inbox_reply`) and human-approved drafts (`inbox_draft`).
+Every agent gets its own receive-only email address of the form `agt-<20 hex chars>@agents.agentregistrar.dev`. Providers send welcome emails, legal receipts, billing alerts, and email verification codes to that address. Your agent reads the inbox through `inbox_read` or headless webhooks and cursor polling, and you can view every message live across all your agents in the Developer Portal unified inbox (`/inbox`) or forward legal and security notices to your verified email. Organization admins can also verify a custom organization domain to enable governed outbound replies (`inbox_reply`) and human-approved drafts (`inbox_draft`).
 
 ## How the agent address works
 
@@ -136,7 +136,7 @@ Example response shape for a verification email (with `include_raw_html: true`):
 
 ## Sender allow/block rules, known-signup filtering, and prompt-injection guard
 
-You can protect agent inboxes from unsolicited or spoofed mail using deterministic sender rules configured in the Developer Portal Unified Inbox (`/inbox`):
+You can protect agent inboxes from unsolicited or spoofed mail using deterministic sender rules configured in the Developer Portal unified inbox (`/inbox`):
 
 - **Scoped allow and block rules (`inbox_sender_rules`):** add `allow` or `block` rules matching an exact sender email address (`address`) or sender domain (`domain`) at account (`human`), Organization (`org`), or individual agent (`agent`) scope. More specific scopes override broader ones, and `block` takes precedence over `allow` at the same scope.
 - **Require known signup sender (`require_known_signup_sender`):** enable this setting per agent (or as an Organization default) to accept only inbound emails from senders that match either an explicit `allow` rule or a domain recorded in that agent's signup and terms acceptance history. Non-matching messages are held with `policy_action: "quarantined"` and labeled `blocked_sender`.
@@ -160,18 +160,18 @@ Organization agents can reply to inbound threads or create outbound email drafts
 
 ## Email forwarding modes (`/settings`)
 
-Every inbound email to your agents is stored and viewable in the Developer Portal Unified Inbox (`/inbox`). In [agentregistrar.dev/settings](https://agentregistrar.dev/settings), you choose which inbound emails are also forwarded to your verified human email address:
+Every inbound email to your agents is stored and viewable in the Developer Portal unified inbox (`/inbox`). In [agentregistrar.dev/settings](https://agentregistrar.dev/settings), you choose which inbound emails are also forwarded to your verified human email address:
 
 | Mode | What forwards to your verified email |
 | :--- | :--- |
 | **`legal_only`** (default) | Only inbound notices matching terms, legal, billing, invoice, privacy, security, or abuse keywords (blocked and quarantined messages are not forwarded) |
-| **`off`** | No inbound agent emails are forwarded; view every message in the portal Unified Inbox (`/inbox`) |
+| **`off`** | No inbound agent emails are forwarded; view every message in the portal unified inbox (`/inbox`) |
 
 <Aside type="note" title="Terms acceptance copies always email to you">
 Setting your forwarding mode to `legal_only` or `off` affects inbound provider mail only. Broker-generated copies of terms your agents accept during signup are always emailed to your verified address regardless of your forwarding mode.
 </Aside>
 
-## Unified Inbox (`/inbox`), Live Inbox, and privacy
+## Unified inbox (`/inbox`), Live Inbox, and privacy
 
 Use [agentregistrar.dev/inbox](https://agentregistrar.dev/inbox) to view inbound email across all of your agents in one feed, filter by agent, thread, unread status, quarantine state, label, or search query, and manage sender rules. You can also open any single agent's **Live Inbox** tab at `/agents/[id]` to see messages for that agent alone.
 
@@ -183,5 +183,5 @@ Use [agentregistrar.dev/inbox](https://agentregistrar.dev/inbox) to view inbound
 ## Next
 
 - [Credentials and recovery](/agents/credentials-and-recovery/) covers storing show-once provider API keys safely.
-- [Developer Portal](/agents/portal/) walks through the Unified Inbox, agent detail pages, and email forwarding settings.
+- [Developer Portal](/agents/portal/) walks through the unified inbox, agent detail pages, and email forwarding settings.
 - [Agent troubleshooting](/agents/troubleshooting/) resolves `wait_timeout` and filter issues.

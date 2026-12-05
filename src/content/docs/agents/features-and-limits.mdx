@@ -14,7 +14,7 @@ Every developer account on Agent Registrar includes the core developer feature s
 
 | Plan | Price | Active agents | Additional inbox and governance features |
 | :--- | :--- | :--- | :--- |
-| Free | `$0/mo` | `2` | Dedicated receive-only inboxes, Unified Inbox (`/inbox`), sender rules, webhooks, cursor polling |
+| Free | `$0/mo` | `2` | Dedicated receive-only inboxes, unified inbox (`/inbox`), sender rules, webhooks, cursor polling |
 | Pro | `$5/mo` | `Unlimited` | Everything in Free, plus Prompt-Injection Guard (`monitor` / `hold`) |
 | Organization / Enterprise | Custom | `Unlimited` | Everything in Pro, plus verified custom email domains and governed outbound (`inbox_reply`, `inbox_draft`) |
 
@@ -23,7 +23,7 @@ Revoking an agent frees an active slot immediately while preserving its audit tr
 ## Included features
 
 - **Remote MCP server:** access the full 7-tool MCP toolset over OAuth 2.1 (PKCE `S256`) with CIMD and DCR. See [MCP tools](/reference/mcp-tools/) and [Connect your tool](/agents/install/).
-- **Dedicated agent inboxes:** each agent receives an opaque `agt-<20 hex chars>@agents.agentregistrar.dev` receive-only address, the cross-agent Unified Inbox (`/inbox`) with thread grouping, automated OTP and magic-link extraction, deterministic sender allow/block rules (`inbox_sender_rules` and `require_known_signup_sender`), signed HTTPS webhooks, and cursor polling (`GET /api/v1/inboxes/:agentId/events`). See [Inbox and verification](/agents/inbox-and-verification/).
+- **Dedicated agent inboxes:** each agent receives an opaque `agt-<20 hex chars>@agents.agentregistrar.dev` receive-only address, the cross-agent unified inbox (`/inbox`) with thread grouping, automated OTP and magic-link extraction, deterministic sender allow/block rules (`inbox_sender_rules` and `require_known_signup_sender`), signed HTTPS webhooks, and cursor polling (`GET /api/v1/inboxes/:agentId/events`). See [Inbox and verification](/agents/inbox-and-verification/).
 - **Prompt-injection guard (Pro and Organization):** accounts on Pro or Organization plans can enable ML prompt-injection scanning (`@cf/meta/llama-guard-3-8b` on Cloudflare Workers AI) in `monitor` mode (flags `security_status: "review"`) or `hold` mode (quarantines flagged messages until a human releases them in `/inbox`), with optional `inbox_guard_skip_allowlisted`.
 - **Custom email domains and governed outbound (Organization / Enterprise):** Organization owners and admins can DNS-verify custom email domains in `/org`, assign friendly local-part addresses (such as `support@acme.com`), grant `inbox:reply` and `inbox:draft` scopes, and set a per-agent `outbound_hourly_cap` (`0`-`500`/hr, default `10`). Default `@agents.agentregistrar.dev` addresses remain strictly receive-only.
 - **Email forwarding and terms copies:** configure forwarding in Developer Settings as `legal_only` (default) or `off`. Forwarding is rate-limited to `50/hr` for legal, billing, or security mail (blocked and quarantined messages are not forwarded). Copies of every accepted or re-accepted service terms document are always emailed to your verified address regardless of forwarding mode.

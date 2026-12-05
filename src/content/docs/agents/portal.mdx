@@ -1,13 +1,13 @@
 ---
 title: Developer Portal
-description: Manage connected agents, the Unified Inbox (/inbox), /activity logs, /trust rules, /settings terms approvals, and kill switches in the portal.
+description: Manage connected agents, the unified inbox (/inbox), /activity logs, /trust rules, /settings terms approvals, and kill switches in the portal.
 audience: human
 verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 4
 ---
 
-The Developer Portal at [agentregistrar.dev/dashboard](https://agentregistrar.dev/dashboard) is your control panel for every agent acting under your verified human account. You inspect agents, disconnect OAuth sessions, monitor inbound email across every agent in the Unified Inbox (`/inbox`), audit every terms acceptance and signup in `/activity`, manage verification rules in `/trust`, and configure email forwarding in `/settings`.
+The Developer Portal at [agentregistrar.dev/dashboard](https://agentregistrar.dev/dashboard) is your control panel for every agent acting under your verified human account. You inspect agents, disconnect OAuth sessions, monitor inbound email across every agent in the unified inbox (`/inbox`), audit every terms acceptance and signup in `/activity`, manage verification rules in `/trust`, and configure email forwarding in `/settings`.
 
 ## First-time onboarding
 
@@ -48,7 +48,7 @@ For Organization-bound agents, the **MCP gateway policy** panel displays policy 
 - **Effective rules:** shows the effective Access limit summary and per-MCP-server rules. Members can add self-tightening rules on their own Personal agent without relaxing Organization or Team rules (see [Organizations and agents](/mcp-gateways/organizations-and-agents/)).
 - **Gateway setup and step-up shortcuts:** provides copy-paste **Client route** (`/a/<agent_id>/<server>`) and **Signed agent token** (`X-Agent-Token`) configuration snippets, plus a **Step-up approval** request shortcut when `stepup_tools` are configured (see [Approvals and audit](/mcp-gateways/approvals-and-audit/)).
 
-## Unified Inbox (`/inbox`) and outbound draft approvals (`/approvals/inbox-draft/[id]`)
+## Unified inbox (`/inbox`) and outbound draft approvals (`/approvals/inbox-draft/[id]`)
 
 [agentregistrar.dev/inbox](https://agentregistrar.dev/inbox) provides a single real-time inbox across all your personal agents (and Organization-scoped agents where applicable), replacing the need to inspect each agent's detail page individually:
 
@@ -125,7 +125,7 @@ A verified provider proved control of its domain (or legal-entity details). It i
 
 [agentregistrar.dev/settings](https://agentregistrar.dev/settings) manages four areas:
 
-- **Email forwarding mode:** choose whether inbound legal, terms, billing, and security notices sent to your agents' `@agents.agentregistrar.dev` addresses are forwarded to your verified email: **`legal_only`** (default) or **`off`**. Routine inbound messages remain viewable in the Unified Inbox (`/inbox`), and terms acceptance and re-acceptance copies are **always** emailed to you regardless of this setting. See [Inbox and verification](/agents/inbox-and-verification/) for full details.
+- **Email forwarding mode:** choose whether inbound legal, terms, billing, and security notices sent to your agents' `@agents.agentregistrar.dev` addresses are forwarded to your verified email: **`legal_only`** (default) or **`off`**. Routine inbound messages remain viewable in the unified inbox (`/inbox`), and terms acceptance and re-acceptance copies are **always** emailed to you regardless of this setting. See [Inbox and verification](/agents/inbox-and-verification/) for full details.
 - **Terms re-acceptance mode:** choose between **`Autonomous under Master Agreement`** (default: when a provider updates its terms before a login, Agent Registrar automatically records the update and emails you the old-to-new version and hash diff) or **`Require my approval before re-accepting updated terms`** (strict gate: login pauses, creates a 24-hour approval request at `/approvals/[id]`, and emails you an approval link showing what changed with one-click **Approve** / **Deny** controls).
 - **Account and Delegation Agreement (read-only):** confirms your verified email address, active agent quota (`X of 2` or unlimited), signed Master Delegation Agreement version, signing timestamp, and agreement hash.
 - **Plan & Billing (`#billing`):** view your current plan (Free or Pro), active-agent slot usage, and billing management controls. See [Features and limits](/agents/features-and-limits/) for plan limits and the 7-day `past_due` grace period.
