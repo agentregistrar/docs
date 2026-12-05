@@ -17,7 +17,7 @@ export function buildValidatorCommand(
 
   const origin = stripTrailingSlashes(service.primary_origin);
   const parts = [
-    "npx @agentregistrar/discovery@2.2.0 validate",
+    "npx @agentregistrar/discovery@2.4.0 validate",
     `${origin}/.well-known/agent-signup.json`,
   ];
 
@@ -79,7 +79,7 @@ export function buildServicePrompt(
       `then rerun with \`--verify-attestation --trusted-rp-broker ${brokerIssuer}\`.`;
   } else {
     validateStep =
-      "Run `npx @agentregistrar/discovery@2.2.0 validate <local-or-staging-url>/.well-known/agent-signup.json --probe-jwks --probe-endpoints --json` and fix every error until it exits 0.";
+      "Run `npx @agentregistrar/discovery@2.4.0 validate <local-or-staging-url>/.well-known/agent-signup.json --probe-jwks --probe-endpoints --json` and fix every error until it exits 0.";
   }
 
   const discoveryAttestationLine = service.attestation_uri
@@ -99,7 +99,7 @@ export function buildServicePrompt(
       : "   - Include optional `provider_url` or `contact` only if confirmed by the developer.";
 
   return [
-    "Implement brokered agent signup for the Agent Registrar service below. Work in this repository and keep the change minimal.",
+    "Implement direct agent signup for the Agent Registrar service below. Work in this repository and keep the change minimal.",
     "",
     "Fixed Provider Portal service facts (keep these unchanged):",
     ...factLines,

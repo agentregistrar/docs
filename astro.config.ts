@@ -10,12 +10,12 @@ const nimbusConfig = defineNimbusConfig({
   site: "https://agentregistrar.dev",
   title: "Agent Registrar Docs",
   description:
-    "Documentation for the Agent Identity Protocol, the Agent Registrar broker, and the harnesses that use them.",
+    "Documentation for Agent Registrar, dedicated agent inboxes, direct agent signup, and MCP gateway policy.",
   locale: "en",
   github: "https://github.com/agentregistrar/docs",
   editPattern: "https://github.com/agentregistrar/docs/edit/main/{path}",
   socialImage: "/og/docs-default.png",
-  socialImageAlt: "agentregistrar_ docs - agent identity, brokered.",
+  socialImageAlt: "agentregistrar_ docs - Give every AI agent an identity.",
   head: [
     { tag: "link", attrs: { rel: "apple-touch-icon", href: "/docs/apple-touch-icon.png" } },
     { tag: "link", attrs: { rel: "manifest", href: "/docs/site.webmanifest" } },
