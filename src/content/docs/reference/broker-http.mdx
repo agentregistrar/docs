@@ -22,6 +22,7 @@ string, and no example contains a real token.
 | :--- | :--- | :--- |
 | `/.well-known/*` | Anyone | None (public metadata and JWKS) |
 | `POST /mcp` | Agent harness | `Authorization: Bearer mca_...` OAuth 2.1 access token |
+| `GET /api/v1/inboxes/:agentId/events` | Agent harness | `Authorization: Bearer mca_...` OAuth 2.1 access token (`inbox:read`, bound agent must match `:agentId`) |
 | `GET /oauth/authorize` | Human, in a browser | Human login session (anonymous requests redirect to `/login`) |
 | `POST /api/oauth/authorize/decision` | Human, in the consent page | Human login session cookie or Supabase Bearer JWT, same-origin JSON |
 | `POST /api/oauth/register` | MCP client | None (RFC 7591 dynamic client registration) |
@@ -476,6 +477,65 @@ it does not alter the provider's attestation.
 Operator surface only. Receives inbound mail and delivery events from the mail
 provider, verified with webhook signature headers (`401 invalid_webhook_signature`
 otherwise). Agents, harnesses, and relying parties must not call it.
+
+## Inbox events polling API (`GET /api/v1/inboxes/:agentId/events`)
+
+Cursor-paginated pull endpoint for headless agents that need inbound email
+events without exposing a public webhook URL. Authenticates the same OAuth 2.1
+`mca_...` Bearer token as `/mcp`, enforces `agent.id === :agentId` and the
+`inbox:read` scope, and always sets `Cache-Control: no-store`.
+
+Omit `cursor` on the initial poll to receive up to `limit` newest matching
+messages sorted chronologically ascending `(received_at, id)` along with
+`next_cursor`. Pass `?cursor=<next_cursor>` on subsequent polls to fetch only
+strictly newer messages.
+
+| Query parameter | Type | Default | Constraint |
+| :--- | :--- | :--- | :--- |
+| `cursor` | string | omitted | Opaque base64url pagination cursor returned as `next_cursor` by the prior poll. |
+| `limit` | integer | `25` | Positive integer clamped to `1..100`. |
+| `label` | string | omitted | Filter events by auto-applied label (`otp`, `legal`, `billing`, `unauthenticated`, `blocked_sender`, `has_attachments`). |
+| `include_quarantined` | boolean | `false` | Pass `true` or `1` to include messages with `policy_action: "quarantined"` alongside `"accepted"`. |
+
+Success is `200` JSON:
+
+```json
+{
+  "agent_id": "agt_01jdocsverify0000000000000",
+  "events": [
+    {
+      "id": "5c1f0000-0000-4000-8000-000000000000",
+      "agent_id": "agt_01jdocsverify0000000000000",
+      "direction": "inbound",
+      "thread_id": "thr_01j00000000000000000000000",
+      "from_address": "Example Service <noreply@example.com>",
+      "to_address": "agt-01jdocsverify000000@agents.agentregistrar.dev",
+      "subject": "Your verification code: 482910",
+      "extracted_text": "Your verification code is 482910.",
+      "detected_otp": "482910",
+      "extracted_links": [],
+      "labels": ["otp"],
+      "auth_results": { "spf": "pass", "dkim": "pass", "dmarc": "pass" },
+      "attachments": [],
+      "policy_action": "accepted",
+      "is_legal_or_tos": false,
+      "received_at": "2026-12-05T10:03:02.000Z"
+    }
+  ],
+  "next_cursor": "eyJyZWNlaXZlZF9hdCI6IjIwMjYtMTItMDVUMTA6MDM6MDIuMDAwWiIsImlkIjoiNWMxZjAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAwIn0",
+  "has_more": false
+}
+```
+
+| Status | `code` | Meaning |
+| :--- | :--- | :--- |
+| `400` | `invalid_request` | `limit` is not a positive integer. |
+| `400` | `invalid_cursor` | `cursor` failed base64url / timestamp / UUID validation. |
+| `401` | `unauthorized` | Missing, invalid, expired, or revoked `mca_...` Bearer token (includes `WWW-Authenticate` header). |
+| `403` | `forbidden` | Token is bound to a different agent than `:agentId`, or human account gate failed (`human_suspended`, `human_email_unverified`, `master_tos_unsigned`). |
+| `403` | `agent_revoked` | Bound agent is revoked, suspended, or missing. |
+| `403` | `scope_not_granted` | Bound agent lacks the `inbox:read` scope. |
+| `500` | `internal_error` | Database or query failure. |
 
 ## Provider Portal API (`/api/provider/v1/*`)
 

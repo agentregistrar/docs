@@ -1,17 +1,17 @@
 ---
 title: MCP server and tools
-description: All five broker MCP tools with input and output schemas, annotations, side effects, retry rules, errors, and static resources.
+description: All seven broker MCP tools with input and output schemas, annotations, side effects, retry rules, errors, and static resources.
 audience: both
 verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 2
 ---
 
-The broker exposes exactly five tools over the Model Context Protocol (MCP) at
+The broker exposes seven tools over the Model Context Protocol (MCP) at
 `https://agentregistrar.dev/mcp`: four identity tools (`identity_whoami`,
-`identity_signup`, `identity_login`, `identity_record_signup`) and one
-receive-only inbox tool (`inbox_read`). This page is the schema and behavior
-lookup table.
+`identity_signup`, `identity_login`, `identity_record_signup`) and three
+inbox tools (`inbox_read`, `inbox_reply`, `inbox_draft`). This page is the
+schema and behavior lookup table.
 
 For the transport and OAuth 2.1 flow that issues bearer tokens, see [Broker HTTP
 and OAuth](/reference/broker-http/). For the complete error catalog, see [Error
@@ -27,7 +27,7 @@ codes](/reference/error-codes/).
   and `POST` is the only method the tool flow needs.
 - **`initialize`:** Reports `serverInfo.name` `agentregistrar`, version `1.1.0`,
   capabilities `tools` and `resources`, and the system instructions below.
-- **`tools/list`:** Returns exactly five tools.
+- **`tools/list`:** Returns seven tools.
 - **`resources/list`:** Returns four static `text/markdown` resources.
 
 ```bash
@@ -97,8 +97,11 @@ The transport gate runs before any tool executes:
 Scope checks run per tool: `identity_signup` and `identity_login` require
 `requested_scopes` (or discovery `required_scopes`) to be granted to the agent,
 and require `tos:accept` whenever terms are accepted or re-accepted;
-`inbox_read` requires `inbox:read`. Default scopes for a newly created agent are
-`tos:accept`, `signup:free_tier`, and `inbox:read`.
+`inbox_read` requires `inbox:read`; `inbox_reply` requires `inbox:reply`; and
+`inbox_draft` requires `inbox:draft`. Default scopes for a newly created agent
+are `tos:accept`, `signup:free_tier`, and `inbox:read`. `inbox:reply` and
+`inbox:draft` are assigned explicitly by an Organization owner or admin in
+`/org` alongside a verified custom organization email address.
 
 ## Tool error envelope
 
@@ -131,6 +134,8 @@ Parse `content[0].text` as JSON before reading `error.code`. `code`,
 | [`identity_login`](#identity_login) | Identity | `false` | `false` | `false` | `true` | yes |
 | [`identity_record_signup`](#identity_record_signup) | Identity | `false` | `false` | `true` | `true` | yes |
 | [`inbox_read`](#inbox_read) | Inbox | `true` | `false` | `true` | `false` | no |
+| [`inbox_reply`](#inbox_reply) | Inbox | `false` | `false` | `false` | `true` | no |
+| [`inbox_draft`](#inbox_draft) | Inbox | `false` | `false` | `false` | `true` | no |
 
 ## identity_whoami
 
@@ -531,8 +536,114 @@ List the 5 most recent messages matching a query:
 }
 ```
 
+## inbox_reply
+
+Title: "Reply to an accepted inbound email". Sends a governed reply to an
+accepted inbound email belonging to the active agent using the agent's verified
+custom organization email address. Requires the `inbox:reply` scope and a
+verified custom organization email domain (never `@agents.agentregistrar.dev`).
+
+### Custom organization domain requirement
+
+Both `inbox_reply` and `inbox_draft` enforce domain isolation:
+
+- The active agent must belong to an Organization (`org_id` present) and have a
+  `custom_email_address` bound to an `org_verified_domains` record with
+  `status = "verified"`, `email_enabled = true`, and
+  `email_sending_status = "verified"`.
+- Calls from personal agents, agents without a custom organization email
+  address, or addresses on `@agents.agentregistrar.dev` fail immediately with
+  non-retryable `outbound_domain_required`.
+- Outbound sends enforce a rolling per-agent hourly cap (`outbound_hourly_cap`,
+  default `10` outbound emails per hour, configurable from `0` to `500` in
+  `/org`). Exceeding the cap fails with retryable `outbound_rate_limited`.
+
+### `inbox_reply` inputs
+
+| Field | Type | Required | Rule |
+| :--- | :--- | :-: | :--- |
+| `reply_to_message_id` | UUID string | yes | UUID of an accepted inbound `inbox_messages` row owned by the active agent with a valid sender address. |
+| `text_body` | string | yes | Plain-text body of the reply email (`1` to `32768` chars). |
+| `html_body` | string | no | Optional HTML body of the reply email (max `65536` chars). |
+| `subject` | string | no | Optional reply subject (`1` to `256` chars). Defaults to `Re: <original subject>`. |
+
+### `inbox_reply` result
+
+Returns `{ message_id, resend_email_id, thread_id, from_address, to_address, subject, mocked }` and records an `outbound` row in `inbox_messages` linked via `In-Reply-To`, `References`, and the original `thread_id`.
+
+**Side effects:** sends one outbound reply email via the verified custom
+organization domain and appends one `outbound` message row.
+**Retry:** not idempotent (`idempotentHint: false`); do not blindly retry on
+ambiguity.
+**Errors:** `scope_not_granted`, `outbound_domain_required`,
+`outbound_rate_limited` (retryable), `invalid_reply_target`, `agent_revoked`,
+`internal_error` (retryable).
+
+### `inbox_reply` example
+
+```json
+{
+  "reply_to_message_id": "5c1f0000-0000-4000-8000-000000000000",
+  "text_body": "Thanks for confirming. Your ticket is now resolved."
+}
+```
+
+## inbox_draft
+
+Title: "Draft an outbound email for human approval". Creates a pending 24-hour
+outbound email draft using the agent's verified custom organization email
+address and notifies the accountable human owner, Maintainer, or Organization
+admin to review and send in `/approvals/inbox-draft/[id]`. Requires the
+`inbox:draft` scope and a verified custom organization email domain.
+
+### `inbox_draft` inputs
+
+| Field | Type | Required | Rule |
+| :--- | :--- | :-: | :--- |
+| `to` | string[] | yes | Recipient email addresses (`1` to `10` valid emails). |
+| `cc` | string[] | no | Optional CC recipient email addresses (max `10` valid emails). |
+| `subject` | string | yes | Email subject line (`1` to `256` chars). |
+| `text_body` | string | yes | Plain-text body of the draft email (`1` to `32768` chars). |
+| `html_body` | string | no | Optional HTML body of the draft email (max `65536` chars). |
+| `reply_to_message_id` | UUID string | no | Optional accepted inbound message UUID owned by the active agent this draft replies to (links `thread_id` and reply headers on send). |
+| `rationale` | string | no | Optional explanation shown to the human reviewer (max `1000` chars). |
+
+### `inbox_draft` result
+
+Returns `{ draft_id, status: "pending", approval_url }`, where `approval_url`
+points to `https://agentregistrar.dev/approvals/inbox-draft/<draft_id>`. Pending
+drafts expire after 24 hours if not approved or rejected.
+
+**Side effects:** creates one `inbox_drafts` row and sends a best-effort review
+notification email to the accountable human reviewer (does not send the external
+outbound email until approved).
+**Retry:** not idempotent (`idempotentHint: false`).
+**Errors:** `scope_not_granted`, `outbound_domain_required`,
+`invalid_reply_target`, `draft_not_found`, `agent_revoked`, `internal_error`
+(retryable).
+
+### `inbox_draft` example
+
+```json
+{
+  "to": ["billing@vendor.example"],
+  "subject": "Updated invoice contact",
+  "text_body": "Please send future invoices to billing@acme.com.",
+  "rationale": "Updating vendor billing contact after account onboarding."
+}
+```
+
+### Additive outbound inbox error codes
+
+| Code | Tools | Retryable | Meaning | Next action |
+| :--- | :--- | :-: | :--- | :--- |
+| `outbound_domain_required` | `inbox_reply`, `inbox_draft` | no | Agent lacks an Organization verified custom domain email address (`email_enabled` and `email_sending_status = "verified"`). | Ask an Organization owner or admin to verify a custom email domain and assign an address in `/org`. |
+| `outbound_rate_limited` | `inbox_reply` | yes | Agent reached its rolling hourly `outbound_hourly_cap`. | Wait for the rolling 1-hour window to advance, or ask an Organization admin to adjust `outbound_hourly_cap`. |
+| `invalid_reply_target` | `inbox_reply`, `inbox_draft` | no | `reply_to_message_id` does not match an accepted inbound message owned by this agent (or lacks a valid sender address). | Call `inbox_read` to find a valid accepted inbound message id, or omit `reply_to_message_id` in `inbox_draft`. |
+| `draft_not_found` | `inbox_draft` (portal/approval flow) | no | Requested outbound email draft does not exist or is not accessible. | Verify the draft id before retrying. |
+
 ## Related
 
-- [Broker HTTP and OAuth](/reference/broker-http/) for OAuth 2.1 consent, agent binding, and `/mcp` transport behavior.
-- [Error codes](/reference/error-codes/) for all 35 MCP error codes and recovery rules.
-- [Inbox and verification](/agents/inbox-and-verification/) for practical inbox and forwarding guidance.
+- [Broker HTTP and OAuth](/reference/broker-http/) for OAuth 2.1 consent, agent binding, `/mcp` transport behavior, and inbox events polling.
+- [Error codes](/reference/error-codes/) for all 39 MCP error codes and recovery rules.
+- [Inbox and verification](/agents/inbox-and-verification/) for practical inbox, webhook, custom domain, and forwarding guidance.

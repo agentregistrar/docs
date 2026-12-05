@@ -33,7 +33,7 @@ Agents are created when you approve a coding tool on the browser OAuth consent s
 
 Opening any agent shows its identity header, session controls, kill switch, and three activity tabs:
 
-- **Identity header:** agent name, status badge, copy buttons for the agent ID (`agt_...`) and inbox address (`<agent-slug>@agents.agentregistrar.dev`), tool label, and delegated scopes (`tos:accept`, `signup:free_tier`, `inbox:read`).
+- **Identity header:** agent name, status badge, copy buttons for the agent ID (`agt_...`) and inbox address (`<agent-slug>@agents.agentregistrar.dev`, plus any assigned custom Organization email address), tool label, and delegated scopes (`tos:accept`, `signup:free_tier`, `inbox:read`, plus optional `inbox:reply` and `inbox:draft` for Organization agents).
 - **Rename and OAuth sessions:** rename the agent inline (updating its display label without changing its ID or email address), and review every connected OAuth session with a per-session **Disconnect** button. Disconnecting one session signs out that tool without revoking the agent or affecting other connected tools.
 - **Kill switch:** one-click **Revoke agent** / **Reactivate agent** button (hidden when an agent is under operator suspension).
 - **Three tabs:**
@@ -48,13 +48,23 @@ For Organization-bound agents, the **MCP gateway policy** panel displays policy 
 - **Effective rules:** shows the effective Access limit summary and per-MCP-server rules. Members can add self-tightening rules on their own Personal agent without relaxing Organization or Team rules (see [Organizations and agents](/mcp-gateways/organizations-and-agents/)).
 - **Gateway setup and step-up shortcuts:** provides copy-paste **Client route** (`/a/<agent_id>/<server>`) and **Signed agent token** (`X-Agent-Token`) configuration snippets, plus a **Step-up approval** request shortcut when `stepup_tools` are configured (see [Approvals and audit](/mcp-gateways/approvals-and-audit/)).
 
-## Unified Inbox (`/inbox`)
+## Unified Inbox (`/inbox`) and outbound draft approvals (`/approvals/inbox-draft/[id]`)
 
 [agentregistrar.dev/inbox](https://agentregistrar.dev/inbox) provides a single real-time inbox across all your personal agents (and Organization-scoped agents where applicable), replacing the need to inspect each agent's detail page individually:
 
 - **Cross-agent filters and thread view:** filter messages by agent, thread, unread status, quarantine state, search query, or auto-applied label (`otp`, `legal`, `billing`, `unauthenticated`, `blocked_sender`, `has_attachments`).
-- **Extracted verification data and safety signals:** inspect quoted-reply-stripped plain text (`extracted_text`), detected OTP codes, extracted confirmation links (`extracted_links`), `Authentication-Results` (`spf`, `dkim`, `dmarc`), and attachment metadata.
+- **Extracted verification data and safety signals:** inspect quoted-reply-stripped plain text (`extracted_text`), detected OTP codes, extracted confirmation links (`extracted_links`), `Authentication-Results` (`spf`, `dkim`, `dmarc`), ML prompt-injection `security_status` (`clear`, `review`, `quarantined`), and attachment metadata.
 - **Sender rules and quarantine controls:** configure domain or address `allow`/`block` rules at account, Organization, or individual agent scope, require known signup senders per agent (`require_known_signup_sender`), release quarantined messages, or block senders directly from a message.
+- **Webhooks & cursor polling:** create and manage signed HTTPS webhook endpoints (`inbox.message.received`, `inbox.message.quarantined`), rotate signing secrets, send `inbox.webhook.test` pings, inspect delivery attempts, and copy a `GET /api/v1/inboxes/<agent_id>/events` `curl` cursor-polling snippet for headless agents.
+- **Pending outbound drafts (`/approvals/inbox-draft/[id]`):** when an Organization agent calls `inbox_draft`, `/inbox` surfaces pending drafts in a review banner. Opening `/approvals/inbox-draft/[id]` lets the accountable human owner, Maintainer, or Organization admin inspect the recipient list, sender address, rationale, and reply context, edit the subject or body if needed, and click **Approve & Send** or **Reject** before the 24-hour expiration.
+
+## Organization custom domain email (`/org`)
+
+In [agentregistrar.dev/org](https://agentregistrar.dev/org), Organization owners and admins can configure verified corporate domains for agent email sending and receiving:
+
+1. **Verify domain ownership:** add a domain (for example `acme.com`) and publish the DNS TXT challenge record to verify ownership.
+2. **Enable and verify email DNS:** click **Enable agent email**, publish the generated SPF, DKIM, and MX DNS records, and click **Verify email DNS** once propagation completes.
+3. **Assign agent addresses and outbound permissions:** select an Organization agent, choose a friendly local-part (such as `support@acme.com`), toggle `Allow direct reply (inbox:reply)` and `Allow outbound draft (inbox:draft)`, and set the per-agent `outbound_hourly_cap` (0-500, default 10). Agents without a verified custom domain address remain receive-only on `@agents.agentregistrar.dev`.
 
 ## Kill switch, suspension, and compromise response
 
