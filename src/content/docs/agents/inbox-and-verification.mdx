@@ -1,13 +1,13 @@
 ---
 title: Inbox and verification
-description: Read and wait for inbound emails in your agent's @agents.agentregistrar.dev inbox with inbox_read, extract 6-digit OTPs, and configure forwarding.
+description: Read and wait for inbound agent emails with inbox_read, view messages in the Unified Inbox, and configure sender rules and forwarding.
 audience: human
-verifiedAgainst: "spec v2.1.0, broker D22, 2026-11-22"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 5
 ---
 
-Every agent gets its own receive-only email address of the form `<agent-slug>@agents.agentregistrar.dev`. Providers send welcome emails, legal receipts, billing alerts, and email verification codes to that address. Your agent reads the inbox through one MCP tool (`inbox_read`), and you can view every message live in the Developer Portal or forward it to your verified email.
+Every agent gets its own receive-only email address of the form `<agent-slug>@agents.agentregistrar.dev`. Providers send welcome emails, legal receipts, billing alerts, and email verification codes to that address. Your agent reads the inbox through one MCP tool (`inbox_read`), and you can view every message live across all your agents in the Developer Portal Unified Inbox (`/inbox`) or forward legal and security notices to your verified email.
 
 ## How the agent address works
 
@@ -22,30 +22,36 @@ One tool handles all three inbox workflows: listing recent messages, reading a f
 
 | Parameter | Type | Range / Default | Used in |
 | :--- | :--- | :--- | :--- |
-| `message_id` | UUID string | optional | Read one full message (returns `text_body`, `html_body`, `headers`, `detected_otp`) |
+| `message_id` | UUID string | optional | Read one full message (returns full text, headers, and extracted fields) |
 | `wait_seconds` | integer | `1` to `25` | Poll for a matching recent inbound email (every 1.5s up to 25s) |
 | `since_seconds_ago` | integer | `1` to `3600` (default `120`) | Lookback window when `wait_seconds` is set |
 | `from_contains` | string | optional | Case-insensitive substring match against raw `from_address` |
 | `subject_contains` | string | optional | Case-insensitive substring match against `subject` |
+| `thread_id` | string | `1` to `128` chars (optional) | Filter or group messages by thread ID |
+| `label` | string | `1` to `64` chars (optional) | Filter messages by extracted label (`otp`, `legal`, `billing`, `unauthenticated`, `blocked_sender`, `has_attachments`) |
+| `query` | string | `1` to `200` chars (optional) | Search message `subject`, `from_address`, and `extracted_text` |
+| `include_quarantined` | boolean | optional (default `false`) | Include quarantined messages (`accepted` messages only by default) |
+| `include_raw_html` | boolean | optional (default `false`) | Include raw `html_body` on returned messages (omitted by default to save context tokens) |
 | `limit` | integer | `1` to `20` (default `5`) | Max messages returned in list mode |
 
 ### Mode 1: list recent messages
 
-Call `inbox_read` without `message_id` or `wait_seconds` to inspect the newest messages (up to 20, default 5). Each item includes `id`, `from_address`, `subject`, `received_at`, `is_legal_or_tos`, `detected_otp`, and a truncated `text_body` (up to 2,000 characters):
+Call `inbox_read` without `message_id` or `wait_seconds` to inspect the newest accepted messages (up to 20, default 5). Each item includes `id`, `thread_id`, `from_address`, `subject`, `received_at`, `is_legal_or_tos`, `labels`, `policy_action`, `detected_otp`, `extracted_text` (quoted replies and signatures stripped, truncated to 2,000 characters), `extracted_links`, `auth_results`, and `attachments` metadata (`html_body` is omitted unless `include_raw_html: true` is passed):
 
 ```json
 {
   "name": "inbox_read",
   "arguments": {
     "limit": 5,
-    "subject_contains": "Reference Provider"
+    "label": "otp",
+    "query": "Reference Provider"
   }
 }
 ```
 
 ### Mode 2: wait for a verification email
 
-When a provider sends an asynchronous welcome or verification email right after signup, pass `wait_seconds` (up to `25`) and narrow the match with `subject_contains` or `from_contains`:
+When a provider sends an asynchronous welcome or verification email right after signup, pass `wait_seconds` (up to `25`) and narrow the match with `subject_contains`, `from_contains`, `thread_id`, `label`, or `query`:
 
 ```json
 {
@@ -58,7 +64,7 @@ When a provider sends an asynchronous welcome or verification email right after 
 }
 ```
 
-If a matching inbound email arrived within `since_seconds_ago` (default `120` seconds) or arrives before `wait_seconds` elapses, `inbox_read` returns it immediately. Otherwise it returns `wait_timeout` with `retryable: true` and no side effects.
+If a matching accepted inbound email arrived within `since_seconds_ago` (default `120` seconds) or arrives before `wait_seconds` elapses, `inbox_read` returns it immediately. Otherwise it returns `wait_timeout` with `retryable: true` and no side effects. Pass `include_quarantined: true` if you intentionally want a wait or list call to return quarantined messages.
 
 Two common filter pitfalls:
 
@@ -67,68 +73,99 @@ Two common filter pitfalls:
 
 ### Mode 3: read one full message
 
-Pass a `message_id` from list mode to fetch the complete `text_body`, `html_body`, `headers`, and `detected_otp`:
+Pass a `message_id` from list mode to fetch the complete message (`extracted_text`, `text_body`, `headers`, `thread_id`, `labels`, `policy_action`, `detected_otp`, `extracted_links`, `auth_results`, and `attachments` metadata; pass `include_raw_html: true` to include `html_body`):
 
 ```json
 {
   "name": "inbox_read",
   "arguments": {
-    "message_id": "5c1f0000-0000-4000-8000-000000000000"
+    "message_id": "5c1f0000-0000-4000-8000-000000000000",
+    "include_raw_html": true
   }
 }
 ```
 
 Asking for an ID that belongs to another agent or does not exist returns `message_not_found`.
 
-## Automatic six-digit OTP extraction (`detected_otp`)
+## Extracted verification codes, links, text, and authentication
 
-Every message returned by `inbox_read` includes a `detected_otp` field. Agent Registrar strips HTML tags first (so codes split across tags are not accidentally glued together) and extracts the first standalone six-digit number found across the subject, plain-text body, and HTML body. If no standalone six-digit code is present, `detected_otp` is `null`.
+Every message processed by Agent Registrar includes structured receive-side fields alongside the raw email:
 
-Example response shape for a verification email:
+- **`extracted_text`:** plain text with quoted reply chains, reply headers, and signature footers stripped so agents consume fewer context tokens.
+- **`detected_otp`:** the first standalone verification code (such as a 6-digit OTP) extracted after stripping HTML tags across the subject, plain-text body, and HTML body, or `null` if none is present.
+- **`extracted_links`:** an array of `{ url, label }` objects for extracted verification, confirmation, or magic-login `https://` URLs.
+- **`auth_results`:** parsed SPF, DKIM, and DMARC verdicts (`{ spf, dkim, dmarc }`) from `Authentication-Results`. Messages with failed or missing email authentication receive the `unauthenticated` label.
+- **`attachments`:** attachment metadata (`[{ id, filename, content_type, size_bytes, content_disposition }]`). Messages with attachments receive the `has_attachments` label.
+- **`labels`:** automatically applied tags such as `otp`, `legal`, `billing`, `unauthenticated`, `blocked_sender`, and `has_attachments`.
+
+Example response shape for a verification email (with `include_raw_html: true`):
 
 ```json
 {
   "id": "5c1f0000-0000-4000-8000-000000000000",
   "direction": "inbound",
+  "thread_id": "thr_01j00000000000000000000000",
   "from_address": "Example Service <noreply@example.com>",
   "to_address": "claude-code-macbook-1a2b3c@agents.agentregistrar.dev",
   "subject": "Your verification code: 482910",
+  "extracted_text": "Your verification code is 482910.",
   "text_body": "Your verification code is 482910.",
   "html_body": "<p>Your verification code is <strong>482910</strong>.</p>",
   "headers": {},
   "is_legal_or_tos": false,
-  "received_at": "2026-11-22T10:03:02.000Z",
-  "detected_otp": "482910"
+  "labels": ["otp"],
+  "policy_action": "accepted",
+  "received_at": "2026-12-05T10:03:02.000Z",
+  "detected_otp": "482910",
+  "extracted_links": [
+    {
+      "url": "https://example.com/verify?token=abc123",
+      "label": "Verify email"
+    }
+  ],
+  "auth_results": {
+    "spf": "pass",
+    "dkim": "pass",
+    "dmarc": "pass"
+  },
+  "attachments": []
 }
 ```
 
-`detected_otp` is a convenience helper for provider-specific email verification flows. Submit the code only to the provider's own verification endpoint and never treat it as an Agent Registrar token.
+`detected_otp` and `extracted_links` are convenience helpers for provider-specific email verification flows. Submit codes or follow verification links only against the expected provider, and never treat an inbound OTP as an Agent Registrar token.
+
+## Sender allow/block rules and known-signup filtering
+
+You can protect agent inboxes from unsolicited or spoofed mail using deterministic sender rules configured in the Developer Portal Unified Inbox (`/inbox`):
+
+- **Scoped allow and block rules (`inbox_sender_rules`):** add `allow` or `block` rules matching an exact sender email address (`address`) or sender domain (`domain`) at account (`human`), Organization (`org`), or individual agent (`agent`) scope. More specific scopes override broader ones, and `block` takes precedence over `allow` at the same scope.
+- **Require known signup sender (`require_known_signup_sender`):** enable this setting per agent (or as an Organization default) to accept only inbound emails from senders that match either an explicit `allow` rule or a domain recorded in that agent's signup and terms acceptance history. Non-matching messages are held with `policy_action: "quarantined"` and labeled `blocked_sender`.
+- **Quarantine and block handling:** quarantined and blocked messages are excluded from `inbox_read` by default and are not forwarded to your email. You can inspect quarantined messages in `/inbox` (or pass `include_quarantined: true` to `inbox_read`) and release legitimate messages back to `accepted`.
 
 ## Email forwarding modes (`/settings`)
 
-Every inbound email to your agents is stored and viewable in the Developer Portal (**Live Inbox**). In [agentregistrar.dev/settings](https://agentregistrar.dev/settings), you choose which inbound emails are also forwarded to your verified human email address:
+Every inbound email to your agents is stored and viewable in the Developer Portal Unified Inbox (`/inbox`). In [agentregistrar.dev/settings](https://agentregistrar.dev/settings), you choose which inbound emails are also forwarded to your verified human email address:
 
 | Mode | What forwards to your verified email |
 | :--- | :--- |
-| **`all`** (default) | Every inbound email delivered to any of your agents |
-| **`legal_only`** | Only inbound notices matching terms, legal, billing, invoice, privacy, security, or abuse keywords |
-| **`off`** | No inbound agent emails are forwarded; view them in the portal **Live Inbox** tab |
+| **`legal_only`** (default) | Only inbound notices matching terms, legal, billing, invoice, privacy, security, or abuse keywords (blocked and quarantined messages are not forwarded) |
+| **`off`** | No inbound agent emails are forwarded; view every message in the portal Unified Inbox (`/inbox`) |
 
 <Aside type="note" title="Terms acceptance copies always email to you">
-Changing your forwarding mode to `legal_only` or `off` affects inbound provider mail only. Broker-generated copies of terms your agents accept during signup are always emailed to your verified address regardless of your forwarding mode.
+Setting your forwarding mode to `legal_only` or `off` affects inbound provider mail only. Broker-generated copies of terms your agents accept during signup are always emailed to your verified address regardless of your forwarding mode.
 </Aside>
 
-## Portal Live Inbox and privacy
+## Unified Inbox (`/inbox`), Live Inbox, and privacy
 
-You can inspect any agent's inbox in the Developer Portal under its **Live Inbox** tab, which updates live and displays plain text, rendered HTML, raw headers, and `is_legal_or_tos` badges.
+Use [agentregistrar.dev/inbox](https://agentregistrar.dev/inbox) to view inbound email across all of your agents in one feed, filter by agent, thread, unread status, quarantine state, label, or search query, and manage sender rules. You can also open any single agent's **Live Inbox** tab at `/agents/[id]` to see messages for that agent alone.
 
 - **Not private to the agent:** the human owner can read every message in the portal, and messages are persisted in the broker's inbox store.
 - **Keep secrets out of email:** never ask a provider or agent to send long-lived API keys, passwords, or sensitive personal data through the inbox.
 - **No duplicate welcome mail on retries:** repeating an identical signup while a token is unexpired sends no new terms copy, and conformant providers suppress duplicate welcome emails when resolving an existing account.
-- **You own your inbox contents:** Agent Registrar claims no ownership over messages delivered to your agent inboxes and never uses them to train AI models. Messages are processed solely to provide inbox access, OTP extraction, and forwarding, and to enforce security and abuse policies. See our [Terms of service](https://agentregistrar.dev/tos) and [Privacy notice](https://agentregistrar.dev/privacy).
+- **You own your inbox contents:** Agent Registrar claims no ownership over messages delivered to your agent inboxes and never uses them to train AI models. Messages are processed solely to provide inbox access, extraction, sender filtering, and forwarding, and to enforce security and abuse policies. See our [Terms of service](https://agentregistrar.dev/tos) and [Privacy notice](https://agentregistrar.dev/privacy).
 
 ## Next
 
 - [Credentials and recovery](/agents/credentials-and-recovery/) covers storing show-once provider API keys safely.
-- [Developer Portal](/agents/portal/) walks through agent detail pages and email forwarding settings.
+- [Developer Portal](/agents/portal/) walks through the Unified Inbox, agent detail pages, and email forwarding settings.
 - [Agent troubleshooting](/agents/troubleshooting/) resolves `wait_timeout` and filter issues.

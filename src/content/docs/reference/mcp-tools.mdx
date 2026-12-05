@@ -2,7 +2,7 @@
 title: MCP server and tools
 description: All five broker MCP tools with input and output schemas, annotations, side effects, retry rules, errors, and static resources.
 audience: both
-verifiedAgainst: "spec v2.2.0, 2026-11-23"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 2
 ---
@@ -459,32 +459,51 @@ read modes. Requires the `inbox:read` scope on the active agent.
 
 | Field | Type | Required | Range / Default | Meaning |
 | :--- | :--- | :-: | :--- | :--- |
-| `message_id` | UUID string | no | - | **Mode A:** read one message owned by this agent in full, including `headers` and `detected_otp`. |
+| `message_id` | UUID string | no | - | **Mode A:** read one message owned by this agent in full, including `headers`, `extracted_text`, `detected_otp`, `extracted_links`, `auth_results`, and `attachments`. |
 | `from_contains` | string | no | - | Case-insensitive sender substring filter (Modes B and C). |
 | `subject_contains` | string | no | - | Case-insensitive subject substring filter (Modes B and C). |
+| `thread_id` | string | no | `1` to `128` chars | Filter or group messages by thread id (Modes B and C). |
+| `label` | string | no | `1` to `64` chars | Filter messages by auto-applied label, such as `otp`, `legal`, `billing`, `unauthenticated`, `blocked_sender`, or `has_attachments` (Modes B and C). |
+| `query` | string | no | `1` to `200` chars | Search message `subject`, `from_address`, and `extracted_text` (Modes B and C). |
+| `include_quarantined` | boolean | no | default `false` | Include messages with `policy_action: "quarantined"` in results. By default, only `accepted` messages are returned. |
+| `include_raw_html` | boolean | no | default `false` | Include raw `html_body` on returned messages. Omitted by default to reduce token usage. |
 | `wait_seconds` | integer | no | `1` to `25` | **Mode B:** poll inbound messages every `1500ms` until a matching message arrives or the budget expires (`wait_timeout`). |
 | `since_seconds_ago` | integer | no | `1` to `3600` (default `120`) | Lookback window in seconds for Mode B waits. |
 | `limit` | integer | no | `1` to `20` (default `5`) | **Mode C:** maximum messages returned when listing recent messages. |
 
 ### Modes and result shapes
 
-- **Mode A (`message_id` set):** returns `{ id, direction, from_address,
-  to_address, subject, text_body, html_body, headers, is_legal_or_tos,
-  received_at, detected_otp }`. Fails with `message_not_found` if the id does
+- **Mode A (`message_id` set):** returns `{ id, direction, thread_id,
+  from_address, to_address, subject, extracted_text, text_body, headers,
+  is_legal_or_tos, labels, policy_action, received_at, detected_otp,
+  extracted_links, auth_results, attachments }` (plus `html_body` when
+  `include_raw_html` is `true`). Fails with `message_not_found` if the id does
   not belong to this agent.
 - **Mode B (`wait_seconds` set, `message_id` omitted):** polls `inbound`
-  messages received since `now - since_seconds_ago` every `1500ms`. Returns the
-  newest match `{ id, from_address, to_address, subject, text_body, html_body,
-  is_legal_or_tos, received_at, detected_otp }`, or fails with retryable
-  `wait_timeout`.
+  messages (`policy_action = "accepted"` unless `include_quarantined` is
+  `true`) received since `now - since_seconds_ago` every `1500ms` matching any
+  supplied filters. Returns the newest match `{ id, thread_id, from_address,
+  to_address, subject, extracted_text, text_body, is_legal_or_tos, labels,
+  policy_action, received_at, detected_otp, extracted_links, auth_results,
+  attachments }` (plus `html_body` when `include_raw_html` is `true`), or
+  fails with retryable `wait_timeout`.
 - **Mode C (neither `message_id` nor `wait_seconds`):** lists the newest
-  messages matching optional filters: `{ agent_id, agent_email, count, messages }`
-  where each item has `{ id, direction, from_address, to_address, subject,
-  received_at, is_legal_or_tos, detected_otp, text_body }` with `text_body`
-  truncated to `2000` characters.
+  messages (`policy_action = "accepted"` unless `include_quarantined` is
+  `true`) matching optional filters: `{ agent_id, agent_email, count,
+  messages }` where each item has `{ id, direction, thread_id, from_address,
+  to_address, subject, received_at, is_legal_or_tos, labels, policy_action,
+  detected_otp, extracted_text, text_body, extracted_links, auth_results,
+  attachments }` with `extracted_text` and `text_body` truncated to `2000`
+  characters (and `html_body` included only when `include_raw_html` is `true`).
 
-`detected_otp` is a standalone 6-digit code extracted from subject, text body,
-or tag-stripped HTML body, or `null` when none is present.
+Extracted and policy fields on returned messages:
+
+- `extracted_text`: quoted-reply and signature-stripped plain text preferred for LLM context over raw `text_body`.
+- `detected_otp`: standalone verification code (such as a 6-digit OTP) extracted from subject, plain text, or tag-stripped HTML body, or `null` when none is present.
+- `extracted_links`: array of `{ url, label }` objects for verification, confirmation, or magic-login `https://` links extracted from the message.
+- `auth_results`: `{ spf?, dkim?, dmarc?, raw? }` parsed from `Authentication-Results`.
+- `attachments`: metadata array `[{ id, filename, content_type, size_bytes, content_disposition }]`.
+- `labels`: auto-applied tags (`otp`, `legal`, `billing`, `unauthenticated`, `blocked_sender`, `has_attachments`, `read`).
 
 **Side effects:** none (`{}`). **Retry:** always safe. **Errors:**
 `message_not_found`, `wait_timeout` (retryable), `scope_not_granted`,
@@ -497,15 +516,19 @@ Wait up to 20 seconds for a verification email:
 ```json
 {
   "subject_contains": "verify",
+  "label": "otp",
   "wait_seconds": 20,
   "since_seconds_ago": 180
 }
 ```
 
-List the 5 most recent messages:
+List the 5 most recent messages matching a query:
 
 ```json
-{}
+{
+  "query": "verification",
+  "limit": 5
+}
 ```
 
 ## Related
