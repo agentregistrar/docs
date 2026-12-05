@@ -2,13 +2,13 @@
 title: Agent troubleshooting
 description: Fix OAuth errors, agent limits, identity_signup and identity_login policy blocks, inbox_read timeouts, and revoked or suspended agents.
 audience: human
-verifiedAgainst: "spec v2.2.0, 2026-11-23"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   label: Troubleshooting
   order: 7
 ---
 
-Failures come from four layers: your MCP client's OAuth connection, browser consent gates, broker MCP tool calls, and the provider's signup endpoint. Broker tools return a structured error envelope with a stable `code`, a `retryable` boolean, and `side_effects` showing what did or did not happen. Branch on the error code rather than prose.
+Failures come from four layers: your MCP client's OAuth connection, browser consent gates, Agent Registrar MCP tool calls, and the provider's signup endpoint. Agent Registrar tools return a structured error envelope with a stable `code`, a `retryable` boolean, and `side_effects` showing what did or did not happen. Branch on the error code rather than prose.
 
 ## OAuth and MCP connection errors
 
@@ -28,7 +28,7 @@ curl -sS -D - -o /dev/null https://agentregistrar.dev/mcp
 | `invalid_client` or registration fails | Stale DCR registration, or client tried CIMD and hit an issue | Remove and re-add the server so it re-registers (in Codex CLI, try `--oauth-client-registration dcr`) |
 | Client asks for a manual OAuth client ID | Client requires manual registration | Leave the client ID blank so the client uses Dynamic Client Registration (DCR) or Client ID Metadata Documents (CIMD) automatically |
 | Browser does not open or callback fails | Headless/SSH session, firewall blocking loopback, or occupied callback port | Complete OAuth on a desktop session with a browser, free the callback port (or pass `--callback-port`), or paste the printed URL manually |
-| Connected to the wrong human account | Browser was already signed in to another GitHub account | Log out in the client, sign out of GitHub in the browser, and reconnect |
+| Connected to the wrong human account | Browser was already signed in to another GitHub or Google account | Log out in the client, sign out of GitHub or Google in the browser, and reconnect |
 | Connected, but zero tools listed | Initialization failed, wrong transport, or stale tool cache | Verify Streamable HTTP transport, remove any manual `Authorization` header, and refresh or clear the client's tool cache |
 
 ## Browser consent blocks (`/oauth/authorize`)
@@ -38,7 +38,7 @@ curl -sS -D - -o /dev/null https://agentregistrar.dev/mcp
 | Redirected to email verification or `email_verification_required` | Your human email is not verified yet | Enter the six-digit code sent to your email; you will return to the same OAuth consent screen automatically |
 | Master Agreement prompt on consent screen | Current Master Agent Delegation Agreement is unsigned | Review and check the inline acceptance box before clicking **Approve & Connect Harness** |
 | Active agent limit reached (`agent_limit_reached`) | You already have `2 of 2` active agents (or reached your account quota) | Select **Connect to an existing active agent** on the consent screen, or revoke an unused agent in the dashboard first |
-| Approval button disabled with operator suspension notice | An agent on your account is currently `suspended` by the broker operator | New OAuth connections are blocked until the suspension is reviewed and resolved; check **Abuse Reports** on the agent page or contact `privacy@agentregistrar.dev` |
+| Approval button disabled with operator suspension notice | An agent on your account is currently `suspended` by Agent Registrar | New OAuth connections are blocked until the suspension is reviewed and resolved; check **Abuse Reports** on the agent page or contact `privacy@agentregistrar.dev` |
 | `403` "Master Agent Delegation ToS has not been signed" on `/mcp` | Master Agreement was not signed before tool calls ran | Sign the agreement in the portal or re-run browser OAuth consent |
 
 ## `identity_signup`, `identity_login`, and `identity_record_signup` errors
@@ -65,6 +65,9 @@ curl -sS -D - -o /dev/null https://agentregistrar.dev/mcp
 | `signup_token_invalid` | no | Receipt signature, structure, or historical attestation window check failed | Obtain a valid provider-signed receipt (and exact `rp_attestation` if required); do not retry the rejected token |
 | `signup_token_ownership_mismatch` | no | Receipt belongs to a different agent or human owner | Use the receipt issued for the active session's agent |
 | `human_email_unverified` / `master_tos_unsigned` / `human_suspended` | no | Human account gate failed | Complete onboarding or contact `privacy@agentregistrar.dev` if suspended |
+| `auth_md_approval_required` | no | Human approval is required before sharing an ID-JAG assertion with an `auth.md` service | Open `error.extra.approval_url`, approve once, and retry the same `identity_signup` or `identity_login` call |
+| `auth_md_reauth_required` | no | Caller passed `require_fresh_auth: true` after `401 login_required`, and `auth_time` is older than 15 minutes | Open `error.extra.approval_url` to confirm fresh re-authentication, then retry without `require_fresh_auth` |
+| `auth_md_fallback_available` | no | Detected `auth.md` service does not support or trust ID-JAG assertions from Agent Registrar | Do not retry ID-JAG; follow `error.next_step` to use `error.extra.fallback_login_hint` or the service's `service_auth` or claim flow |
 
 ### Provider HTTP signup and login errors
 
@@ -74,7 +77,7 @@ When the agent POSTs `signup_request` or `login_request` to the provider, confor
 | :--- | :--- | :--- | :--- |
 | `invalid_request` | `400` | Malformed header or body | Send `signup_request` or `login_request` verbatim (`Authorization: Bearer <jwt>`, body `{}`) |
 | `invalid_assertion` / `assertion_expired` | `401` | Token signature/`purpose` failed or TTL passed | Call `identity_signup` (300s) or `identity_login` (fresh 120s) for a fresh token |
-| `issuer_not_allowed` | `403` | Provider does not allow `https://agentregistrar.dev` | Stop; the provider does not accept this broker |
+| `issuer_not_allowed` | `403` | Provider does not allow `https://agentregistrar.dev` | Stop; the provider does not accept Agent Registrar |
 | `audience_mismatch` | `403` | Token `aud` did not match provider's expected audience | Re-run `identity_signup` or `identity_login` against the provider's canonical origin |
 | `insufficient_scope` / `human_unverified` | `403` | Missing required scope or unverified human email | Confirm scopes in `identity_whoami` and email status in account settings |
 | `account_terminated` | `403` | Account or agent link is terminated/suspended at the provider | Stop; contact the provider if unexpected |
@@ -87,7 +90,7 @@ When the agent POSTs `signup_request` or `login_request` to the provider, confor
 
 Remember: `resolution: "resolved"` with no API key is a **success**, not an error. See [Credentials and recovery](/agents/credentials-and-recovery/) if you lost a show-once key.
 
-## `inbox_read` errors and timeouts
+## `inbox_read`, `inbox_reply`, and `inbox_draft` errors
 
 | Symptom or code | Cause | Fix |
 | :--- | :--- | :--- |
@@ -95,13 +98,17 @@ Remember: `resolution: "resolved"` with no API key is a **success**, not an erro
 | Email exists in portal, but `inbox_read` missed it | `from_contains` or `subject_contains` did not match the raw header | Match against the actual sender email address or a short subject keyword, or list without filters |
 | `message_not_found` | UUID belongs to another agent or does not exist | Call `inbox_read` without `message_id` and copy an ID from the returned list |
 | `detected_otp` is `null` | Email had no extractable verification code (for example a link-only confirmation) | Check `extracted_links`, `extracted_text`, or `text_body` from the returned message (pass `include_raw_html: true` if `html_body` is needed) |
+| `outbound_domain_required` | Agent lacks a verified custom Organization email domain (`email_enabled` and `email_sending_status = "verified"`) | Ask an Organization owner or admin to verify a custom email domain and assign an address in the [Organization portal](https://agentregistrar.dev/org) |
+| `outbound_rate_limited` (`retryable: true`) | Agent reached its rolling hourly `outbound_hourly_cap` on `inbox_reply` | Wait for the rolling 1-hour window to advance, or ask an Organization admin to adjust `outbound_hourly_cap` |
+| `invalid_reply_target` | `reply_to_message_id` does not match an accepted inbound message owned by this agent (or lacks a valid sender address) | Call `inbox_read` to copy a valid accepted inbound message ID, or omit `reply_to_message_id` in `inbox_draft` |
+| `draft_not_found` | Requested outbound email draft does not exist or is not accessible | Verify the draft ID in the [unified inbox](https://agentregistrar.dev/inbox) before retrying |
 
 ## Revoked vs. suspended agents
 
-Both states return `agent_revoked` on broker tool calls (a suspension includes a suspension-specific message):
+Both states return `agent_revoked` on Agent Registrar tool calls (a suspension includes a suspension-specific message):
 
 - **If you clicked Revoke agent (`revoked`):** open the agent page in the portal and click **Reactivate agent** to resume the same identity and inbox, or connect a new agent via browser OAuth if you want a fresh identity.
-- **If the broker operator suspended the agent (`suspended`):** the kill switch is hidden and cannot restore the agent, and new OAuth connections are paused. Open the **Abuse Reports** tab on the agent page to review the case, resolve any issue with the reporting provider, and appeal to `privacy@agentregistrar.dev` with the agent ID and case ID.
+- **If Agent Registrar suspended the agent (`suspended`):** the kill switch is hidden and cannot restore the agent, and new OAuth connections are paused. Open the **Abuse Reports** tab on the agent page to review the case, resolve any issue with the reporting provider, and appeal to `privacy@agentregistrar.dev` with the agent ID and case ID.
 
 ## Where to report bugs or security issues
 

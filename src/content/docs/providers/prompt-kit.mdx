@@ -2,7 +2,7 @@
 title: Copy this prompt
 description: Give your coding agent one zero-edit prompt that inspects your repo, picks a framework example, and implements signup and login.
 audience: both
-verifiedAgainst: "spec v2.3.0, 2026-11-23"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 3
   label: Copy this prompt
@@ -19,7 +19,7 @@ Copy and paste the prompt directly into your coding agent in your service reposi
 <PromptPersonalizer />
 
 ```markdown
-Implement brokered agent signup and optional Day-2 re-login in this repository. Keep the change minimal and match this codebase's existing conventions.
+Implement direct agent signup and optional Day-2 re-login in this repository. Keep the change minimal and match this codebase's existing conventions.
 
 Before you edit any files:
 1. Inspect this repository to determine:
@@ -33,7 +33,7 @@ Before you edit any files:
    - Framework examples (Next.js App Router, Hono, Express, Cloudflare Workers): https://agentregistrar.dev/docs/providers/hosting/index.md and https://github.com/agentregistrar/docs/tree/main/examples
    Use the framework example closest to what you detected in this repository, or adapt the shared jose verifier pattern to this codebase's stack.
 3. Ask the developer in one concise message for any service details you could not confidently infer from the repository, and confirm your plan before writing code:
-   - Whether they already registered this service in the Agent Registrar Provider Portal (https://agentregistrar.dev/provider/new -> select service -> Step 2, Publish discovery). If yes, ask for their registered audience, verified origin, and broker-managed attestation URI (or the discovery JSON from Step 2). If not, note they can start unverified with just a canonical origin and chosen audience, and add the attestation block after verifying their domain in the portal.
+   - Whether they already registered this service in the Agent Registrar Provider Portal (https://agentregistrar.dev/provider/new -> select service -> Step 2, Publish discovery). If yes, ask for their registered audience, verified origin, and Agent Registrar-managed attestation URI (or the discovery JSON from Step 2). If not, note they can start unverified with just a canonical origin and chosen audience, and add the attestation block after verifying their domain in the portal.
    - Any missing or ambiguous fields: canonical production origin, provider_name, terms.url and terms.version, optional contact email, and preferred signup/login endpoint paths (for example /api/signup/agent and /api/login/agent, or paths matching this repository's API conventions).
 
 Discovery document (GET and OPTIONS /.well-known/agent-signup.json):
@@ -56,20 +56,20 @@ Signup and Day-2 login endpoints (POST <signup_path> and POST <login_path>):
    - Check that iss matches an allowlisted issuer, aud equals your audience, exp - iat <= 300, purpose matches the endpoint ("signup" or omitted on agent_signup; "login" required on agent_login), delegation.scopes covers required_scopes, human.verified === true, and delegation.accepted_rp_tos_url matches terms.url with trailing slashes normalized.
 7. Back jti replay protection, accounts, and per-session tokens with the repository's database, not an in-memory map:
    - On POST <signup_path>: enforce a unique constraint on (iss, human.id) and store each jti with its resolved account. First signup returns 201 with resolution "created", a show-once credential, and optional handoff (no shell command fields; HTTPS URLs). Repeat signups for the same (iss, human.id) return 200 with resolution "resolved" and no credential. Conflicting jti returns 409 assertion_replayed.
-   - On POST <login_path>: reject replayed jti values (409 assertion_replayed), check delegation.accepted_rp_tos_version against current terms.version (returning 409 terms_reacceptance_required if stale), resolve (iss, sub) then broker-created (iss, human.id) (never auto-link pre-existing human-registered accounts by email alone; return 403 human_action_required with reason "account_link_required" and verification_url; return 404 account_not_found if none), and mint a fresh revocable per-session token + handoff without revoking other active devices.
+   - On POST <login_path>: reject replayed jti values (409 assertion_replayed), check delegation.accepted_rp_tos_version against current terms.version (returning 409 terms_reacceptance_required if stale), resolve (iss, sub) then Agent Registrar-created (iss, human.id) (never auto-link pre-existing human-registered accounts by email alone; return 403 human_action_required with reason "account_link_required" and verification_url; return 404 account_not_found if none), and mint a fresh revocable per-session token + handoff without revoking other active devices.
    - Set Cache-Control: no-store on every response and use the stable JSON error envelope { "error": "<code>", "error_description": "<message>", "retryable": false }.
 
 Validate and report:
 8. Run the conformance validator against your local or staging URL:
    npx @agentregistrar/discovery@2.4.0 validate <discovery-url> --probe-jwks --probe-endpoints --json
-   If a verified broker-managed attestation block is configured, also pass --verify-attestation --trusted-rp-broker https://agentregistrar.dev.
+   If a verified Agent Registrar-managed attestation block is configured, also pass --verify-attestation --trusted-rp-broker https://agentregistrar.dev.
    Fix every error until the command exits 0. Verify created, resolved, login, and the 401, 403, 404, and 409 error responses against the offline JWKS fixture at https://agentregistrar.dev/docs/providers/guides/verify-assertions/index.md.
 9. Do not invent capabilities, fake an attestation, skip database uniqueness constraints, or weaken security checks. Report the exact files you modified and paste the validator JSON output, then remind the developer to verify their domain (if not yet verified) and click Test my setup in the Provider Portal at https://agentregistrar.dev/provider/new.
 ```
 
 ## 2. Already in the Provider Portal
 
-If you are signed in to Agent Registrar in this browser, the prompt above automatically pre-fills with your service's registered `audience`, `origin`, and broker-managed `attestation` URI.
+If you are signed in to Agent Registrar in this browser, the prompt above automatically pre-fills with your service's registered `audience`, `origin`, and Agent Registrar-managed `attestation` URI.
 
 You can also copy a pre-filled prompt directly from Step 2 (**Publish discovery**) of your service page in the [Provider Portal](/providers/portal/).
 
@@ -110,9 +110,9 @@ GET https://your-service.example/.well-known/agent-signup.json
 - Login endpoint: `https://your-service.example/api/login/agent`
 - Terms of service: `https://your-service.example/terms`
 
-## Broker MCP Signup
+## Agent Registrar MCP Signup
 
-Use the broker MCP server at `https://agentregistrar.dev/mcp` and call `identity_signup` with `{ "service": "https://your-service.example" }`, then POST the returned `signup_request` verbatim.
+Use the Agent Registrar MCP server at `https://agentregistrar.dev/mcp` and call `identity_signup` with `{ "service": "https://your-service.example" }`, then POST the returned `signup_request` verbatim.
 ````
 
 If your application already runs `auth.md`, skip this stub and read [Already using auth.md?](/providers/auth-md/).

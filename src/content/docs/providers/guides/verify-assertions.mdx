@@ -1,6 +1,6 @@
 ---
 title: Verify assertions
-description: Verify EdDSA agent assertions against broker JWKS, enforce claim, purpose, and replay rules, and test locally with a fixture.
+description: Verify EdDSA agent assertions against Agent Registrar JWKS, enforce claim, purpose, and replay rules, and test locally with a fixture.
 audience: human
 verifiedAgainst: "spec v2.4.0, 2026-12-04"
 sidebar:
@@ -9,7 +9,7 @@ sidebar:
 
 Accept a signup or Day-2 login request only when the compact `EdDSA` JWT in `Authorization: Bearer <jwt>` passes every signature, claim, `purpose`, terms, and replay check.
 
-Verifying incoming assertions requires no broker account and no SDK: fetch the issuer's public JWKS from `GET <iss>/.well-known/jwks.json` and check the signed claims locally. See [spec section 7](https://agentidentityprotocol.dev/spec/v2.4/#7-assertion-agent_signup-and-agent_login-handshakes) for the normative claim and handshake rules and [Error codes](/reference/error-codes/) for the complete error envelope.
+Verifying incoming assertions requires no Agent Registrar account and no SDK: fetch the issuer's public JWKS from `GET <iss>/.well-known/jwks.json` and check the signed claims locally. See [spec section 7](https://agentidentityprotocol.dev/spec/v2.4/#7-assertion-agent_signup-and-agent_login-handshakes) for the normative claim and handshake rules and [Error codes](/reference/error-codes/) for the complete error envelope.
 
 ## Verification checklist and error codes
 
@@ -34,7 +34,7 @@ When loading `<iss>/.well-known/jwks.json`, ignore unknown `kty`, `crv`, or `alg
 
 ## Reference verifier
 
-Save as `verify.mjs` (`npm install jose`):
+If you prefer an off-the-shelf package, `@agentregistrar/provider@0.2.0` provides an optional zero-dependency alternative to the manual `jose` verifier below. Otherwise, save the reference verifier as `verify.mjs` (`npm install jose`):
 
 ```js
 import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify } from "jose";
@@ -137,7 +137,7 @@ In production, back `seenJti` and your account lookup with database unique const
 
 ## Test locally with a synthetic fixture
 
-Providers never mint assertions or hold a broker private key in production. This offline fixture generates a throwaway Ed25519 key pair so you can test every verifier branch locally.
+Providers never mint assertions or hold an issuer private key in production. This offline fixture generates a throwaway Ed25519 key pair so you can test every verifier branch locally.
 
 ```bash
 mkdir provider-verify
@@ -261,7 +261,7 @@ You can also point any handler in [Framework examples](/providers/hosting/) at t
 - **Pin the JWKS path to your allowlisted issuer:** Always fetch `GET <iss>/.well-known/jwks.json` (never from `jku`, `x5u`, or a request parameter).
 - **Cache with refresh on unknown `kid`:** Cache keys for minutes rather than indefinitely, and refresh once when an assertion presents an unknown `kid`. Do not hard-code key IDs such as `broker-key-1`.
 - **Bound network calls:** Apply a timeout (for example 5 seconds) and a response size cap so a slow JWKS endpoint cannot stall your signup route.
-- **Revocation timing:** Agent revocation and suspension are enforced by the broker at minting time. Existing short-lived assertions remain cryptographically valid until `exp` (at most 5 minutes).
+- **Revocation timing:** Agent revocation and suspension are enforced by Agent Registrar at minting time. Existing short-lived assertions remain cryptographically valid until `exp` (at most 5 minutes).
 
 ## Next steps
 

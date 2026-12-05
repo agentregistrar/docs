@@ -2,7 +2,7 @@
 title: Checklist and troubleshooting
 description: Pre-launch production readiness checklist and symptom, cause, and fix tables for discovery, JWKS, terms, receipts, and transport.
 audience: human
-verifiedAgainst: "spec v2.2.0, 2026-11-23"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   order: 10
 ---
@@ -17,8 +17,8 @@ Use the pre-launch checklist before taking live traffic and after changing keys,
 - [ ] `Cache-Control` is `public, max-age=60` (at most 300) and `Access-Control-Allow-Origin: *` is set where needed.
 - [ ] Discovery body is under 1 MiB, contains no forbidden capability fields at any depth, and is exempt from CDN bot challenges.
 - [ ] Unsupported deployments return `404` or `410` rather than `401` or `403`.
-- [ ] `issuer_allowlist` contains exact broker origins with no path, query, or wildcard.
-- [ ] `npx @agentregistrar/discovery@2.2.0 validate https://<origin>/.well-known/agent-signup.json --json` exits `0` in CI or release checks.
+- [ ] `issuer_allowlist` contains exact issuer origins with no path, query, or wildcard.
+- [ ] `npx @agentregistrar/discovery@2.4.0 validate https://<origin>/.well-known/agent-signup.json --json` exits `0` in CI or release checks.
 
 ### Terms lifecycle
 
@@ -37,8 +37,8 @@ Use the pre-launch checklist before taking live traffic and after changing keys,
 
 ### Attestation and optional keys
 
-- [ ] Domain is verified in the [Provider Portal](/providers/portal/) (or you intentionally run unverified for `no_verify` clients only).
-- [ ] Default broker-managed attestation needs no signing key (`keys: []`) and no renewal cron job.
+- [ ] Domain is verified in the [Provider Portal](/providers/portal/) (or you intentionally run unverified only for clients that allow unverified domains).
+- [ ] Default issuer-managed attestation (`mode: "broker"`) needs no signing key (`keys: []`) and no renewal cron job.
 - [ ] If opted into provider-managed attestation, renewal runs on a 12-hour target against the 24-hour TTL via `POST /api/provider/v1/attestation`, and never serves an empty file.
 - [ ] Any optional Ed25519 private key (for receipts or abuse reports) lives in a secret store, never in git or logs.
 - [ ] If issuing receipts, the exact historical attestation naming `service.attestation_jti` is retained for async receipt delivery.
@@ -60,7 +60,7 @@ Use the pre-launch checklist before taking live traffic and after changing keys,
 | Validator exits `2` | DNS, TLS, redirect, non-`200`, wrong content type, oversize body, or source/JWKS unavailable under `--require-attestation` | Inspect headers with `curl -sS -D -` and fix transport before editing JSON. |
 | `protocol` or `protocol_version` rejected | Legacy `agent-identity-v1` or missing `protocol_version` | Set `protocol: "agent-identity-protocol"` and `protocol_version: "2.0"`. |
 | `field.rp_attestation` / `rp_attestation_removed` | Document still embeds legacy `rp_attestation` JWS | Remove `rp_attestation` and publish `attestation: { mode, uri }`. |
-| `attestation_uri_host_untrusted` | `broker` URI origin is not in `issuer_allowlist` or trusted-broker list | Use the broker origin already listed in `issuer_allowlist`. |
+| `attestation_uri_host_untrusted` | `mode: "broker"` URI origin is not in `issuer_allowlist` or the trusted issuer list | Use the issuer origin already listed in `issuer_allowlist`. |
 | `attestation_uri_host_unbound` | `provider` URI points to a third-party host or external CDN | Host the provider-managed JSON on your discovery origin or a subdomain. |
 | `terms.url` digest changes between fetches | Per-request nonce, timestamp, bot challenge, or dynamic banner | Serve deterministic UTF-8 bytes with no redirects. See [Publish discovery](/providers/guides/publish-discovery/). |
 
@@ -68,19 +68,19 @@ Use the pre-launch checklist before taking live traffic and after changing keys,
 
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
-| `attestation.status: "unverified"` | No `attestation` object in discovery, or broker returned `404` | Verify your domain in the [Provider Portal](/providers/portal/) and publish the generated `attestation` block, or accept that `verify`/`strict` clients will refuse signups. |
-| `attestation.status: "expired"` | Token is past `exp` | For broker-managed, verify `attestation.uri` and network reachability; for provider-managed, renew via `POST /api/provider/v1/attestation` before the 24-hour TTL. |
-| `attestation.status: "suspended"` or `403 provider_suspended` | Provider or origin is suspended by the broker | Contact the broker operator; do not expect retries to clear suspension. |
-| `attestation.status: "invalid"` with `attestation_revoked` | Broker answered `410` | Revocation is terminal for that attestation; check status with the broker operator. |
+| `attestation.status: "unverified"` | No `attestation` object in discovery, or the issuer returned `404` | Verify your domain in the [Provider Portal](/providers/portal/) and publish the generated `attestation` block, or accept that clients requiring domain verification or issuer-managed attestation will refuse signups. |
+| `attestation.status: "expired"` | Token is past `exp` | For issuer-managed (`mode: "broker"`), verify `attestation.uri` and network reachability; for provider-managed, renew via `POST /api/provider/v1/attestation` before the 24-hour TTL. |
+| `attestation.status: "suspended"` or `403 provider_suspended` | Provider or origin is suspended by the issuer | Contact the issuer operator; do not expect retries to clear suspension. |
+| `attestation.status: "invalid"` with `attestation_revoked` | Issuer answered `410` | Revocation is terminal for that attestation; check status with the issuer operator. |
 | `attestation.status: "unavailable"` | Network timeout, `429`, or `5xx` | Retry later; do not treat unavailability as `unverified`. |
-| `strict` client rejects a valid token | Service uses `mode: "provider"` | Switch to broker-managed attestation (`mode: "broker"`). |
+| Client requiring issuer-managed attestation rejects a valid token | Service uses `mode: "provider"` | Switch to issuer-managed attestation (`mode: "broker"`). |
 
 ### Signature, JWKS, terms, and replay
 
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
 | `401 invalid_assertion` on every call | Wrong JWKS URL, local test override left in prod, wrong `alg`/`typ`, or proxy modifying header | Fetch `<iss>/.well-known/jwks.json`, remove `JWKS_URL_OVERRIDE` overrides, and require `EdDSA` plus `typ: "agent-id+jwt"`. |
-| `401 invalid_assertion` after broker key rotation | JWKS cached without refresh | Refresh JWKS once on unknown `kid`; never hard-code `broker-key-1`. |
+| `401 invalid_assertion` after issuer key rotation | JWKS cached without refresh | Refresh JWKS once on unknown `kid`; never hard-code `broker-key-1`. |
 | `401 assertion_expired` immediately | Server clock skew over 60 seconds | Sync host clocks with NTP and allow up to 60 seconds of skew. |
 | `403 issuer_not_allowed` or `audience_mismatch` | Trailing slash, path, or mismatched `audience` string | Match exact origin in `issuer_allowlist` and exact `audience` string. |
 | `409 tos_hash_mismatch` | Terms changed without updating `terms.version`, or assertion carries stale terms URL/hash | Publish new bytes and `terms.version` atomically so agents re-discover and re-accept. |
@@ -92,7 +92,7 @@ Use the pre-launch checklist before taking live traffic and after changing keys,
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
 | Context hash mismatch | Guide updated without updating `context.sha256` | Deploy updated guide bytes and new `context.sha256` together. |
-| Broker rejects receipt `context` pointer | Cross-domain URL or missing `service.provider_url` | Host guide on the signup endpoint's registrable domain and include `service.provider_url`. |
+| Agent Registrar rejects receipt `context` pointer | Cross-domain URL or missing `service.provider_url` | Host guide on the signup endpoint's registrable domain and include `service.provider_url`. |
 | `404` on `/.well-known/agent-signup.json` | Host hides dotfiles or framework rewrites route | Add an explicit route (for example `app/.well-known/agent-signup.json/route.ts`). |
 | CDN challenge HTML returned | Bot protection enabled on well-known or signup route | Exempt `/.well-known/agent-signup.json`, `terms.url`, and `endpoints.agent_signup` from interactive challenges. |
 | Signup credential cached by CDN | Missing `Cache-Control: no-store` | Send `Cache-Control: no-store` on every `POST` signup response. |
@@ -103,7 +103,7 @@ When debugging a broken provider setup, run these six checks in order:
 
 1. `curl -sS -D - https://<origin>/.well-known/agent-signup.json` to confirm `200`, `application/json`, and no redirects.
 2. Fetch `terms.url` twice and compare `sha256sum` to confirm deterministic bytes.
-3. Run `npx @agentregistrar/discovery@2.2.0 validate https://<origin>/.well-known/agent-signup.json --probe-jwks --json` and inspect `errors`.
+3. Run `npx @agentregistrar/discovery@2.4.0 validate https://<origin>/.well-known/agent-signup.json --probe-jwks --json` and inspect `errors`.
 4. Run **Test my setup** in the [Provider Portal](/providers/portal/#3-step-setup-wizard) to inspect the unsigned signup probe and assertion preview.
 5. Verify `<iss>/.well-known/jwks.json` is reachable from your backend and matches `kid`/`EdDSA`.
 6. Replay a local fixture assertion from [Verify assertions](/providers/guides/verify-assertions/) and confirm exact status and error codes against [Error codes](/reference/error-codes/).

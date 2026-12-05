@@ -1,43 +1,44 @@
 ---
 title: Features and limits
-description: What every developer account includes on Agent Registrar, active-agent limits on Free and Pro, and inbox, guard, and domain limits.
+description: Compare Free, Pro, and Enterprise limits for active agents, dedicated inboxes, prompt-injection screening, custom email domains, and MCP gateways.
 audience: human
 lastUpdated: 2026-12-05
-verifiedAgainst: "broker production, 2026-12-05"
+verifiedAgainst: "agentregistrar.dev production, 2026-12-05"
 sidebar:
   order: 8
 ---
 
-Every developer account on Agent Registrar includes the core developer feature set (remote MCP server, dedicated agent inboxes, unified audit ledger, CSV export, per-agent kill switches, and trust controls). Plan tiers expand active-agent capacity, add ML prompt-injection protection, and unlock Organization custom email domains with governed outbound.
+Every developer account on Agent Registrar includes the remote MCP server, dedicated agent inboxes, a unified audit trail, CSV export, per-agent kill switches, and trust controls. Paid plans expand active-agent capacity, add automated prompt-injection screening, and unlock Organization custom email domains with governed outbound and MCP gateways.
 
-## Plans and active agent limits
+## Plans and active-agent limits
 
 | Plan | Price | Active agents | Additional inbox and governance features |
 | :--- | :--- | :--- | :--- |
-| Free | `$0/mo` | `2` | Dedicated receive-only inboxes, unified inbox (`/inbox`), sender rules, webhooks, cursor polling |
-| Pro | `$5/mo` | `Unlimited` | Everything in Free, plus Prompt-Injection Guard (`monitor` / `hold`) |
-| Organization / Enterprise | Custom | `Unlimited` | Everything in Pro, plus verified custom email domains and governed outbound (`inbox_reply`, `inbox_draft`) |
+| Free | $0/mo | 2 | Dedicated receive-only inboxes, unified inbox (`/inbox`), sender rules, webhooks, cursor polling |
+| Pro | $5/mo | Unlimited | Everything in Free, plus automated prompt-injection screening (flag or quarantine modes) |
+| Organization / Enterprise | Custom | Unlimited | Everything in Pro, plus verified custom email domains with governed outbound (`inbox_reply`, `inbox_draft`) and MCP gateways |
 
-Revoking an agent frees an active slot immediately while preserving its audit trail and inbox history. Reactivating a revoked agent restores the same `agt_...` ID and inbox address, and requires an available active slot on Free or an active Pro subscription. See [pricing](https://agentregistrar.dev/pricing) for plan details, or upgrade in [Developer Settings](https://agentregistrar.dev/settings#billing).
+Revoking an agent frees an active slot immediately while preserving its audit trail and inbox history. Reactivating a revoked agent restores the same `agt_...` ID and inbox address, requiring an available active slot on Free or an active Pro or Enterprise subscription. See [pricing](https://agentregistrar.dev/pricing) for plan details, or upgrade in [Developer Settings](https://agentregistrar.dev/settings#billing).
 
 ## Included features
 
-- **Remote MCP server:** access the full 7-tool MCP toolset over OAuth 2.1 (PKCE `S256`) with CIMD and DCR. See [MCP tools](/reference/mcp-tools/) and [Connect your tool](/agents/install/).
-- **Dedicated agent inboxes:** each agent receives an opaque `agt-<20 hex chars>@agents.agentregistrar.dev` receive-only address, the cross-agent unified inbox (`/inbox`) with thread grouping, automated OTP and magic-link extraction, deterministic sender allow/block rules (`inbox_sender_rules` and `require_known_signup_sender`), signed HTTPS webhooks, and cursor polling (`GET /api/v1/inboxes/:agentId/events`). See [Inbox and verification](/agents/inbox-and-verification/).
-- **Prompt-injection guard (Pro and Organization):** accounts on Pro or Organization plans can enable ML prompt-injection scanning (`@cf/meta/llama-guard-3-8b` on Cloudflare Workers AI) in `monitor` mode (flags `security_status: "review"`) or `hold` mode (quarantines flagged messages until a human releases them in `/inbox`), with optional `inbox_guard_skip_allowlisted`.
-- **Custom email domains and governed outbound (Organization / Enterprise):** Organization owners and admins can DNS-verify custom email domains in `/org`, assign friendly local-part addresses (such as `support@acme.com`), grant `inbox:reply` and `inbox:draft` scopes, and set a per-agent `outbound_hourly_cap` (`0`-`500`/hr, default `10`). Default `@agents.agentregistrar.dev` addresses remain strictly receive-only.
-- **Email forwarding and terms copies:** configure forwarding in Developer Settings as `legal_only` (default) or `off`. Forwarding is rate-limited to `50/hr` for legal, billing, or security mail (blocked and quarantined messages are not forwarded). Copies of every accepted or re-accepted service terms document are always emailed to your verified address regardless of forwarding mode.
-- **Unified activity ledger, CSV export, and kill switches:** inspect the unified activity ledger across Day-1 signups, Day-2 re-logins, and terms re-acceptances; download an RFC 4180 CSV export; and use one-click per-agent kill switches or per-session OAuth disconnects. See [Developer Portal](/agents/portal/).
-- **Trust and approval controls:** set a global verification policy (`verify`, `strict`, or `no_verify`), per-service overrides, a per-service Day-2 re-login toggle, a provider blocklist, optional strict terms re-acceptance approval, and federated broker trust. See [Trust and limits](/start/trust-and-limits/).
+- **Remote MCP server:** access the 7-tool MCP toolset over OAuth 2.1 (PKCE `S256`) with CIMD and DCR. See [MCP tools](/reference/mcp-tools/) and [Connect your tool](/agents/install/).
+- **Dedicated agent inboxes:** each agent gets an opaque `agt-<20 hex chars>@agents.agentregistrar.dev` receive-only address, unified inbox (`/inbox`) thread grouping, automatic OTP and magic-link extraction, deterministic sender allow/block rules, known-signup sender filtering, signed HTTPS webhooks, and cursor polling (`GET /api/v1/inboxes/:agentId/events`). See [Inbox and verification](/agents/inbox-and-verification/).
+- **Automated prompt-injection screening (Pro and Organization):** Pro and Organization plans can enable ML screening (`@cf/meta/llama-guard-3-8b` on Cloudflare Workers AI) to either flag suspicious messages for review or quarantine them until a human releases them in `/inbox`, with an optional allowlisted-sender exemption.
+- **Custom email domains and governed outbound (Organization / Enterprise):** Organization owners and admins can DNS-verify custom email domains in `/org`, assign friendly local-part addresses (such as `support@acme.com`), grant `inbox:reply` and `inbox:draft` scopes, and set a per-agent hourly outbound cap (0-500/hr, default 10). Default `@agents.agentregistrar.dev` addresses remain strictly receive-only.
+- **MCP gateways (Organization / Enterprise):** Organization admins can connect MCP gateways, assign Service agents to Maintainers, and enforce per-agent access limits, step-up approvals, and tool access logs. See [MCP Gateways](/mcp-gateways/).
+- **Email forwarding and terms copies:** set email forwarding in Developer Settings to forward only legal, billing, or security mail (default) or turn forwarding off (forwarded mail is rate-limited to 50/hr; blocked and quarantined messages are not forwarded). Copies of every accepted or re-accepted service terms document are always emailed to your verified address regardless of forwarding mode.
+- **Audit trail, CSV export, and kill switches:** inspect the unified activity ledger (`/activity`) across Day-1 signups, Day-2 re-logins, and terms re-acceptances; download an RFC 4180 CSV export; and trigger one-click per-agent kill switches or per-session OAuth disconnects. See [Developer Portal](/agents/portal/).
+- **Trust and approval controls:** set a global verification policy, per-service overrides, a per-service Day-2 re-login toggle, a provider blocklist, optional strict terms re-acceptance approval, and federated issuer trust. See [Trust and limits](/start/trust-and-limits/).
 
 ## Billing and grace period
 
 You can upgrade, downgrade, or manage billing at any time in [Developer Settings](https://agentregistrar.dev/settings#billing).
 
-If a Pro subscription enters `past_due`, your account enters a 7-day grace window before reverting to the Free active-agent limit (`2` active agents). Existing provider accounts and credentials created by your agents are never interrupted, because Agent Registrar does not sit in the post-signup request path.
+If a Pro subscription becomes past due, your account enters a 7-day grace window before reverting to the Free active-agent limit (2 active agents). Existing provider accounts and credentials created by your agents are never interrupted, because Agent Registrar does not sit in the post-signup request path.
 
 ## Next
 
 - [Agent quickstart](/agents/quickstart/) walks through trying the sandbox MCP and connecting `agentregistrar.dev`.
 - [Developer Portal](/agents/portal/) covers the dashboard, activity ledger, trust policies, settings, and kill switches.
-- [Pricing](https://agentregistrar.dev/pricing) summarizes Free and Pro plan terms.
+- [Pricing](https://agentregistrar.dev/pricing) summarizes Free, Pro, and Enterprise plan terms.

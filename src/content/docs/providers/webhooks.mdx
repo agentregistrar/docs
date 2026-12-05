@@ -2,7 +2,7 @@
 title: Receive signed webhooks
 description: Configure signed outbound webhooks, verify HMAC-SHA256 signatures, rotate secrets safely, and handle retries and circuit-breaker alerts.
 audience: both
-verifiedAgainst: "spec v2.3.0, 2026-11-23"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   label: Webhooks
   order: 6
@@ -10,13 +10,13 @@ sidebar:
 
 Configure signed outbound webhooks to receive real-time HTTP notifications when an agent is revoked or suspended, an abuse case changes, a signup receipt is confirmed or flagged for conflict, a service health check changes state, or a provider-managed attestation approaches expiry.
 
-Agent Registrar sends notifications only. When `agent.status_changed` fires after a human triggers the kill switch or an operator suspends an agent, your service receives `agent_id`, the status transition, and your own `provider_account_id` values. **Your service decides what local account, API key, or session action to take.** The broker never deletes provider accounts, never proxies customer traffic, and never holds provider credentials.
+Agent Registrar sends notifications only. When `agent.status_changed` fires after a human triggers the kill switch or an operator suspends an agent, your service receives `agent_id`, the status transition, and your own `provider_account_id` values. **Your service decides what local account, API key, or session action to take.** Agent Registrar never deletes provider accounts, never proxies customer traffic, and never holds provider credentials.
 
 ## Before you start
 
 - An active provider organization in the [Provider Portal](/providers/portal/).
 - A public `https://` receiver endpoint reachable without redirects. Private, loopback, link-local, and reserved IP ranges are rejected at save and delivery time, and `3xx` responses are treated as failures (`redirect_blocked`) rather than followed.
-- Endpoints are capped by plan (`5` on `free`, `15` on `pro`).
+- Outbound webhooks are included on Provider Pro ($500/mo, up to 15 endpoints) and Enterprise (custom limits); see [pricing](https://agentregistrar.dev/pricing).
 
 ## Create a webhook endpoint
 
@@ -116,7 +116,7 @@ Key rules when verifying:
 
 ## Verify webhook signatures
 
-Use the raw body verifier below for your runtime. Both implementations verify timestamps within `+/- 300` seconds, support multiple secrets for rotation overlap, and compare digests in constant time without external dependencies.
+Use the webhook verification helper in `@agentregistrar/provider@0.2.0`, or copy one of the zero-dependency raw body verifiers below for your runtime. Both implementations below verify timestamps within `+/- 300` seconds, support multiple secrets for rotation overlap, and compare digests in constant time without external dependencies.
 
 <Tabs syncKey="webhook-runtime">
   <TabItem label="TypeScript (Cloudflare Workers / Web Crypto)">

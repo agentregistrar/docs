@@ -2,15 +2,17 @@
 title: Pull events and audit log
 description: Poll provider lifecycle events via the cursor-paginated Pull Events API and inspect the redacted organization audit log in the portal.
 audience: both
-verifiedAgainst: "spec v2.3.0, 2026-11-23"
+verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   label: Events and audit log
   order: 7
 ---
 
-Use the **Pull Events API** (`GET /api/provider/v1/events`) to poll organization and lifecycle events programmatically, feed an internal monitoring pipeline, or backfill gaps after webhook downtime. Use the **Audit log** in the Provider Portal to review the same append-only timeline in a browser.
+Use the Pull Events API (`GET /api/provider/v1/events`) to poll organization and lifecycle events programmatically, feed an internal monitoring pipeline, or backfill gaps after webhook downtime. Use the **Audit log** in the Provider Portal to review the same append-only timeline in a browser.
 
-Both surfaces read from your organization's append-only event log, retained for **1 year** (365 days). Every row stores redacted, structured metadata only: **zero raw client IP addresses, zero raw User-Agent strings, zero signing secrets, and zero provider credentials.**
+Both surfaces read from your organization's append-only event log, retained for 1 year (365 days). Every row stores redacted, structured metadata only: zero raw client IP addresses, zero raw User-Agent strings, zero signing secrets, and zero provider credentials.
+
+The Pull Events API (`GET /api/provider/v1/events`) is included on Provider Pro ($500/mo) and Enterprise plans, while the browser **Audit log** is included on all plans. See [pricing](https://agentregistrar.dev/pricing) for plan details.
 
 ## Privacy and metadata model
 
@@ -173,5 +175,5 @@ Any organization member can inspect the read-only **Audit log** from the [Provid
 ## Next steps
 
 - [Receive signed webhooks](/providers/webhooks/): subscribe to push deliveries instead of polling for real-time events.
-- [Broker HTTP and OAuth](/reference/broker-http/#provider-portal-api-apiproviderv1): full Provider API v1 route and scope reference.
+- [Agent Registrar HTTP API and OAuth](/reference/broker-http/#provider-portal-api-apiproviderv1): full Provider API v1 route and scope reference.
 - [Provider Portal](/providers/portal/): manage services, webhooks, API keys, and team roles.

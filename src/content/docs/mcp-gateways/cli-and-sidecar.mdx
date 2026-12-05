@@ -2,23 +2,23 @@
 title: Gateway CLI and in-VPC sidecar
 description: Use the Apache-2.0 gateway CLI to sync MCP server catalogs and run diagnostics, or deploy the in-VPC sidecar for local policy checks.
 audience: both
-verifiedAgainst: "agentregistrar-api 283f0d11, gateway-cli 0.1.0, gateway-sidecar 0.1.0, 2026-12-04"
+verifiedAgainst: "gateway-cli 0.1.0, gateway-sidecar 0.1.0, 2026-12-05"
 sidebar:
   order: 5
 ---
 
-Use `@agentregistrar/gateway-cli` (`0.1.0`, Apache-2.0) to sync **MCP server** tool catalogs and diagnose **Gateway** connectivity, or deploy `@agentregistrar/gateway-sidecar` (`0.1.0`, Apache-2.0) inside your VPC for local sub-millisecond **Policy checks**.
+Use `@agentregistrar/gateway-cli` (`0.1.0`, Apache-2.0) to sync MCP server tool catalogs and diagnose Gateway connectivity, or deploy `@agentregistrar/gateway-sidecar` (`0.1.0`, Apache-2.0) inside your VPC for local sub-millisecond policy checks.
 
 ## Before you start
 
 - Node.js `22.12.0` or newer with `npx` (required by `@agentregistrar/gateway-cli`).
 - Docker (if deploying `@agentregistrar/gateway-sidecar`).
-- An **Organization** and an active **Gateway** key (`ar_gw_...`) created in the [Agent Registrar portal](https://agentregistrar.dev/org/gateways) (`/org/gateways`).
-- A reachable upstream **MCP server** Streamable HTTP endpoint (and its local bearer token, if required for `tools/list`).
+- An Organization and an active Gateway key (`ar_gw_...`) created in the [Agent Registrar portal](https://agentregistrar.dev/org/gateways) (`/org/gateways`).
+- A reachable upstream MCP server Streamable HTTP endpoint (and its local bearer token, if required for `tools/list`).
 
 ## Sync tool catalogs with the gateway CLI
 
-The `sync-catalog` command in `@agentregistrar/gateway-cli` connects directly to your upstream **MCP server** over Streamable HTTP, lists up to `500` tools via `tools/list`, strips argument schemas and sample inputs, and pushes sanitized tool metadata to `POST /api/pdp/v1/targets/<slug>/catalog`.
+The `sync-catalog` command in `@agentregistrar/gateway-cli` connects directly to your upstream MCP server over Streamable HTTP, lists up to `500` tools via `tools/list`, strips argument schemas and sample inputs, and pushes sanitized tool metadata to `POST /api/pdp/v1/targets/<slug>/catalog`.
 
 ```bash
 export AGENTREGISTRAR_GATEWAY_KEY="ar_gw_replace_with_gateway_secret"
@@ -36,11 +36,11 @@ npx @agentregistrar/gateway-cli sync-catalog \
 | Flag | Environment variable | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `--control-plane <url>` | `AGENTREGISTRAR_CONTROL_PLANE_URL` (or `CONTROL_PLANE_URL`) | `https://agentregistrar.dev` | Agent Registrar base URL. |
-| `--org <slug\|id>` | `AGENTREGISTRAR_ORG` | None | **Organization** slug or UUID label printed in output. |
-| `--target <slug>` | `AGENTREGISTRAR_TARGET` | Required | **MCP server** slug (`2-64` chars, `[a-z0-9][a-z0-9_-]*`). |
-| `--target-name <name>` | None | None | Optional human-readable **MCP server** display name. |
-| `--mcp-url <url>` | `MCP_URL` | Required | Upstream **MCP server** Streamable HTTP endpoint URL. |
-| `--token <key>` | `AGENTREGISTRAR_GATEWAY_KEY` (or `GATEWAY_SYNC_TOKEN`, `AGENTREGISTRAR_TOKEN`) | Required | **Gateway** key (`ar_gw_...`) sent in `x-ar-gateway-key`. |
+| `--org <slug\|id>` | `AGENTREGISTRAR_ORG` | None | Organization slug or UUID label printed in output. |
+| `--target <slug>` | `AGENTREGISTRAR_TARGET` | Required | MCP server slug (`2-64` chars, `[a-z0-9][a-z0-9_-]*`). |
+| `--target-name <name>` | None | None | Optional human-readable MCP server display name. |
+| `--mcp-url <url>` | `MCP_URL` | Required | Upstream MCP server Streamable HTTP endpoint URL. |
+| `--token <key>` | `AGENTREGISTRAR_GATEWAY_KEY` (or `GATEWAY_SYNC_TOKEN`, `AGENTREGISTRAR_TOKEN`) | Required | Gateway key (`ar_gw_...`) sent in `x-ar-gateway-key`. |
 | `--mcp-bearer <token>` | `MCP_BEARER_TOKEN` | None | Local-only bearer token used for upstream `tools/list`. |
 | `--timeout-ms <ms>` | None | `15000` | Request timeout in milliseconds (`1000-120000`). |
 | `--json` | None | `false` | Print machine-readable JSON output. |
@@ -52,24 +52,24 @@ npx @agentregistrar/gateway-cli sync-catalog \
 
 ## Run diagnostics with doctor
 
-The `doctor` command verifies `ES256` key discovery at `GET /.well-known/jwks.json`, checks connectivity to hosted `/api/pdp/v1/decisions/evaluate` or your local sidecar `/healthz`, confirms invalid `ar_gw_...` keys fail closed (`401` or `403`), and optionally checks that your **Gateway** rejects unauthenticated requests.
+The `doctor` command verifies `ES256` key discovery at `GET /.well-known/jwks.json`, checks connectivity to hosted `/api/pdp/v1/decisions/evaluate` or your local sidecar `/healthz`, confirms invalid `ar_gw_...` keys fail closed (`401` or `403`), and optionally checks that your Gateway rejects unauthenticated requests.
 
 ### Options for `doctor`
 
 | Flag | Environment variable | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `--control-plane <url>` | `AGENTREGISTRAR_CONTROL_PLANE_URL` (or `CONTROL_PLANE_URL`) | `https://agentregistrar.dev` | Agent Registrar base URL. |
-| `--gateway-url <url>` | `AGENTREGISTRAR_GATEWAY_URL` | None | Optional **Gateway** base URL to test fail-closed unauthenticated rejection at `/mcp/<slug>`. |
+| `--gateway-url <url>` | `AGENTREGISTRAR_GATEWAY_URL` | None | Optional Gateway base URL to test fail-closed unauthenticated rejection at `/mcp/<slug>`. |
 | `--sidecar-url <url>` | `SIDECAR_URL` | None | Optional in-VPC sidecar HTTP base URL (for example `http://127.0.0.1:4100`). |
-| `--target <slug>` | `AGENTREGISTRAR_TARGET` | `notion` | **MCP server** slug used for diagnostic probes. |
-| `--token <key>` | `AGENTREGISTRAR_GATEWAY_KEY` (or `GATEWAY_SYNC_TOKEN`, `AGENTREGISTRAR_TOKEN`) | None | **Gateway** key (`ar_gw_...`) required for hosted `/api/pdp/v1/decisions/evaluate` probes. |
+| `--target <slug>` | `AGENTREGISTRAR_TARGET` | `notion` | MCP server slug used for diagnostic probes. |
+| `--token <key>` | `AGENTREGISTRAR_GATEWAY_KEY` (or `GATEWAY_SYNC_TOKEN`, `AGENTREGISTRAR_TOKEN`) | None | Gateway key (`ar_gw_...`) required for hosted `/api/pdp/v1/decisions/evaluate` probes. |
 | `--timeout-ms <ms>` | None | `8000` | Request timeout in milliseconds (`1000-60000`). |
 | `--json` | None | `false` | Print machine-readable JSON output. |
 
-Run `doctor` against hosted **Policy checks** or against a local in-VPC sidecar:
+Run `doctor` against hosted policy checks or against a local in-VPC sidecar:
 
 ```bash
-# Direct hosted Policy checks
+# Direct hosted policy checks
 npx @agentregistrar/gateway-cli doctor \
   --control-plane https://agentregistrar.dev \
   --target notion \
@@ -86,13 +86,13 @@ npx @agentregistrar/gateway-cli doctor \
 
 ## Deploy the in-VPC sidecar
 
-The `@agentregistrar/gateway-sidecar` container (`ghcr.io/agentregistrar/gateway-sidecar:0.1.0` and `:latest`, published for `linux/amd64` and `linux/arm64` under Apache-2.0) runs without a local database and evaluates **MCP gateway policy** decisions inside your network.
+The `@agentregistrar/gateway-sidecar` container (`ghcr.io/agentregistrar/gateway-sidecar:0.1.0` and `:latest`, published for `linux/amd64` and `linux/arm64` under Apache-2.0) runs without a local database and evaluates MCP gateway policy decisions inside your network.
 
 ### Zero-DB sidecar architecture
 
 - **Signed snapshot polling:** Polls `GET /api/pdp/v1/sync/snapshot` with `If-None-Match` (`304 Not Modified`), verifies the `ES256` (`ar-pdp-snapshot+jwt`) signature offline against `/.well-known/jwks.json`, and fails closed if initial sync has not completed or if snapshot age exceeds `MAX_STALENESS_SECONDS`.
 - **Optional HMAC push invalidation:** When `SIDECAR_INVALIDATE_HMAC_SECRET` is set, exposes `POST /_sidecar/invalidate` authenticated by `X-AgentRegistrar-Signature` (`v1=<hex>` or `t=<ts>,v1=<hex>` HMAC-SHA256 over `${timestamp}.${rawBody}`) within `INVALIDATE_MAX_SKEW_SECONDS`, coalescing concurrent bursts into a single-flight refresh.
-- **HTTP and Envoy v3 gRPC evaluation:** Evaluates **Client route**, **JWT actor claim**, **Signed agent token**, **Access policy** intersections, and `X-Stepup-Token` checks in memory over HTTP (`:4100`: `ALL /v1/ext-authz/check`, `POST /v1/decisions/evaluate`, `GET /healthz`) and Envoy v3 gRPC (`:4101`: `envoy.service.auth.v3.Authorization/Check`).
+- **HTTP and Envoy v3 gRPC evaluation:** Evaluates client route, JWT actor claim, signed agent token, access policy intersections, and `X-Stepup-Token` checks in memory over HTTP (`:4100`: `ALL /v1/ext-authz/check`, `POST /v1/decisions/evaluate`, `GET /healthz`) and Envoy v3 gRPC (`:4101`: `envoy.service.auth.v3.Authorization/Check`).
 - **Async sanitized audit batch shipping:** Buffers sanitized decision metadata in a bounded queue and uploads batches asynchronously to `POST /api/pdp/v1/events/ingest`. Never stores or sends raw `Authorization` headers, `X-Agent-Token`, `X-Stepup-Token`, or MCP JSON-RPC payloads.
 
 ### Environment variables
@@ -100,7 +100,7 @@ The `@agentregistrar/gateway-sidecar` container (`ghcr.io/agentregistrar/gateway
 | Variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `CONTROL_PLANE_URL` | Yes | None | Base URL of Agent Registrar (for example `https://agentregistrar.dev`). |
-| `GATEWAY_SYNC_TOKEN` | Yes | None | **Gateway** token (`ar_gw_...`) for `/api/pdp/v1/sync/snapshot` and `/api/pdp/v1/events/ingest`. |
+| `GATEWAY_SYNC_TOKEN` | Yes | None | Gateway token (`ar_gw_...`) for `/api/pdp/v1/sync/snapshot` and `/api/pdp/v1/events/ingest`. |
 | `GATEWAY_SHARED_KEY` | No | None | Shared key checked against `x-ar-gateway-key` on local `extAuthz` and evaluate calls. |
 | `JWKS_URL` | No | `${CONTROL_PLANE_URL}/.well-known/jwks.json` | Override JWKS endpoint URL. |
 | `TOKEN_ISSUER` | No | `${CONTROL_PLANE_URL}` | Expected `iss` claim on `X-Agent-Token` and `X-Stepup-Token` (`*` disables issuer check). |
@@ -172,7 +172,7 @@ Expected exit code is `0` with `[PASS]` for `control_plane_jwks`, `sidecar_healt
 ## Troubleshooting
 
 - **`/healthz` returns `503` with `awaiting_initial_snapshot` or `snapshot_stale`:** Confirm outbound HTTPS access from the container to `CONTROL_PLANE_URL`, verify `GATEWAY_SYNC_TOKEN` is active in `/org/gateways`, and ensure `MAX_STALENESS_SECONDS` is greater than `SYNC_INTERVAL_SECONDS`.
-- **`sync-catalog` fails authentication or classifies read-only tools as `write`:** Pass `--mcp-bearer` (`MCP_BEARER_TOKEN`) when your upstream **MCP server** requires bearer auth for `tools/list`, and confirm the **MCP server** advertises `readOnlyHint: true` (without `destructiveHint: true`) on read-only tools.
-- **`doctor` fails on `fail_closed_invalid_key` or `gateway_fail_closed`:** Check that your **Gateway** or sidecar enforces `failureMode: deny` and rejects unauthenticated requests and invalid `x-ar-gateway-key` headers with `401` or `403`.
+- **`sync-catalog` fails authentication or classifies read-only tools as `write`:** Pass `--mcp-bearer` (`MCP_BEARER_TOKEN`) when your upstream MCP server requires bearer auth for `tools/list`, and confirm the MCP server advertises `readOnlyHint: true` (without `destructiveHint: true`) on read-only tools.
+- **`doctor` fails on `fail_closed_invalid_key` or `gateway_fail_closed`:** Check that your Gateway or sidecar enforces `failureMode: deny` and rejects unauthenticated requests and invalid `x-ar-gateway-key` headers with `401` or `403`.
 
 Next: configure human confirmation for sensitive tools and inspect decision history in [Step-up approvals and audit log](/mcp-gateways/approvals-and-audit/), or return to [Agent Registrar for MCP Gateways](/mcp-gateways/).

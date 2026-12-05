@@ -2,31 +2,31 @@
 title: Step-up approvals and audit log
 description: Gate sensitive MCP tools behind human step-up approvals with short-lived signed tokens and inspect the 90-day tool access log.
 audience: both
-verifiedAgainst: "agentregistrar-api 283f0d11, gateway-cli 0.1.0, gateway-sidecar 0.1.0, 2026-12-04"
+verifiedAgainst: "gateway-cli 0.1.0, gateway-sidecar 0.1.0, 2026-12-05"
 sidebar:
   order: 6
 ---
 
-Gate sensitive or destructive MCP tools behind human **Step-up approval** using short-lived `ES256` tokens (`X-Stepup-Token`), and audit every allow and deny decision in the 90-day **Tool access log**.
+Gate sensitive or destructive MCP tools behind human step-up approval using short-lived `ES256` tokens (`X-Stepup-Token`), and audit every allow and deny decision in the 90-day tool access log.
 
 ## Before you start
 
-- An **Organization** with a registered **Gateway** and synced **MCP server** tool catalog (see [Gateway CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/)).
-- An active **Personal agent** or **Service agent** governed by an **MCP gateway policy**.
-- Verified human portal accounts for authorized reviewers (**Organization** owner or admin, **Service agent** **Maintainer**, or **Personal agent** owner).
+- An Organization with a registered Gateway and synced MCP server tool catalog (see [Gateway CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/)).
+- An active Personal agent or Service agent governed by an MCP gateway policy.
+- Verified human portal accounts for authorized reviewers (Organization owner or admin, Service agent Maintainer, or Personal agent owner).
 
 ## Step-up approval workflow
 
-### 1. Configure `stepup_tools` in an Access policy
+### 1. Configure `stepup_tools` in an access policy
 
-Add tool names to `stepup_tools` in an **Organization** **Access policy** (`/org/policies` in the [Agent Registrar portal](https://agentregistrar.dev/org)) or on an individual agent's **Access policy** (`/agents/<id>`). Rules are additive across layers: any tool listed in `stepup_tools` at either the **Organization** or agent level requires a valid `X-Stepup-Token` before execution, even when the caller holds `write` **Access limit** permissions.
+Add tool names to `stepup_tools` in a scoped Organization or Team access policy (`/org/targets` in the [Agent Registrar portal](https://agentregistrar.dev/org)) or on an individual agent's access policy (`/agents/<id>`). Rules are additive across layers: any tool listed in `stepup_tools` at the Organization, Team, or agent level requires a valid `X-Stepup-Token` before execution, even when the caller holds `write` access limit permissions.
 
 ### 2. Handle `stepup_required` or `mcpGuardrails` rejections
 
 When a call invokes a tool in `stepup_tools` without a valid `X-Stepup-Token`:
 
-- Direct **Policy checks** (`POST /api/pdp/v1/decisions/evaluate`, `/api/pdp/v1/ext-authz/check` with a tool header, or their sidecar equivalents) return HTTP `403` with `decision: "deny"`, `reason_code: "stepup_required"`, `stepup_approved: false`, and the `stepup_tools` array.
-- In `agentgateway` listeners where the `extAuthz` check runs at session or `tools/list` time, **Guardrails** (`mcpGuardrails`) inspect `tools/call` requests and reject matching tool names locally:
+- Direct policy checks (`POST /api/pdp/v1/decisions/evaluate`, `/api/pdp/v1/ext-authz/check` with a tool header, or their sidecar equivalents) return HTTP `403` with `decision: "deny"`, `reason_code: "stepup_required"`, `stepup_approved: false`, and the `stepup_tools` array.
+- In `agentgateway` listeners where the `extAuthz` check runs at session or `tools/list` time, guardrails (`mcpGuardrails`) inspect `tools/call` requests and reject matching tool names locally:
 
 ```yaml
 mcpGuardrails:
@@ -42,7 +42,7 @@ mcpGuardrails:
 
 ### 3. Enqueue an approval request
 
-When a tool call is blocked for step-up confirmation, your **Gateway** or sidecar integration calls `POST /api/pdp/v1/stepup-requests` with its gateway key (`ar_gw_...`), or a user initiates a request from `/agents/<id>` in the portal. Pending requests stay open for `15` minutes before expiring.
+When a tool call is blocked for step-up confirmation, your Gateway or sidecar integration calls `POST /api/pdp/v1/stepup-requests` with its gateway key (`ar_gw_...`), or a user initiates a request from `/agents/<id>` in the portal. Pending requests stay open for `15` minutes before expiring.
 
 ```bash
 curl -sS -X POST https://agentregistrar.dev/api/pdp/v1/stepup-requests \
@@ -77,47 +77,47 @@ The endpoint returns HTTP `201` with the pending `approval` record and an `appro
 
 An authorized reviewer opens `/approvals` in the [Agent Registrar portal](https://agentregistrar.dev/approvals) or visits the direct `approval_url` (`/approvals/stepup/<id>`). Only the following humans can resolve a request:
 
-- An active **Organization** owner or admin.
-- The **Service agent** **Maintainer**.
-- The **Personal agent** owner.
+- An active Organization owner or admin.
+- The Service agent Maintainer.
+- The Personal agent owner.
 
-Other **Organization** members receive `403 not_authorized`. Once resolved, the request cannot be resolved again (`409 already_resolved`).
+Other Organization members receive `403 not_authorized`. Once resolved, the request cannot be resolved again (`409 already_resolved`).
 
 ### 5. Present `X-Stepup-Token` and retry
 
 Approving the request mints a short-lived `ES256` JWT (`typ: "ar-stepup+jwt"`, configurable `60-300` seconds TTL, default `180` seconds) bound to `agent_id`, `target_slug`, `tools`, and `sub` (`caller_sub`).
 
-Pass the minted token in the `X-Stepup-Token` request header (or `stepup_token` field on `/api/pdp/v1/decisions/evaluate`) when retrying the tool call. Both hosted **Policy checks** and `@agentregistrar/gateway-sidecar` verify the `ES256` signature against `/.well-known/jwks.json`, enforce token binding to the caller, agent, **MCP server**, and tool, and return `stepup_approved: true`.
+Pass the minted token in the `X-Stepup-Token` request header (or `stepup_token` field on `/api/pdp/v1/decisions/evaluate`) when retrying the tool call. Both hosted policy checks and `@agentregistrar/gateway-sidecar` verify the `ES256` signature against `/.well-known/jwks.json`, enforce token binding to the caller, agent, MCP server, and tool, and return `stepup_approved: true`.
 
 ## Tool access log
 
-Inspect recorded authorization decisions in the [Agent Registrar portal](https://agentregistrar.dev/org/audit) at `/org/audit` (visible to **Organization** owners and admins, with filters and client-side CSV export).
+Inspect recorded authorization decisions in the [Agent Registrar portal](https://agentregistrar.dev/org/audit) at `/org/audit` (visible to Organization owners and admins, with filters and client-side CSV export).
 
 ### Retention and deduplication
 
 - **90-day default retention:** Decisions are retained for `90` days by default. Custom retention windows are available on Enterprise plans.
-- **Deduplicated ingestion:** Every event is keyed and deduplicated by `decision_id`. Hosted **Policy checks** record decisions directly; in-VPC sidecars queue sanitized events and upload batches of up to `500` records to `POST /api/pdp/v1/events/ingest`.
+- **Deduplicated ingestion:** Every event is keyed and deduplicated by `decision_id`. Hosted policy checks record decisions directly; in-VPC sidecars queue sanitized events and upload batches of up to `500` records to `POST /api/pdp/v1/events/ingest`.
 
 ### Indexed fields
 
 | Field | Description |
 | :--- | :--- |
 | `decision_id` | Unique decision identifier used for audit deduplication. |
-| `agent_id` | **Personal agent** or **Service agent** identifier. |
-| `owner_type` | `human` (**Personal agent**) or `team` (**Service agent**). |
-| `Maintainer` | Accountable human linked to a **Service agent**. |
+| `agent_id` | Personal agent or Service agent identifier. |
+| `owner_type` | `human` (Personal agent) or `team` (Service agent). |
+| Maintainer | Accountable human linked to a Service agent. |
 | `caller_sub` | Upstream IdP caller subject (`sub`). |
-| `target_slug` | **MCP server** slug evaluated by the policy. |
+| `target_slug` | MCP server slug evaluated by the policy. |
 | `requested_tool` | MCP tool name when provided on the check. |
 | `decision` | Final decision (`allow` or `deny`). |
 | `reason_code` | Machine-readable outcome code (such as `allowed`, `stepup_required`, `tool_not_allowed`, or `agent_revoked`). |
-| `effective_mode` | Intersected **Access limit** (`none`, `read`, or `write`). |
-| `policy_version` | **Organization** policy snapshot version evaluated. |
+| `effective_mode` | Intersected access limit (`none`, `read`, or `write`). |
+| `policy_version` | Organization policy snapshot version evaluated. |
 | `evaluated_at` | UTC decision timestamp (alongside `propagation_mode` and `source`). |
 
 ### Strict privacy boundary
 
-The **Tool access log** stores only sanitized decision metadata:
+The tool access log stores only sanitized decision metadata:
 
 - Raw bearer tokens, upstream IdP JWTs, `X-Agent-Token`, `X-Stepup-Token`, and gateway keys are never stored.
 - MCP JSON-RPC request arguments and tool responses are never stored or forwarded to `POST /api/pdp/v1/events/ingest`.
@@ -145,8 +145,8 @@ curl -sS -X POST https://agentregistrar.dev/api/pdp/v1/decisions/evaluate \
 
 ## Troubleshooting
 
-- **`stepup_approved` stays `false` after sending `X-Stepup-Token`:** Verify the token has not expired (`180` seconds default), and confirm that the request `caller_sub`, `agent_id`, **MCP server** slug, and `requested_tool` match the claims inside the minted token.
-- **`403 not_authorized` on `/approvals/stepup/<id>`:** Sign in with an **Organization** owner or admin account, the **Service agent** **Maintainer** account, or the **Personal agent** owner account.
+- **`stepup_approved` stays `false` after sending `X-Stepup-Token`:** Verify the token has not expired (`180` seconds default), and confirm that the request `caller_sub`, `agent_id`, MCP server slug, and `requested_tool` match the claims inside the minted token.
+- **`403 not_authorized` on `/approvals/stepup/<id>`:** Sign in with an Organization owner or admin account, the Service agent Maintainer account, or the Personal agent owner account.
 - **Sidecar decisions are missing from `/org/audit`:** Verify `AUDIT_ENABLED=true` on `@agentregistrar/gateway-sidecar`, inspect `audit_queued` on `GET /healthz`, and confirm `GATEWAY_SYNC_TOKEN` has network access to `POST /api/pdp/v1/events/ingest`.
 
 Next: review CLI options and in-VPC sidecar configuration in [Gateway CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/), or return to [Agent Registrar for MCP Gateways](/mcp-gateways/).

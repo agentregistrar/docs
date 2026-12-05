@@ -2,18 +2,18 @@
 title: Gateway integration kits
 description: Configure agentgateway or AWS Bedrock AgentCore Gateway to run hosted or in-VPC Agent Registrar policy checks and guardrails.
 audience: both
-verifiedAgainst: "agentregistrar-api 283f0d11, gateway-cli 0.1.0, gateway-sidecar 0.1.0, 2026-12-04"
+verifiedAgainst: "gateway-cli 0.1.0, gateway-sidecar 0.1.0, 2026-12-05"
 sidebar:
   order: 4
 ---
 
-Connect `agentgateway` or **AWS Bedrock AgentCore Gateway** to **Agent Registrar for MCP Gateways** for hosted or in-VPC **Policy checks**, **Guardrails**, and client routing.
+Connect `agentgateway` or AWS Bedrock AgentCore Gateway to Agent Registrar for MCP Gateways for hosted or in-VPC policy checks, guardrails, and client routing.
 
 ## Before you start
 
-- Create an **Organization** at [agentregistrar.dev/org](https://agentregistrar.dev/org) and register a **Gateway** to generate a gateway key (`ar_gw_...`).
-- Sync your **MCP server** tool catalog using `npx @agentregistrar/gateway-cli sync-catalog` as covered in [Agent Registrar for MCP Gateways](/mcp-gateways/).
-- Configure your **Team**, **Maintainer**, **Allowed callers**, and **Access policy** rules as covered in [Organizations, teams, and agents](/mcp-gateways/organizations-and-agents/).
+- Create an Organization at [agentregistrar.dev/org](https://agentregistrar.dev/org) and register a Gateway to generate a gateway key (`ar_gw_...`).
+- Sync your MCP server tool catalog using `npx @agentregistrar/gateway-cli sync-catalog` as covered in [Agent Registrar for MCP Gateways](/mcp-gateways/).
+- Configure your Team, Maintainer, allowed callers, and access policy rules as covered in [Organizations, teams, and agents](/mcp-gateways/organizations-and-agents/).
 
 ## Configure your gateway
 
@@ -21,7 +21,7 @@ Choose the deployment configuration that matches your gateway runtime and networ
 
 <Tabs>
   <TabItem label="agentgateway (Direct Hosted)">
-    Route-level `jwtAuth` (`mode: strict`, `preserveToken: true`) validates the caller token before `extAuthz` runs. `extAuthz.includeRequestHeaders` explicitly allowlists only agent and session headers so upstream `Authorization` bearer tokens never leave your **Gateway**. `protocol.http.path` calls `"/api/pdp/v1/ext-authz/check"` on `agentregistrar.dev:443` with `failureMode: deny`, maps response fields into `metadata`, and enforces `mcpAuthorization` and `mcpGuardrails` (`denied_databases` and `stepup_tools`).
+    Route-level `jwtAuth` (`mode: strict`, `preserveToken: true`) validates the caller token before `extAuthz` runs. `extAuthz.includeRequestHeaders` explicitly allowlists only agent and session headers so upstream `Authorization` bearer tokens never leave your Gateway. `protocol.http.path` calls `"/api/pdp/v1/ext-authz/check"` on `agentregistrar.dev:443` with `failureMode: deny`, maps response fields into `metadata`, and enforces `mcpAuthorization` and `mcpGuardrails` (`denied_databases` and `stepup_tools`).
 
     ```yaml
     # yaml-language-server: $schema=https://agentgateway.dev/schema/config
@@ -104,7 +104,7 @@ Choose the deployment configuration that matches your gateway runtime and networ
     ```
   </TabItem>
   <TabItem label="agentgateway (In-VPC Sidecar)">
-    Run the in-VPC policy-sync sidecar (`ghcr.io/agentregistrar/gateway-sidecar:latest`) to poll `ES256`-signed policy snapshots from `/api/pdp/v1/sync/snapshot`, evaluate **Policy checks** locally, and upload sanitized audit batches to `/api/pdp/v1/events/ingest`.
+    Run the in-VPC policy-sync sidecar (`ghcr.io/agentregistrar/gateway-sidecar:latest`) to poll `ES256`-signed policy snapshots from `/api/pdp/v1/sync/snapshot`, evaluate policy checks locally, and upload sanitized audit batches to `/api/pdp/v1/events/ingest`.
 
     ```bash
     # Run the optional in-VPC policy-sync sidecar
@@ -113,9 +113,9 @@ Choose the deployment configuration that matches your gateway runtime and networ
     docker run -d --name ar-gateway-sidecar \
       -p 127.0.0.1:4100:4100 \
       -p 127.0.0.1:4101:4101 \
-      -e BROKER_BASE_URL="https://agentregistrar.dev" \
-      -e GATEWAY_TOKEN="ar_gw_replace_with_gateway_secret" \
-      -e SYNC_INTERVAL_MS="15000" \
+      -e CONTROL_PLANE_URL="https://agentregistrar.dev" \
+      -e GATEWAY_SYNC_TOKEN="ar_gw_replace_with_gateway_secret" \
+      -e SYNC_INTERVAL_SECONDS="15" \
       ghcr.io/agentregistrar/gateway-sidecar:latest
     ```
 
@@ -152,7 +152,7 @@ Choose the deployment configuration that matches your gateway runtime and networ
     ```
   </TabItem>
   <TabItem label="AWS Bedrock AgentCore Gateway">
-    Configure **AWS Bedrock AgentCore Gateway** with `REQUEST` and `RESPONSE` Lambda interceptors (`interceptorInputVersion: "1.0"`, `passRequestHeaders: true`) pointing at `DECISION_API_URL` (hosted `/api/pdp/v1/decisions/evaluate`) or `SIDECAR_DECISION_API_URL` (`http://127.0.0.1:4100/v1/decisions/evaluate`). The `REQUEST` interceptor strips `Authorization` before calling the decision endpoint and enforces `tools/call` fail-closed; the `RESPONSE` interceptor filters `tools/list` results to `decision.allowed_tools`.
+    Configure AWS Bedrock AgentCore Gateway with `REQUEST` and `RESPONSE` Lambda interceptors (`interceptorInputVersion: "1.0"`, `passRequestHeaders: true`) pointing at `DECISION_API_URL` (hosted `/api/pdp/v1/decisions/evaluate`) or `SIDECAR_DECISION_API_URL` (`http://127.0.0.1:4100/v1/decisions/evaluate`). The `REQUEST` interceptor strips `Authorization` before calling the decision endpoint and enforces `tools/call` fail-closed; the `RESPONSE` interceptor filters `tools/list` results to `decision.allowed_tools`.
 
     ```json
     {
@@ -181,11 +181,11 @@ Choose the deployment configuration that matches your gateway runtime and networ
 
 ## Connect MCP clients
 
-Open `/agents/<id>` in the portal to copy client configuration snippets for your **MCP server**.
+Open `/agents/<id>` in the portal to copy client configuration snippets for your MCP server.
 
 ### Client route
 
-Use a **Client route** (`/a/<agent_id>/<server>`) for interactive MCP clients that authenticate with a standard corporate IdP OAuth session and do not pass custom headers:
+Use a client route (`/a/<agent_id>/<server>`) for interactive MCP clients that authenticate with a standard corporate IdP OAuth session and do not pass custom headers:
 
 ```json
 {
@@ -199,7 +199,7 @@ Use a **Client route** (`/a/<agent_id>/<server>`) for interactive MCP clients th
 
 ### Signed agent token
 
-Mint a short-lived `ES256` **Signed agent token** (`X-Agent-Token`, 60-3600s TTL, default 300s, shown once) on `/agents/<id>` for headless harnesses or shared `/mcp/<server>` routes:
+Mint a short-lived `ES256` signed agent token (`X-Agent-Token`, 60-3600s TTL, default 300s, shown once) on `/agents/<id>` for headless harnesses or shared `/mcp/<server>` routes:
 
 ```json
 {
@@ -216,7 +216,7 @@ Mint a short-lived `ES256` **Signed agent token** (`X-Agent-Token`, 60-3600s TTL
 
 ## Verify
 
-Run `@agentregistrar/gateway-cli doctor` to verify JWKS key resolution, `/api/pdp/v1/decisions/evaluate` connectivity, invalid gateway key rejection, and fail-closed `401` or `403` rejection on unauthenticated **Gateway** probes:
+Run `@agentregistrar/gateway-cli doctor` to verify JWKS key resolution, `/api/pdp/v1/decisions/evaluate` connectivity, invalid gateway key rejection, and fail-closed `401` or `403` rejection on unauthenticated Gateway probes:
 
 ```bash
 npx @agentregistrar/gateway-cli doctor \
@@ -232,5 +232,5 @@ When running the in-VPC sidecar, pass `--sidecar-url http://127.0.0.1:4100` to c
 
 - **`gateway_fail_closed` fails in `doctor`:** An unauthenticated `tools/list` probe to `--gateway-url` did not return `401` or `403`. Verify route-level `jwtAuth` uses `mode: strict` before `extAuthz`, and confirm `extAuthz.failureMode` is `deny`.
 - **`tools/call` rejected despite `allowed_tools` listing the tool:** In `agentgateway` HTTP mode, check that `metadata` extracts `agent_status`, `allowed_tools`, `denied_databases`, `stepup_tools`, and `stepup_approved` via `json(response.body)`. In Envoy v3 gRPC mode (`127.0.0.1:4101`), omit HTTP `metadata` body mapping so `extauthz.*` binds directly from `CheckResponse.dynamic_metadata`.
-- **`Step-up human approval required for destructive tool`:** The requested tool is listed in `stepup_tools` and no valid `X-Stepup-Token` header was attached. Approve the pending **Step-up approval** request at [agentregistrar.dev/approvals](https://agentregistrar.dev/approvals) (`/approvals`) and retry with `X-Stepup-Token`.
-- **Preventing upstream `Authorization` leakage:** Confirm `extAuthz.includeRequestHeaders` lists only `x-agent-id`, `x-agent-token`, `x-stepup-token`, and `mcp-session-id`, and never includes `authorization`. On **AWS Bedrock AgentCore Gateway**, confirm the `REQUEST` interceptor strips `Authorization` before calling `DECISION_API_URL`.
+- **`Step-up human approval required for destructive tool`:** The requested tool is listed in `stepup_tools` and no valid `X-Stepup-Token` header was attached. Approve the pending step-up approval request at [agentregistrar.dev/approvals](https://agentregistrar.dev/approvals) (`/approvals`) and retry with `X-Stepup-Token`.
+- **Preventing upstream `Authorization` leakage:** Confirm `extAuthz.includeRequestHeaders` lists only `x-agent-id`, `x-agent-token`, `x-stepup-token`, and `mcp-session-id`, and never includes `authorization`. On AWS Bedrock AgentCore Gateway, confirm the `REQUEST` interceptor strips `Authorization` before calling `DECISION_API_URL`.
