@@ -1,7 +1,6 @@
 ---
 /**
- * Card - a 1px rectangle: no shadow, no radius, no gradient.
- * Title 14/500, description 13/muted.
+ * Card - Obsidian 1px hairline frame with 2px outer radius and top-edge sheen.
  */
 import { cn } from "@/lib/cn";
 import type { HTMLAttributes } from "astro/types";
@@ -13,9 +12,15 @@ interface Props extends HTMLAttributes<"article"> {
 const { title, class: className, ...attrs } = Astro.props;
 ---
 
-<article class={cn("my-4 border border-line bg-surface p-4 transition-colors duration-100 hover:border-line-strong", className)} {...attrs}>
-  <h3 class="m-0 text-md font-medium leading-snug text-foreground">{title}</h3>
-  <div class="mt-1 text-base leading-normal text-muted">
+<article
+  class={cn(
+    "my-4 rounded-[2px] border border-line bg-surface p-4 transition-colors duration-[140ms] hover:border-line-strong hover:bg-surface-2",
+    className,
+  )}
+  {...attrs}
+>
+  <h3 class="m-0 text-md font-medium leading-snug text-foreground-strong">{title}</h3>
+  <div class="mt-1.5 text-base leading-relaxed text-muted">
     <slot />
   </div>
 </article>

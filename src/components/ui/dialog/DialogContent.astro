@@ -1,7 +1,6 @@
 ---
 /**
- * DialogContent - inner frame of a Dialog. Centered, constrained, square.
- * Consumer controls max-width/height via class override.
+ * DialogContent - centered Obsidian modal frame (2px radius, 1px hairline).
  */
 import { cn } from "@/lib/cn";
 import type { HTMLAttributes } from "astro/types";
@@ -11,9 +10,9 @@ interface Props extends HTMLAttributes<"div"> {}
 const { class: className, ...attrs } = Astro.props;
 ---
 
-<div class="flex items-start justify-center px-4 pt-[10vh] pointer-events-none">
+<div class="pointer-events-none flex items-start justify-center px-4 pt-[10vh]">
   <div
-    class={cn("pointer-events-auto flex max-h-[70vh] w-full flex-col overflow-y-auto border border-line bg-surface", className)}
+    class={cn("pointer-events-auto flex max-h-[70vh] w-full flex-col overflow-y-auto rounded-[2px] border border-line-strong bg-surface", className)}
     {...attrs}
   >
     <slot />

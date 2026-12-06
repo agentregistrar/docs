@@ -1,12 +1,7 @@
 ---
 /**
- * Wordmark - the product name, lowercase, with a trailing accent underscore.
- *
- * Docs use the static cursor (no blink): motion on docs is limited to
- * color transitions. The docs lockup adds a muted `/ docs` label at the
- * call site, not here.
- *
- * Recipe: docs/08-visual-identity/visual-identity.md section 2.1.
+ * Wordmark - the canonical product lockup across Marketing, Docs, and Portal.
+ * 14px semibold, -0.02em tracking, fg-strong text with accent underscore.
  */
 interface Props {
   class?: string;
@@ -14,6 +9,6 @@ interface Props {
 const { class: className } = Astro.props;
 ---
 
-<span class:list={["font-mono text-sm font-semibold text-foreground", className]}>
+<span class:list={["font-mono text-md font-semibold tracking-[-0.02em] text-foreground-strong", className]}>
   agentregistrar<span class="text-accent">_</span>
 </span>

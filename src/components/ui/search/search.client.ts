@@ -68,7 +68,16 @@ export function initSearch(config: SearchConfig): SearchInstance {
         ? path.slice(base.length + 1) || "/"
         : path;
     const segment = stripped.split("/").filter(Boolean)[0];
-    return segment ?? "docs";
+    const names: Record<string, string> = {
+      start: "Start",
+      "mcp-gateways": "Team MCP",
+      agents: "Agents",
+      providers: "Providers",
+      reference: "Reference",
+      faq: "FAQ",
+      demo: "Demo network",
+    };
+    return (segment && names[segment]) || segment || "Docs";
   }
 
   function resultLink(title: string, href: string, className: string): HTMLAnchorElement {
@@ -84,7 +93,7 @@ export function initSearch(config: SearchConfig): SearchInstance {
     const option = document.createElement("div");
     option.id = `search-result-${resultIdCounter++}`;
     option.setAttribute("role", "option");
-    option.className = "min-h-11 cursor-pointer border-l-2 border-transparent px-2 py-2 transition-colors duration-100 hover:bg-hover focus-within:bg-hover data-[highlighted]:bg-hover data-[highlighted]:border-accent";
+    option.className = "min-h-10 cursor-pointer rounded-[2px] border border-transparent px-2.5 py-2 transition-colors duration-[140ms] hover:border-line hover:bg-surface-2 focus-within:bg-surface-2 data-[highlighted]:border-line-strong data-[highlighted]:bg-surface-2";
 
     const link = resultLink(result.title, result.url, "block truncate text-sm font-medium text-foreground no-underline focus-visible:outline-none");
     option.appendChild(link);
@@ -147,7 +156,7 @@ export function initSearch(config: SearchConfig): SearchInstance {
 
       if (results.length === 0) {
         emptyState.style.display = "";
-        emptyState.textContent = "no results.";
+        emptyState.textContent = "No results.";
         return;
       }
 
@@ -166,7 +175,7 @@ export function initSearch(config: SearchConfig): SearchInstance {
         group.setAttribute("aria-label", label);
         group.className = "mb-1 last:mb-0";
         const heading = document.createElement("p");
-        heading.className = "px-2 py-1 text-xs uppercase tracking-wider text-faint";
+        heading.className = "px-2.5 py-1 text-xs font-medium text-faint";
         heading.setAttribute("aria-hidden", "true");
         heading.textContent = label;
         group.appendChild(heading);
@@ -177,7 +186,7 @@ export function initSearch(config: SearchConfig): SearchInstance {
       if (signal.aborted) return;
       clearResults();
       emptyState.style.display = "";
-      emptyState.textContent = "search is temporarily unavailable.";
+      emptyState.textContent = "Search is temporarily unavailable.";
     }
   }
 
@@ -189,7 +198,7 @@ export function initSearch(config: SearchConfig): SearchInstance {
         activeController?.abort();
         clearResults();
         emptyState.style.display = "";
-        emptyState.textContent = "type to search.";
+        emptyState.textContent = "Type to search.";
         return;
       }
       void runSearch(query);

@@ -8,5 +8,5 @@
     }
     text { font-family: "IBM Plex Mono", monospace; font-weight: 600; }
   </style>
-  <text x="0" y="46" font-size="48" fill="#e8e8e8">agentregistrar<tspan fill="#3fb950">_</tspan></text>
+  <text x="0" y="46" font-size="48" fill="#f4f6f8">agentregistrar<tspan fill="#3ee082">_</tspan></text>
 </svg>

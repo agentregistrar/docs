@@ -1,7 +1,7 @@
 ---
 /**
- * Badge - outline only: 1px signal border + signal text, uppercase 11px.
- * No fill, no pill radius. Status is carried by the word as well as color.
+ * Badge - Obsidian -soft fill + -border hairline + 2px radius + min-h-5.
+ * Graceful wrapping with leading-tight and AA contrast; zero uppercase eyebrows.
  */
 import { cn } from "@/lib/cn";
 import type { HTMLAttributes } from "astro/types";
@@ -15,29 +15,28 @@ interface Props extends HTMLAttributes<"span"> {
 
 const { text, variant = "default", size = "small", class: className, ...attrs } = Astro.props;
 
-// note->info, tip->success, caution->warning: variant aliases.
 const variantClass: Record<string, string> = {
-  default: "border-line text-muted",
-  info: "border-line text-muted",
-  note: "border-line text-muted",
-  success: "border-accent text-accent",
-  tip: "border-accent text-accent",
-  warning: "border-warn text-warn",
-  caution: "border-warn text-warn",
-  danger: "border-danger text-danger",
-  outline: "border-line text-foreground",
+  default: "border-line-strong bg-surface-2 text-muted",
+  info: "border-line-strong bg-surface-2 text-muted",
+  note: "border-line-strong bg-surface-2 text-muted",
+  success: "border-accent-border bg-accent-soft text-accent",
+  tip: "border-accent-border bg-accent-soft text-accent",
+  warning: "border-warn-border bg-warn-soft text-warn",
+  caution: "border-warn-border bg-warn-soft text-warn",
+  danger: "border-danger-border bg-danger-soft text-danger",
+  outline: "border-line bg-transparent text-foreground",
 };
 
 const sizeClass: Record<string, string> = {
-  small: "px-1.5 py-0.5 text-xs",
-  medium: "px-2 py-0.5 text-xs",
-  large: "px-2 py-1 text-sm",
+  small: "min-h-5 px-1.5 py-0.5 text-xs",
+  medium: "min-h-6 px-2 py-0.5 text-xs",
+  large: "min-h-7 px-2.5 py-1 text-sm",
 };
 ---
 
 <span
   class={cn(
-    "inline-flex items-center whitespace-nowrap border bg-transparent font-medium uppercase leading-none tracking-wider",
+    "inline-flex items-center justify-center rounded-[2px] border font-medium leading-tight",
     variantClass[variant] ?? variantClass.default,
     sizeClass[size] ?? sizeClass.small,
     className,

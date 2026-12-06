@@ -1,8 +1,10 @@
 ---
+import "@fontsource/geist-mono/latin-400.css";
+import "@fontsource/geist-mono/latin-500.css";
+import "@fontsource/geist-mono/latin-600.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "@fontsource/ibm-plex-mono/latin-600.css";
-import "@fontsource/ibm-plex-mono/latin-700.css";
 import "../styles/globals.css";
 import "../styles/prose.css";
 import { ClientRouter } from "astro:transitions";
@@ -47,12 +49,6 @@ if (canonicalUrl) {
 }
 
 const lang = config.locale ?? "en";
-// Per-page agent-index pointer. For pages in non-primary or version
-// collections, this resolves to `/<prefix>/llms.txt` (e.g. `/v0/llms.txt`
-// for a v0 docs page, `/blog/llms.txt` for a blog post). Falls back to
-// the root `/llms.txt` when no collection is provided.
-// Hidden-version pages don't advertise an agent index (the per-version
-// llms.txt isn't emitted for them); suppress the AgentDirective entirely.
 const versionStatusKey =
   apiVersion && collection ? `${collection}@${apiVersion}` : collection;
 const versionStatus = versionStatusKey
@@ -79,10 +75,9 @@ const resolvedMarkdownUrl =
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="theme-color" content="#090a0c" />
     <meta name="color-scheme" content="dark" />
     <WebMCP />
-
 
     <NimbusHead
       title={title}
@@ -106,9 +101,9 @@ const resolvedMarkdownUrl =
   <body class="min-h-screen bg-background text-foreground">
     <a
       href="#main-content"
-      class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-100 focus:border focus:border-foreground focus:bg-foreground focus:px-3 focus:py-1 focus:text-sm focus:font-medium focus:text-background focus:no-underline"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-100 focus:rounded-[2px] focus:border focus:border-foreground-strong focus:bg-foreground-strong focus:px-3 focus:py-1.5 focus:text-sm focus:font-medium focus:text-well focus:no-underline"
     >
-      skip to content
+      Skip to content
     </a>
     {!isHiddenVersion && (
       <AgentDirective markdownUrl={resolvedMarkdownUrl ?? null} llmsUrl={llmsUrl} />
@@ -120,9 +115,7 @@ const resolvedMarkdownUrl =
       import { mount, headingAnchors } from "@cloudflare/nimbus-docs/client";
       headingAnchors();
 
-      // Text-only copy button. Nimbus ships an icon version; the Terminal
-      // identity forbids icon glyphs, so the starter behavior is kept with a
-      // text label and a header row on untitled blocks.
+      // Text-only Obsidian copy micro-button on fenced code blocks.
       mount("pre.astro-code", (pre) => {
         if (!(pre instanceof HTMLElement)) return () => {};
         if (pre.closest("[data-cg-panels-raw], [data-cg-row]")) return () => {};
@@ -135,11 +128,9 @@ const resolvedMarkdownUrl =
         const button = document.createElement("button");
         button.type = "button";
         button.className = "nb-code-copy";
-        button.textContent = "Copy";
+        button.textContent = "copy";
         button.setAttribute("aria-label", "Copy code to clipboard");
 
-        // Titled blocks already have a header row; untitled blocks get one so
-        // every block shows its language label and the copy affordance.
         const titled = host.querySelector<HTMLElement>(".nb-code-title");
         if (titled) {
           titled.appendChild(button);
@@ -172,12 +163,12 @@ const resolvedMarkdownUrl =
           } catch {
             return;
           }
-          button.textContent = "Copied";
+          button.textContent = "copied";
           button.dataset.state = "copied";
           button.setAttribute("aria-label", "Copied");
           if (resetTimer) window.clearTimeout(resetTimer);
           resetTimer = window.setTimeout(() => {
-            button.textContent = "Copy";
+            button.textContent = "copy";
             delete button.dataset.state;
             button.setAttribute("aria-label", "Copy code to clipboard");
           }, 1500);

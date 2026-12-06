@@ -1,7 +1,6 @@
 ---
 /**
- * Pagination - text-only previous/next row above a 1px rule.
- * ASCII arrows, no cards, no buttons.
+ * Pagination - Obsidian previous/next row above a 1px hairline rule.
  */
 import { cn } from "@/lib/cn";
 import type { HTMLAttributes } from "astro/types";
@@ -19,17 +18,17 @@ const nextHref = next ? withBase(next.href, import.meta.env.BASE_URL) : undefine
 ---
 
 {(prev || next) && (
-  <nav aria-label="Pagination" class={cn("mt-12 flex items-start justify-between gap-4 border-t border-line pt-4", className)} {...attrs}>
+  <nav aria-label="Pagination" class={cn("mt-12 flex items-start justify-between gap-4 border-t border-line pt-5", className)} {...attrs}>
     {prev ? (
-      <a href={prevHref} class="group flex min-h-11 flex-col gap-1 text-sm text-muted no-underline transition-colors duration-100 hover:text-foreground">
-        <span class="text-xs text-faint">&lt;- previous</span>
-        <span class="font-medium text-foreground">{prev.label}</span>
+      <a href={prevHref} class="group flex min-h-11 flex-col gap-1 rounded-[2px] border border-transparent px-2.5 py-1.5 text-sm text-muted no-underline transition-colors duration-[140ms] hover:border-line hover:bg-surface hover:text-foreground-strong">
+        <span class="text-xs text-faint">&lt;- Previous</span>
+        <span class="font-medium text-foreground-strong group-hover:text-accent">{prev.label}</span>
       </a>
     ) : <span />}
     {next ? (
-      <a href={nextHref} class="group flex min-h-11 flex-col items-end gap-1 text-right text-sm text-muted no-underline transition-colors duration-100 hover:text-foreground">
-        <span class="text-xs text-faint">next -&gt;</span>
-        <span class="font-medium text-foreground">{next.label}</span>
+      <a href={nextHref} class="group flex min-h-11 flex-col items-end gap-1 rounded-[2px] border border-transparent px-2.5 py-1.5 text-right text-sm text-muted no-underline transition-colors duration-[140ms] hover:border-line hover:bg-surface hover:text-foreground-strong">
+        <span class="text-xs text-faint">Next -&gt;</span>
+        <span class="font-medium text-foreground-strong group-hover:text-accent">{next.label}</span>
       </a>
     ) : <span />}
   </nav>

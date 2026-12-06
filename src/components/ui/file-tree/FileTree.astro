@@ -34,7 +34,8 @@ const { class: className, ...attrs } = Astro.props;
 <style>
   .file-tree {
     margin: 1.5rem 0;
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
     padding: 0.75rem 1rem;
     font-family: var(--font-mono);
     font-size: var(--text-base);
@@ -79,7 +80,7 @@ const { class: className, ...attrs } = Astro.props;
     cursor: pointer;
     list-style: none;
     user-select: none;
-    transition: color 100ms;
+    transition: color var(--t), background-color var(--t);
   }
 
   .file-tree :global(summary::-webkit-details-marker) { display: none; }

@@ -3,7 +3,7 @@
 import { mount, initTabs } from "@cloudflare/nimbus-docs/client";
 
 const TRIGGER_CLASS =
-  "shrink-0 cursor-pointer px-3 py-2 text-sm font-medium leading-6 whitespace-nowrap text-muted transition-colors duration-100 hover:text-foreground aria-selected:text-foreground focus-visible:outline-1 focus-visible:outline-accent focus-visible:outline-offset-[-2px]";
+  "shrink-0 cursor-pointer min-h-8 px-3 py-1.5 text-sm font-medium leading-tight whitespace-nowrap text-muted transition-colors duration-[140ms] hover:text-foreground-strong aria-selected:text-foreground-strong focus-visible:outline-1 focus-visible:outline-accent focus-visible:outline-offset-[-2px]";
 
 let counter = 0;
 

@@ -1,44 +1,70 @@
 ---
 /**
- * Aside - callout. 1px structural border plus a 2px signal left bar.
- * No background tint, no icon, no radius. The label is the signal word:
- *   [NOTE] muted | [OK] accent | [CAUTION] warn | [ERROR] danger
- * Nimbus's `<Aside type="...">` API and slot contract are unchanged.
+ * Aside - Obsidian perimeter-bordered callout with -soft semantic fill,
+ * 2px outer radius, 6px square status dot, and sentence-case title.
+ * Zero border-l-2 stripes and zero uppercase eyebrows.
  */
 import { cn } from "@/lib/cn";
 import type { HTMLAttributes } from "astro/types";
 
 interface Props extends HTMLAttributes<"aside"> {
-  // Uses `type` (not `variant`) to match the conventional <Aside type="..."> authoring API.
   type?: "note" | "tip" | "caution" | "danger";
   title?: string;
 }
 
 const { type = "note", title, class: className, ...attrs } = Astro.props;
 
-const config: Record<string, { label: string; signal: string }> = {
-  note: { label: "[NOTE]", signal: "var(--color-muted)" },
-  tip: { label: "[OK]", signal: "var(--color-accent)" },
-  caution: { label: "[CAUTION]", signal: "var(--color-warn)" },
-  danger: { label: "[ERROR]", signal: "var(--color-danger)" },
+const config: Record<
+  string,
+  { label: string; dot: string; border: string; bg: string; titleColor: string }
+> = {
+  note: {
+    label: "Note",
+    dot: "var(--muted)",
+    border: "var(--line-strong)",
+    bg: "var(--surface)",
+    titleColor: "var(--fg-strong)",
+  },
+  tip: {
+    label: "Tip",
+    dot: "var(--accent)",
+    border: "var(--accent-border)",
+    bg: "var(--accent-soft)",
+    titleColor: "var(--accent)",
+  },
+  caution: {
+    label: "Caution",
+    dot: "var(--warn)",
+    border: "var(--warn-border)",
+    bg: "var(--warn-soft)",
+    titleColor: "var(--warn)",
+  },
+  danger: {
+    label: "Danger",
+    dot: "var(--danger)",
+    border: "var(--danger-border)",
+    bg: "var(--danger-soft)",
+    titleColor: "var(--danger)",
+  },
 };
 
 const c = config[type] ?? config.note;
-const displayTitle = title ?? c.label;
+const heading = title ?? c.label;
 ---
 
 <aside
   role="note"
-  aria-label={displayTitle}
-  class={cn("aside-card my-4 flex items-start gap-3 px-4 py-3", className)}
-  style={`--_signal: ${c.signal};`}
+  aria-label={heading}
+  class={cn("aside-card my-5 flex items-start gap-3 px-4 py-3.5", className)}
+  style={`--_aside-border: ${c.border}; --_aside-bg: ${c.bg}; --_aside-dot: ${c.dot}; --_aside-title: ${c.titleColor};`}
   {...attrs}
 >
-  <div class="flex min-w-0 flex-1 flex-col gap-1">
-    <p class="m-0 text-xs font-medium uppercase tracking-wider" style="color: var(--_signal)">
-      {c.label}{title ? ` | ${title}` : ""}
+  <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+    <p class="m-0 flex items-center gap-2 text-sm font-medium leading-snug" style="color: var(--_aside-title)">
+      <span class="sq" style="background-color: var(--_aside-dot)" aria-hidden="true"></span>
+      <span>{heading}</span>
     </p>
-    <div class="aside-card-body text-base leading-normal text-foreground">
+    <div class="aside-card-body text-base leading-relaxed text-foreground">
       <slot />
     </div>
   </div>
@@ -46,15 +72,15 @@ const displayTitle = title ?? c.label;
 
 <style>
   .aside-card {
-    border: 1px solid var(--color-line);
-    border-left: 2px solid var(--_signal);
-    background: var(--color-surface);
+    border: 1px solid var(--_aside-border);
+    border-radius: var(--radius);
+    background: var(--_aside-bg);
   }
 
   .aside-card-body :global(p) { margin: 0; }
   .aside-card-body :global(p + p) { margin-top: 0.5rem; }
   .aside-card-body :global(a) {
-    color: var(--color-accent);
+    color: var(--accent);
     text-decoration: none;
   }
   .aside-card-body :global(a:hover) { text-decoration: underline; }
@@ -62,11 +88,12 @@ const displayTitle = title ?? c.label;
   .aside-card-body :global(code:not(:where(pre *))) {
     font-family: var(--font-mono);
     font-size: var(--text-sm);
-    background: var(--color-well);
-    border: 1px solid var(--color-line);
+    background: var(--well);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
     padding: 0 0.25rem;
   }
-  .aside-card-body :global(strong) { font-weight: 600; color: inherit; }
+  .aside-card-body :global(strong) { font-weight: 600; color: var(--fg-strong); }
 
   .aside-card-body :global(.astro-code) {
     margin: 0.75rem 0;

@@ -1,11 +1,10 @@
 ---
 /**
- * TOC - on-this-page nav with scroll-spy.
+ * TOC - on-this-page navigation with scroll-spy.
  *
- * The two rails are plain 1px borders (active heading = accent) and the
- * per-heading depth is padding, not an S-curve. Nimbus's client still owns the
- * scroll-spy and sets `aria-current` on the active link; its SVG rail stays in
- * the DOM for the client contract but is not rendered (see globals.css).
+ * Uses Obsidian surface highlight and `>` accent caret on the active heading
+ * (zero border-l-2 stripes, zero uppercase eyebrows). The hidden SVG rail
+ * stays in the DOM for Nimbus scroll-spy compatibility.
  */
 import { cn } from "@/lib/cn";
 import type { HTMLAttributes } from "astro/types";
@@ -20,23 +19,23 @@ const { headings, class: className, ...attrs } = Astro.props;
 
 {headings.length > 0 && (
   <div data-nb-toc class={cn("toc-container", className)} {...attrs}>
-    <p class="mb-2 text-xs font-medium uppercase tracking-wider text-faint">on this page</p>
+    <p class="mb-3 text-sm font-medium text-foreground-strong">On this page</p>
     <nav aria-label="Table of contents" class="relative">
       <svg data-nb-toc-rail aria-hidden="true" class="hidden" fill="none">
         <path data-nb-toc-rail-active stroke="currentColor" stroke-width="2" />
       </svg>
 
-      <ul class="m-0 flex list-none flex-col p-0">
+      <ul class="m-0 flex list-none flex-col gap-0.5 p-0">
         {headings.map((h) => (
           <li>
             <a
               href={`#${h.slug}`}
               data-nb-toc-link
               data-nb-slug={h.slug}
-              class="block border-l-2 border-line py-1.5 pr-2 text-sm text-muted no-underline transition-colors duration-100 hover:border-line-strong hover:text-foreground aria-[current=true]:border-accent aria-[current=true]:font-medium aria-[current=true]:text-foreground"
-              style={`padding-left: calc(0.625rem + ${Math.max(0, h.depth - 2)}rem);`}
+              class="py-1.5 pr-2 text-sm leading-snug"
+              style={`padding-left: calc(0.5rem + ${Math.max(0, h.depth - 2) * 0.75}rem);`}
             >
-              {h.text}
+              <span>{h.text}</span>
             </a>
           </li>
         ))}

@@ -80,7 +80,7 @@ const uid =
           aria-controls={`pm-panel-${uid}-${tab.mgr}`}
           id={`pm-tab-${uid}-${tab.mgr}`}
           data-nb-pm-tab
-          class="m-0 cursor-pointer border-0 border-b-2 border-transparent bg-transparent px-3 py-1.5 text-sm leading-5 font-medium text-muted transition-colors duration-100 hover:text-foreground aria-selected:border-accent aria-selected:text-foreground"
+          class="m-0 cursor-pointer border-0 border-b-2 border-transparent bg-transparent px-3 py-1.5 text-sm leading-5 font-medium text-muted transition-colors duration-[140ms] hover:text-foreground-strong aria-selected:border-accent aria-selected:text-foreground-strong"
         >
           {tab.mgr}
         </button>
@@ -110,7 +110,7 @@ const uid =
               data-nb-pm-copy
               data-nb-command={tab.cmd}
               aria-label="copy command"
-              class="m-0 flex shrink-0 cursor-pointer items-center justify-center border-0 border-l border-solid border-line bg-transparent px-3 font-mono text-xs text-muted transition-colors duration-100 hover:text-foreground"
+              class="m-0 flex shrink-0 cursor-pointer items-center justify-center border-0 border-l border-solid border-line bg-transparent px-3 font-mono text-xs text-muted transition-colors duration-[140ms] hover:text-foreground-strong"
             >
               copy
             </button>

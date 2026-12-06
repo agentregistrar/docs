@@ -1,7 +1,6 @@
 ---
 /**
- * LayerCard - two-layer card (recessed header + content).
- * Terminal: 1px line, square, no shadow. The header uses the well fill.
+ * LayerCard - two-layer Obsidian card (surface header + well content, 2px outer radius).
  */
 import { cn } from "@/lib/cn";
 import type { HTMLAttributes } from "astro/types";
@@ -17,7 +16,7 @@ const { orientation = "vertical", class: className, ...attrs } = Astro.props;
 <div
   data-orientation={orientation}
   class={cn(
-    "group/layer flex w-full overflow-hidden border border-line bg-well text-sm",
+    "group/layer flex w-full overflow-hidden rounded-[2px] border border-line bg-well text-sm",
     orientation === "horizontal" ? "flex-row items-stretch" : "flex-col",
     className,
   )}

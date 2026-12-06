@@ -39,11 +39,11 @@ const tailItems = shouldCollapse ? items.slice(items.length - tailCount) : [];
     <ol class="flex flex-wrap items-center gap-y-0.5">
       {headItems.map((crumb, i) => (
         <li class="flex items-center">
-          {i > 0 && <span class="mx-1.5 text-ghost" aria-hidden="true">/</span>}
+          {i > 0 && <span class="mx-1.5 text-faint" aria-hidden="true">/</span>}
           {isCurrent(!shouldCollapse && i === items.length - 1) || !crumb.href ? (
             <span class="max-w-[12rem] truncate text-faint" aria-current="page">{crumb.label}</span>
           ) : (
-            <a href={resolveHref(crumb.href)} class="inline-flex min-h-11 min-w-11 max-w-[12rem] items-center justify-center truncate text-faint no-underline transition-colors duration-100 hover:text-foreground md:min-h-6">
+            <a href={resolveHref(crumb.href)} class="inline-flex min-h-11 min-w-11 max-w-[12rem] items-center justify-center truncate text-faint no-underline transition-colors duration-[140ms] hover:text-foreground-strong md:min-h-6">
               {crumb.label}
             </a>
           )}
@@ -52,20 +52,20 @@ const tailItems = shouldCollapse ? items.slice(items.length - tailCount) : [];
 
       {shouldCollapse && collapsedItems.length > 0 && (
         <li class="flex items-center">
-          <span class="mx-1.5 text-ghost" aria-hidden="true">/</span>
+          <span class="mx-1.5 text-faint" aria-hidden="true">/</span>
           <details class="group relative">
             <summary
-              class="cursor-pointer select-none px-1 py-0.5 text-faint transition-colors duration-100 hover:text-foreground [&::-webkit-details-marker]:hidden group-open:before:fixed group-open:before:inset-0 group-open:before:z-[39] group-open:before:cursor-default group-open:before:content-['']"
+              class="cursor-pointer select-none px-1 py-0.5 text-faint transition-colors duration-[140ms] hover:text-foreground-strong [&::-webkit-details-marker]:hidden group-open:before:fixed group-open:before:inset-0 group-open:before:z-[39] group-open:before:cursor-default group-open:before:content-['']"
               aria-label={`show ${collapsedItems.length} more path segments`}
             >
               ...
             </summary>
-            <div class="absolute left-0 top-full z-40 mt-1 min-w-[10rem] max-w-[16rem] border border-line bg-surface p-1">
+            <div class="absolute left-0 top-full z-40 mt-1 min-w-[10rem] max-w-[16rem] rounded-[2px] border border-line-strong bg-surface p-1">
               {collapsedItems.map((crumb) => (
                 crumb.href ? (
                   <a
                     href={resolveHref(crumb.href)}
-                    class="block truncate px-2 py-1 text-xs text-muted no-underline transition-colors duration-100 hover:bg-hover hover:text-foreground"
+                    class="block truncate px-2 py-1 text-xs text-muted no-underline transition-colors duration-[140ms] hover:bg-hover hover:text-foreground-strong"
                   >
                     {crumb.label}
                   </a>
@@ -82,11 +82,11 @@ const tailItems = shouldCollapse ? items.slice(items.length - tailCount) : [];
 
       {shouldCollapse && tailItems.map((crumb, i) => (
         <li class="flex items-center">
-          <span class="mx-1.5 text-ghost" aria-hidden="true">/</span>
+          <span class="mx-1.5 text-faint" aria-hidden="true">/</span>
           {isCurrent(i === tailItems.length - 1) || !crumb.href ? (
             <span class="max-w-[12rem] truncate text-faint" aria-current="page">{crumb.label}</span>
           ) : (
-            <a href={resolveHref(crumb.href)} class="inline-flex min-h-11 min-w-11 max-w-[12rem] items-center justify-center truncate text-faint no-underline transition-colors duration-100 hover:text-foreground md:min-h-6">
+            <a href={resolveHref(crumb.href)} class="inline-flex min-h-11 min-w-11 max-w-[12rem] items-center justify-center truncate text-faint no-underline transition-colors duration-[140ms] hover:text-foreground-strong md:min-h-6">
               {crumb.label}
             </a>
           )}

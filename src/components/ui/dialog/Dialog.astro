@@ -1,9 +1,6 @@
 ---
 /**
- * Dialog - modal overlay built on the native <dialog>.
- *
- * Open with `el.showModal()`, close with `el.close()` or Escape.
- * The backdrop is opaque `background` (no translucency); the panel is 1px.
+ * Dialog - modal overlay built on native <dialog> with Obsidian backdrop.
  */
 import { cn } from "@/lib/cn";
 import type { HTMLAttributes } from "astro/types";
@@ -15,7 +12,7 @@ const { class: className, ...attrs } = Astro.props;
 
 <dialog
   data-dialog
-  class={cn("fixed inset-0 z-50 m-0 h-full w-full max-h-full max-w-full bg-transparent p-0 backdrop:bg-background", className)}
+  class={cn("fixed inset-0 z-50 m-0 h-full w-full max-h-full max-w-full bg-transparent p-0 backdrop:bg-[rgba(5,6,7,0.82)]", className)}
   {...attrs}
 >
   <slot />

@@ -1,51 +1,51 @@
 /**
- * Neutral Shiki theme for the Terminal identity.
+ * Neutral Shiki theme for the Obsidian identity.
  *
- * Values resolve to D8 tokens only: default text foreground, comments faint,
- * strings muted, invalid/error danger. No rainbow syntax, no second palette.
+ * Values resolve to Obsidian tokens only: well background, foreground text,
+ * faint comments, muted strings, accent inserted, danger deleted/invalid.
  */
 export const terminalShikiTheme = {
-  name: "terminal",
+  name: "obsidian",
   type: "dark" as const,
   colors: {
-    "editor.background": "#050505",
-    "editor.foreground": "#e8e8e8",
+    "editor.background": "#050607",
+    "editor.foreground": "#dfe4ea",
   },
   settings: [
     {
-      settings: { foreground: "#e8e8e8" },
+      settings: { foreground: "#dfe4ea" },
     },
     {
       scope: ["comment", "punctuation.definition.comment"],
-      settings: { foreground: "#7c7c7c" },
+      settings: { foreground: "#7e8896" },
     },
     {
       scope: ["string", "constant.other.symbol", "markup.inline.raw"],
-      settings: { foreground: "#9a9a9a" },
+      settings: { foreground: "#a0aab6" },
     },
     {
       scope: ["keyword", "storage", "entity.name.tag", "support.type"],
-      settings: { foreground: "#e8e8e8", fontStyle: "bold" },
+      settings: { foreground: "#f4f6f8", fontStyle: "bold" },
     },
     {
       scope: ["constant.numeric", "constant.language", "variable.other"],
-      settings: { foreground: "#e8e8e8" },
+      settings: { foreground: "#dfe4ea" },
     },
     {
       scope: ["entity.name.function", "support.function", "entity.name.type"],
-      settings: { foreground: "#e8e8e8" },
+      settings: { foreground: "#dfe4ea" },
     },
     {
       scope: ["invalid", "invalid.illegal", "message.error"],
-      settings: { foreground: "#f85149" },
+      settings: { foreground: "#e56464" },
     },
     {
       scope: ["markup.inserted"],
-      settings: { foreground: "#3fb950" },
+      settings: { foreground: "#3ee082" },
     },
     {
       scope: ["markup.deleted"],
-      settings: { foreground: "#f85149" },
+      settings: { foreground: "#e56464" },
     },
   ],
 };

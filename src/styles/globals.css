@@ -1,34 +1,30 @@
 @import "tailwindcss";
+@import "./obsidian-tokens.css";
 
 /* ============================================================
- * Agent Registrar Docs - Terminal theme
+ * Agent Registrar Docs - Obsidian theme
  *
- * Values are the Deliverable 8 (Wave 5) token table, verbatim.
- * The docs site is a consumer of the brand, not a fork:
- *   docs/08-visual-identity/design-tokens.md
- *   docs/08-visual-identity/visual-identity.md
+ * Consumes canonical Obsidian tokens from ./obsidian-tokens.css
+ * (mirrored from agentregistrar/packages/design-system/tokens.css).
  *
  * Rules:
  *   - dark only; no theme toggle, no OS color-scheme branch
- *   - one family: IBM Plex Mono (self-hosted via @fontsource)
- *   - square geometry: radius + shadow scales removed
- *   - color is signal: grayscale UI plus green / amber / red
+ *   - monospace family: Geist Mono with IBM Plex Mono fallback
+ *   - 2px outer radius on frames/controls; 0px internal hairlines
+ *   - zero border-l-2 left stripes; perimeter hairlines and -soft fills
+ *   - zero uppercase eyebrows
  *   - rendered text is ASCII
- *
- * Nimbus reads a `--nb-*` layer and exposes utilities through
- * `@theme`. Both layers resolve to the same values below; components
- * use the semantic utilities (`bg-surface`, `border-line`, ...).
  * ============================================================ */
 
 @theme {
-	/* Typeface - one family, applied globally. */
+	/* Typeface - Geist Mono primary with IBM Plex Mono fallback. */
 	--font-mono:
-		"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-		"Liberation Mono", "Courier New", monospace;
+		"Geist Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+		Consolas, "Liberation Mono", "Courier New", monospace;
 	/* Safety net: any stray sans or serif utility still resolves to mono. */
 	--font-sans: var(--font-mono);
 
-	/* Type scale (terminal sizes - text-base is 13px by design). */
+	/* Type scale (13px base UI, 14px reading prose). */
 	--text-xs: 11px;
 	--text-xs--line-height: 16px;
 	--text-sm: 12px;
@@ -36,7 +32,7 @@
 	--text-base: 13px;
 	--text-base--line-height: 20px;
 	--text-md: 14px;
-	--text-md--line-height: 22px;
+	--text-md--line-height: 23px;
 	--text-lg: 16px;
 	--text-lg--line-height: 24px;
 	--text-xl: 20px;
@@ -46,83 +42,94 @@
 	--text-3xl: 34px;
 	--text-3xl--line-height: 40px;
 
-	/* Color - semantic tokens only. */
-	--color-background: #0a0a0a;
-	--color-surface: #111111;
-	--color-well: #050505;
-	--color-hover: #161616;
-	--color-line: #242424;
-	--color-line-strong: #616161;
-	--color-foreground: #e8e8e8;
-	--color-foreground-strong: #ffffff;
-	--color-muted: #9a9a9a;
-	--color-faint: #7c7c7c;
-	--color-ghost: #555555;
-	--color-accent: #3fb950;
-	--color-warn: #d29922;
-	--color-danger: #f85149;
+	/* Obsidian color tokens. */
+	--color-well: #050607;
+	--color-background: #090a0c;
+	--color-bar: #0c0e11;
+	--color-surface: #0e1013;
+	--color-surface-2: #13161b;
+	--color-hover: #13161b;
+	--color-line: rgba(255, 255, 255, 0.095);
+	--color-line-strong: rgba(255, 255, 255, 0.19);
+	--color-top-edge: rgba(255, 255, 255, 0.05);
+	--color-foreground: #dfe4ea;
+	--color-foreground-strong: #f4f6f8;
+	--color-muted: #a0aab6;
+	--color-faint: #7e8896;
+	--color-ghost: #7e8896;
 
-	/* Nimbus compatibility aliases. Same values, functional names. */
+	--color-accent: #3ee082;
+	--color-accent-soft: rgba(62, 224, 130, 0.10);
+	--color-accent-border: rgba(62, 224, 130, 0.28);
+
+	--color-warn: #e0a94c;
+	--color-warn-soft: rgba(224, 169, 76, 0.10);
+	--color-warn-border: rgba(224, 169, 76, 0.28);
+
+	--color-danger: #e56464;
+	--color-danger-soft: rgba(229, 100, 100, 0.10);
+	--color-danger-border: rgba(229, 100, 100, 0.28);
+
+	/* Nimbus compatibility aliases. */
 	--color-card: var(--color-surface);
 	--color-card-foreground: var(--color-foreground);
 	--color-border: var(--color-line);
 	--color-border-strong: var(--color-line-strong);
 	--color-muted-foreground: var(--color-muted);
 	--color-primary: var(--color-accent);
-	--color-primary-foreground: var(--color-background);
+	--color-primary-foreground: var(--color-well);
 	--color-primary-hover: var(--color-foreground-strong);
-	--color-selected: var(--color-hover);
+	--color-selected: var(--color-surface-2);
 	--color-ring: var(--color-accent);
 	--color-info: var(--color-muted);
 	--color-info-foreground: var(--color-muted);
 	--color-info-muted: var(--color-surface);
 	--color-success: var(--color-accent);
 	--color-success-foreground: var(--color-accent);
-	--color-success-muted: var(--color-surface);
+	--color-success-muted: var(--color-accent-soft);
 	--color-warning: var(--color-warn);
 	--color-warning-foreground: var(--color-warn);
-	--color-warning-muted: var(--color-surface);
+	--color-warning-muted: var(--color-warn-soft);
 	--color-danger-foreground: var(--color-danger);
-	--color-danger-muted: var(--color-surface);
+	--color-danger-muted: var(--color-danger-soft);
 
-	/* Square geometry: delete the radius and shadow scales outright. */
+	/* Geometry: lock Tailwind radius/shadow scales; use 2px outer radius only. */
 	--radius-*: initial;
+	--radius-obsidian: 2px;
 	--shadow-*: initial;
 
-	/* Layout, not new brand values. */
-	--width-docs: 72rem;
-	--width-docs-article: 44rem;
-	--width-docs-sidebar: 15rem;
-	--width-docs-toc: 12rem;
+	/* Full-width 3-column docs shell dimensions. */
+	--width-docs: 90rem;
+	--width-docs-article: 50rem;
+	--width-docs-sidebar: 16rem;
+	--width-docs-toc: 13rem;
 }
 
-/* Nimbus-owned raw variables, remapped to the same values. */
+/* Nimbus-owned raw variables, remapped to Obsidian tokens. */
 :root {
-	color-scheme: dark;
-
-	--nb-background: var(--color-background);
-	--nb-foreground: var(--color-foreground);
-	--nb-card: var(--color-surface);
-	--nb-card-foreground: var(--color-foreground);
-	--nb-muted: var(--color-hover);
-	--nb-muted-foreground: var(--color-muted);
-	--nb-accent: var(--color-hover);
-	--nb-accent-foreground: var(--color-foreground);
-	--nb-primary: var(--color-accent);
-	--nb-primary-foreground: var(--color-background);
-	--nb-primary-hover: var(--color-foreground-strong);
-	--nb-border: var(--color-line);
-	--nb-border-strong: var(--color-line-strong);
-	--nb-selected: var(--color-hover);
-	--nb-ring: var(--color-accent);
-	--nb-info: var(--color-muted);
-	--nb-info-muted: transparent;
-	--nb-success: var(--color-accent);
-	--nb-success-muted: transparent;
-	--nb-warning: var(--color-warn);
-	--nb-warning-muted: transparent;
-	--nb-danger: var(--color-danger);
-	--nb-danger-muted: transparent;
+	--nb-background: var(--bg);
+	--nb-foreground: var(--fg);
+	--nb-card: var(--surface);
+	--nb-card-foreground: var(--fg);
+	--nb-muted: var(--surface-2);
+	--nb-muted-foreground: var(--muted);
+	--nb-accent: var(--surface-2);
+	--nb-accent-foreground: var(--fg-strong);
+	--nb-primary: var(--accent);
+	--nb-primary-foreground: var(--well);
+	--nb-primary-hover: var(--fg-strong);
+	--nb-border: var(--line);
+	--nb-border-strong: var(--line-strong);
+	--nb-selected: var(--surface-2);
+	--nb-ring: var(--accent);
+	--nb-info: var(--muted);
+	--nb-info-muted: var(--surface);
+	--nb-success: var(--accent);
+	--nb-success-muted: var(--accent-soft);
+	--nb-warning: var(--warn);
+	--nb-warning-muted: var(--warn-soft);
+	--nb-danger: var(--danger);
+	--nb-danger-muted: var(--danger-soft);
 
 	--nb-font-sans: var(--font-mono);
 	--nb-font-mono: var(--font-mono);
@@ -132,13 +139,13 @@
 	--nb-toc-width: var(--width-docs-toc);
 	--nb-content-max: var(--width-docs-article);
 
-	/* Heading scale (D8: 26/32 for h1, 20/28 h2, 16/24 h3, 14/22 h4). */
+	/* Heading scale. */
 	--nb-h1-size: var(--text-2xl);
 	--nb-h1-weight: 600;
-	--nb-h1-tracking: 0;
+	--nb-h1-tracking: -0.02em;
 	--nb-h2-size: var(--text-xl);
 	--nb-h2-weight: 600;
-	--nb-h2-tracking: 0;
+	--nb-h2-tracking: -0.01em;
 	--nb-h3-size: var(--text-lg);
 	--nb-h3-weight: 600;
 	--nb-h3-tracking: 0;
@@ -149,47 +156,50 @@
 @layer base {
 	html {
 		font-family: var(--font-mono);
-		background-color: var(--color-background);
-		accent-color: var(--color-accent);
-		caret-color: var(--color-accent);
-		scrollbar-color: var(--color-line-strong) var(--color-background);
+		font-variant-numeric: tabular-nums;
+		background-color: var(--bg);
+		color: var(--fg);
+		accent-color: var(--accent);
+		caret-color: var(--accent);
+		scrollbar-color: var(--line-strong) var(--bg);
 		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
 	}
 
 	body {
-		background-color: var(--color-background);
-		color: var(--color-foreground);
+		background-color: var(--bg);
+		color: var(--fg);
 		font-size: var(--text-base);
 		line-height: var(--text-base--line-height);
+		font-variant-numeric: tabular-nums;
 	}
 
 	::selection {
-		background-color: var(--color-accent);
-		color: var(--color-background);
+		background-color: var(--accent);
+		color: var(--well);
 	}
 
-	/* Pagefind wraps the matched term in <mark>. The search dialog is outside
-	   .docs-content, so without this the UA yellow would render on every
-	   result. Signal only: well fill, foreground text, accent rule. */
+	/* Pagefind wraps matched terms in <mark>. */
 	mark {
-		background-color: var(--color-well);
-		color: var(--color-foreground);
-		border-bottom: 1px solid var(--color-accent);
+		background-color: var(--accent-soft);
+		color: var(--fg-strong);
+		border-bottom: 1px solid var(--accent);
 		-webkit-box-decoration-break: clone;
 		box-decoration-break: clone;
 	}
 
 	:focus-visible {
-		outline: 1px solid var(--color-accent);
+		outline: 1px solid var(--accent);
 		outline-offset: 2px;
 	}
 
-	/* Controls get the same square boundary; no hand-rolled rings. */
 	input,
 	select,
 	textarea,
 	button {
-		border-radius: 0;
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+		border-radius: var(--radius);
 	}
 
 	code,
@@ -200,19 +210,28 @@
 	}
 }
 
-/* ---- Scrollbar - no radius, no overlay ---- */
+/* ---- Status dot (Obsidian 6px square, 0px radius) ---- */
+.sq {
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	flex-shrink: 0;
+	border-radius: 0;
+}
+
+/* ---- Scrollbar ---- */
 ::-webkit-scrollbar {
 	width: 6px;
 	height: 6px;
 }
 ::-webkit-scrollbar-track {
-	background: var(--color-background);
+	background: var(--bg);
 }
 ::-webkit-scrollbar-thumb {
-	background: var(--color-line-strong);
+	background: var(--line-strong);
 }
 ::-webkit-scrollbar-thumb:hover {
-	background: var(--color-muted);
+	background: var(--muted);
 }
 
 /* ---- Scroll lock (native <dialog> overlays) ---- */
@@ -220,48 +239,47 @@
 	overflow: hidden;
 }
 
-/* ---- Code blocks - well + 1px line + header row ---- */
+/* ---- Code blocks - well + 1px hairline + 2px outer radius ---- */
 
 .nb-code-figure {
 	position: relative;
 	margin: 1.5rem 0;
-	border: 1px solid var(--color-line);
-	background-color: var(--color-well);
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background-color: var(--well);
+	box-shadow: inset 0 1px 0 var(--top-edge);
 	overflow: hidden;
 }
 
 .nb-code-figure pre,
 pre.astro-code {
 	margin: 0;
-	padding: 0.75rem 1rem;
+	padding: 0.875rem 1rem;
 	border: 0;
-	background-color: var(--color-well);
+	background-color: var(--well);
 	overflow-x: auto;
 	font-family: var(--font-mono);
 	font-size: var(--text-sm);
 	line-height: var(--text-sm--line-height);
 }
 
-/* Untitled blocks have no Nimbus header; the copy script inserts this bar. */
 .nb-code-bar {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.75rem;
 	padding: 0.375rem 0.75rem;
-	border-bottom: 1px solid var(--color-line);
-	background-color: var(--color-surface);
+	border-bottom: 1px solid var(--line);
+	background-color: var(--surface);
 	font-size: var(--text-xs);
 	line-height: var(--text-xs--line-height);
 }
 
 .nb-code-bar-label {
-	color: var(--color-faint);
-	text-transform: uppercase;
-	letter-spacing: 0.08em;
+	color: var(--faint);
+	font-weight: 500;
 }
 
-/* Nimbus's auto language badge: keep a label, but as the bar text. */
 .nb-code-figure[data-nb-lang]:not(.nb-code-figure-titled)::before {
 	display: none;
 }
@@ -272,68 +290,53 @@ pre.astro-code {
 	justify-content: space-between;
 	gap: 0.75rem;
 	padding: 0.375rem 0.75rem;
-	border-bottom: 1px solid var(--color-line);
-	background-color: var(--color-surface);
-	font-family: var(--font-mono);
+	border-bottom: 1px solid var(--line);
+	background-color: var(--surface);
 	font-size: var(--text-xs);
 	line-height: var(--text-xs--line-height);
+	color: var(--muted);
+	font-weight: 500;
 }
 
-.nb-code-title-name {
-	color: var(--color-foreground);
-	font-weight: 500;
+.nb-code-title > span {
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.nb-code-title-lang {
-	flex-shrink: 0;
-	padding: 0 0.25rem;
-	border: 1px solid var(--color-line);
-	color: var(--color-faint);
-	font-size: var(--text-xs);
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-}
-
-/* Copy button: text, square, always visible. */
 .nb-code-copy {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: auto;
-	height: 1.5rem;
-	margin: 0;
-	padding: 0 0.5rem;
-	border: 1px solid var(--color-line-strong);
-	background: transparent;
-	color: var(--color-muted);
+	min-height: 1.5rem;
+	padding: 0.125rem 0.5rem;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background-color: var(--well);
+	color: var(--muted);
 	font-family: var(--font-mono);
 	font-size: var(--text-xs);
-	line-height: 1;
+	line-height: 1.2;
 	cursor: pointer;
-	transition: color 100ms;
-}
-
-.nb-code-bar .nb-code-copy,
-.nb-code-title .nb-code-copy {
-	position: static;
-	height: 1.25rem;
-	border-color: var(--color-line);
+	flex-shrink: 0;
+	transition: color var(--t), border-color var(--t), background-color var(--t);
 }
 
 .nb-code-copy:hover,
 .nb-code-copy:focus-visible {
-	color: var(--color-foreground);
-	border-color: var(--color-line-strong);
+	color: var(--fg-strong);
+	border-color: var(--line-strong);
+	background-color: var(--surface-2);
 }
 
 .nb-code-copy[data-state="copied"] {
-	color: var(--color-accent);
+	color: var(--accent);
+	border-color: var(--accent-border);
+	background-color: var(--accent-soft);
 }
 
-/* Line notations: neutral rules, signal only for add/remove. */
+/* Line notations: soft semantic fills, no left accent stripes. */
 pre.astro-code code {
 	display: block;
 	width: max-content;
@@ -342,6 +345,7 @@ pre.astro-code code {
 
 pre.astro-code .line {
 	display: inline-block;
+	position: relative;
 	width: 100%;
 	padding-inline: 1rem;
 	margin-inline: -1rem;
@@ -349,55 +353,50 @@ pre.astro-code .line {
 }
 
 pre.astro-code .line.highlighted {
-	background: var(--color-hover);
-	border-left: 2px solid var(--color-line-strong);
+	background: var(--surface-2);
 }
 
 pre.astro-code .line.diff.add {
-	background: var(--color-hover);
-	border-left: 2px solid var(--color-accent);
+	background: var(--accent-soft);
 }
 
 pre.astro-code .line.diff.remove {
-	background: var(--color-hover);
-	border-left: 2px solid var(--color-danger);
+	background: var(--danger-soft);
 }
 
 pre.astro-code .line.diff.add::before,
 pre.astro-code .line.diff.remove::before {
 	position: absolute;
 	left: 0.25rem;
-	color: var(--color-faint);
 	font-weight: 600;
 }
 
 pre.astro-code .line.diff.add::before {
 	content: "+";
-	color: var(--color-accent);
+	color: var(--accent);
 }
 
 pre.astro-code .line.diff.remove::before {
 	content: "-";
-	color: var(--color-danger);
+	color: var(--danger);
 }
 
 pre.astro-code .line.highlighted.error {
-	background: var(--color-hover);
-	border-left: 2px solid var(--color-danger);
+	background: var(--danger-soft);
 }
 
 pre.astro-code .line.highlighted.warning {
-	background: var(--color-hover);
-	border-left: 2px solid var(--color-warn);
+	background: var(--warn-soft);
 }
 
 pre.astro-code .highlighted-word {
-	padding: 0 0.125rem;
-	border: 1px solid var(--color-line-strong);
-	background: transparent;
+	padding: 0 0.1875rem;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius);
+	background: var(--surface-2);
 }
 
-/* ---- Sidebar rows ---- */
+/* ---- Sidebar rows (zero border-l-2; Obsidian caret + surface fill) ---- */
 
 @layer components {
 	.nb-sidebar-link,
@@ -405,15 +404,16 @@ pre.astro-code .highlighted-word {
 		display: flex;
 		min-height: 2rem;
 		align-items: center;
-		gap: 0.5rem;
-		border-left: 2px solid transparent;
+		gap: 0.375rem;
+		border: 1px solid transparent;
+		border-radius: var(--radius);
 		padding: 0.25rem 0.625rem;
 		font-size: 13px;
 		font-weight: 400;
-		line-height: 20px;
-		color: var(--color-muted);
+		line-height: 1.45;
+		color: var(--muted);
 		overflow-wrap: break-word;
-		transition: color 100ms;
+		transition: color var(--t), background-color var(--t), border-color var(--t);
 	}
 	.nb-sidebar-link {
 		text-decoration: none;
@@ -422,34 +422,41 @@ pre.astro-code .highlighted-word {
 		cursor: pointer;
 		user-select: none;
 		list-style: none;
+		font-weight: 500;
+		color: var(--fg);
 	}
 	.nb-sidebar-row::-webkit-details-marker {
 		display: none;
 	}
 	.nb-sidebar-link:hover,
 	.nb-sidebar-row:hover {
-		background-color: var(--color-hover);
-		color: var(--color-foreground);
+		background-color: var(--surface-2);
+		color: var(--fg-strong);
 	}
 	.nb-sidebar-link[aria-current="page"] {
-		border-left-color: var(--color-accent);
-		background-color: transparent;
-		color: var(--color-foreground);
+		background-color: var(--surface);
+		border-color: var(--line);
+		color: var(--fg-strong);
 		font-weight: 500;
+	}
+	.nb-sidebar-link[aria-current="page"]::before {
+		content: ">";
+		color: var(--accent);
+		font-weight: 600;
+		flex-shrink: 0;
 	}
 	.nb-sidebar-link:focus-visible,
 	.nb-sidebar-row:focus-visible {
 		outline-offset: -2px;
 	}
 	.nb-sidebar-row[data-nb-active] {
-		color: var(--color-foreground);
+		color: var(--fg-strong);
 	}
-	/* ASCII group marker, not an icon. */
 	.nb-sidebar-row::after {
 		content: "+";
 		flex-shrink: 0;
 		margin-inline-start: auto;
-		color: var(--color-faint);
+		color: var(--faint);
 		font-size: var(--text-sm);
 		font-weight: 500;
 	}
@@ -459,12 +466,12 @@ pre.astro-code .highlighted-word {
 	.nb-sidebar-list {
 		display: flex;
 		flex-direction: column;
-		gap: 1px;
-		margin: 0.125rem 0 0;
-		margin-inline-start: 0.75rem;
-		border-inline-start: 1px solid var(--color-line);
+		gap: 2px;
+		margin: 0.1875rem 0 0.375rem;
+		margin-inline-start: 0.625rem;
+		border-inline-start: 1px solid var(--line);
 		padding: 0;
-		padding-inline-start: 0.25rem;
+		padding-inline-start: 0.375rem;
 		list-style: none;
 	}
 	details[data-nb-sidebar-group]:not([open]) > .nb-sidebar-list {
@@ -472,34 +479,46 @@ pre.astro-code .highlighted-word {
 	}
 }
 
-/* ---- TOC rail ---- */
+/* ---- TOC rail (zero border-l-2; > caret + subtle surface fill) ---- */
 [data-nb-toc-link] {
-	border-left: 2px solid var(--color-line);
-	color: var(--color-muted);
+	display: flex;
+	align-items: baseline;
+	gap: 0.375rem;
+	border: 1px solid transparent;
+	border-radius: var(--radius);
+	color: var(--muted);
 	text-decoration: none;
-	transition: color 100ms;
+	transition: color var(--t), background-color var(--t), border-color var(--t);
 }
 [data-nb-toc-link]:hover {
-	border-left-color: var(--color-line-strong);
-	color: var(--color-foreground);
+	background-color: var(--surface);
+	color: var(--fg-strong);
 }
 [data-nb-toc-link][aria-current="true"] {
-	border-left-color: var(--color-accent);
-	color: var(--color-foreground);
+	background-color: var(--surface);
+	border-color: var(--line);
+	color: var(--fg-strong);
 	font-weight: 500;
+}
+[data-nb-toc-link][aria-current="true"]::before {
+	content: ">";
+	color: var(--accent);
+	font-weight: 600;
+	flex-shrink: 0;
 }
 [data-nb-toc-rail] {
 	display: none;
 }
 
-/* ---- Search results ---- */
+/* ---- Search results (perimeter border + surface-2 highlight) ---- */
 [data-search-results] [role="option"] {
-	border-left: 2px solid transparent;
+	border: 1px solid transparent;
+	border-radius: var(--radius);
 }
 [data-search-results] [role="option"]:hover,
 [data-search-results] [role="option"][data-highlighted] {
-	background-color: var(--color-hover);
-	border-left-color: var(--color-accent);
+	background-color: var(--surface-2);
+	border-color: var(--line-strong);
 }
 
 /* ---- Mobile sidebar dialog ---- */
@@ -508,8 +527,6 @@ body:not(:has([data-mobile-sidebar])) [data-menu-btn] {
 }
 
 /* ---- Mobile tap targets - 44px minimum ---- */
-/* The drawer and the mobile shell are pointer/touch surfaces; keep rows and
-   the code header control at the 44px WCAG target on small screens. */
 @media (max-width: 63.9375rem) {
 	.nb-sidebar-link,
 	.nb-sidebar-row {

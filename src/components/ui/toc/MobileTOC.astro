@@ -1,10 +1,9 @@
 ---
 /**
- * MobileTOC - compact "on this page" menu for narrow viewports.
+ * MobileTOC - compact "On this page" jump menu for viewports below xl.
  *
- * A native <select> whose options are the page headings, indented by depth.
- * The client mirrors the active heading back into the select value, so the
- * Nimbus scroll-spy behavior is unchanged; only the visuals are themed.
+ * Native <select> styled with appearance-none, pr-8, and a centered 12px SVG
+ * chevron so OS dropdown arrows never collide with heading text.
  */
 import { cn } from "@/lib/cn";
 import type { HTMLAttributes } from "astro/types";
@@ -22,22 +21,38 @@ const hasHeadings = headings.length > 0;
 {
   hasHeadings && (
     <nav data-nb-mobile-toc aria-label="On this page" class={cn("relative", className)} {...attrs}>
-      <label class="mb-1 block text-xs uppercase tracking-wider text-faint" for="mobile-toc-select">
-        on this page
+      <label class="mb-1.5 block text-xs font-medium text-muted" for="mobile-toc-select">
+        On this page
       </label>
-      <select
-        id="mobile-toc-select"
-        data-nb-mobile-toc-select
-        aria-label="Jump to section"
-        class="min-h-11 w-full border border-line-strong bg-well px-2 py-2 text-sm text-foreground transition-colors duration-100 focus-visible:border-accent focus-visible:outline-none"
-      >
-        <option value="_top">top</option>
-        {headings.filter((heading) => heading.slug).map((heading) => (
-          <option value={heading.slug}>
-            {`${"\t".repeat(Math.max(0, heading.depth - 2))}${heading.text}`}
-          </option>
-        ))}
-      </select>
+      <div class="relative">
+        <select
+          id="mobile-toc-select"
+          data-nb-mobile-toc-select
+          aria-label="Jump to section"
+          class="min-h-10 w-full cursor-pointer appearance-none rounded-[2px] border border-line-strong bg-well py-2 pl-3 pr-8 text-sm leading-tight text-foreground transition-colors duration-[140ms] hover:border-foreground focus-visible:border-accent focus-visible:outline-none"
+        >
+          <option value="_top">Top</option>
+          {headings.filter((heading) => heading.slug).map((heading) => (
+            <option value={heading.slug}>
+              {`${"  ".repeat(Math.max(0, heading.depth - 2))}${heading.text}`}
+            </option>
+          ))}
+        </select>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 12 12"
+          width="12"
+          height="12"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted"
+        >
+          <path d="M3 4.5 6 7.5 9 4.5" />
+        </svg>
+      </div>
     </nav>
   )
 }

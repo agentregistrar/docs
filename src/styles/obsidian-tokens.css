@@ -1,0 +1,52 @@
+/* ============================================================
+ * Agent Registrar Obsidian Design Tokens (Docs mirror)
+ *
+ * Canonical upstream source of truth:
+ *   agentregistrar/packages/design-system/tokens.css
+ *
+ * Strictly dark-only Obsidian palette with AA-verified contrast,
+ * translucent hairlines, semantic -soft/-border fills, 2px outer
+ * radius, Geist Mono + IBM Plex Mono fallback, and 140ms motion.
+ * ============================================================ */
+
+:root {
+	color-scheme: dark;
+
+	/* Luminance ladder (well < bg < bar < surface < surface-2). */
+	--well: #050607;
+	--bg: #090a0c;
+	--bar: #0c0e11;
+	--surface: #0e1013;
+	--surface-2: #13161b;
+
+	/* Translucent hairlines and top-edge sheen. */
+	--line: rgba(255, 255, 255, 0.095);
+	--line-strong: rgba(255, 255, 255, 0.19);
+	--top-edge: rgba(255, 255, 255, 0.05);
+
+	/* AA-verified text scale. */
+	--fg: #dfe4ea;
+	--fg-strong: #f4f6f8;
+	--muted: #a0aab6;
+	--faint: #7e8896;
+
+	/* Semantic signal tokens (state, links, policy only). */
+	--accent: #3ee082;
+	--accent-soft: rgba(62, 224, 130, 0.10);
+	--accent-border: rgba(62, 224, 130, 0.28);
+
+	--warn: #e0a94c;
+	--warn-soft: rgba(224, 169, 76, 0.10);
+	--warn-border: rgba(224, 169, 76, 0.28);
+
+	--danger: #e56464;
+	--danger-soft: rgba(229, 100, 100, 0.10);
+	--danger-border: rgba(229, 100, 100, 0.28);
+
+	/* Geometry, typography, and motion. */
+	--radius: 2px;
+	--t: 140ms cubic-bezier(0.2, 0, 0, 1);
+	--font-mono:
+		"Geist Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+		Consolas, "Liberation Mono", "Courier New", monospace;
+}

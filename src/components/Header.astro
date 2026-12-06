@@ -1,79 +1,98 @@
 ---
-import SearchTrigger from "./ui/search/SearchTrigger.astro";
-import Wordmark from "./Wordmark.astro";
-import ExternalLinkMark from "./ExternalLinkMark.astro";
+/**
+ * Header - coordinated 56px Obsidian top bar across Marketing, Docs, and Portal.
+ *
+ * Left lockup: `agentregistrar_` (`/` link) + quiet `/ docs` (`/docs/` link).
+ * Primary nav: Start, Team MCP, Agents, Providers, Reference, Protocol ->.
+ * Right actions: Search (Ctrl K), GitHub (sm+), Portal (accent button -> /dashboard).
+ * Mobile (< lg): menu trigger opening full navigation + docs sidebar drawer.
+ */
 import { config } from "virtual:nimbus/config";
+import { SearchTrigger } from "@/components/ui/search";
+import Wordmark from "@/components/Wordmark.astro";
 import { stripBase, withBase } from "@cloudflare/nimbus-docs/runtime";
 
 interface Props {
-  /** Astro collection id for the current page, forwarded from DocsLayout. */
   collection?: string;
-  /** Astro entry id for the current page, forwarded from DocsLayout. */
   entryId?: string;
-  /**
-   * Whether the page has a sidebar to open. When `false`, the mobile
-   * sections disclosure is hidden. Default `true`.
-   */
   showSidebar?: boolean;
 }
 
 const { showSidebar = true } = Astro.props;
 
-// Normalize trailing slash so nav links compare cleanly.
+const SITE_ORIGIN = "https://agentregistrar.dev";
 const currentSlug = stripBase(Astro.url.pathname, import.meta.env.BASE_URL).replace(/\/$/, "") || "/";
 const homeHref = withBase("/", import.meta.env.BASE_URL);
 const resolveSectionHref = (href: string): string =>
-  withBase(href, import.meta.env.BASE_URL);
+  href.startsWith("http") ? href : withBase(href, import.meta.env.BASE_URL);
 
-// Lowercase chrome labels; the docs tree itself is unchanged.
 const primaryNav: Array<{ label: string; href: string; external?: boolean }> = [
-  { label: "start", href: "/start/" },
-  { label: "providers", href: "/providers/" },
-  { label: "agents", href: "/agents/" },
-  { label: "gateways", href: "/mcp-gateways/" },
-  { label: "protocol", href: "https://agentidentityprotocol.dev/", external: true },
-  { label: "reference", href: "/reference/" },
+  { label: "Start", href: "/start/" },
+  { label: "Team MCP", href: "/mcp-gateways/" },
+  { label: "Agents", href: "/agents/" },
+  { label: "Providers", href: "/providers/" },
+  { label: "Reference", href: "/reference/" },
+  { label: "Protocol ->", href: "https://agentidentityprotocol.dev/", external: true },
 ];
 
 const isActive = (href: string): boolean => {
+  if (href.startsWith("http")) return false;
   const path = href.replace(/\/$/, "") || "/";
   if (path === "/") return currentSlug === "/";
   return currentSlug === path || currentSlug.startsWith(`${path}/`);
 };
+
+const portalHref = `${SITE_ORIGIN}/dashboard`;
+const siteHomeHref = `${SITE_ORIGIN}/`;
 ---
 
-<header class="sticky top-0 z-30 border-b border-line bg-background">
-  <div class="mx-auto flex h-12 w-full max-w-(--width-docs) items-center justify-between gap-3 px-6">
-    <div class="flex min-w-0 items-center gap-3">
+<header class="sticky top-0 z-30 h-14 border-b border-line bg-bar">
+  <div class="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-4 px-6 lg:px-8">
+    <div class="flex min-w-0 items-center">
       <slot name="brand">
-        <a href={homeHref} class="inline-flex min-h-11 shrink-0 items-center no-underline" aria-label="Agent Registrar docs home">
-          <Wordmark />
-          <span class="ml-2 text-sm text-faint" aria-hidden="true">/ docs</span>
-        </a>
+        <div class="inline-flex shrink-0 items-center gap-2">
+          <a
+            href={siteHomeHref}
+            class="inline-flex min-h-8 items-center no-underline"
+            aria-label="Agent Registrar home"
+          >
+            <Wordmark />
+          </a>
+          <span class="select-none text-sm text-faint" aria-hidden="true">/</span>
+          <a
+            href={homeHref}
+            class="inline-flex min-h-8 items-center text-sm text-muted no-underline transition-colors duration-[140ms] hover:text-foreground-strong"
+            aria-label="Agent Registrar docs home"
+          >
+            docs
+          </a>
+        </div>
       </slot>
 
-      <nav aria-label="Primary" class="ml-6 hidden items-center gap-4 lg:flex">
-        {primaryNav.map((item) => (
-          <a
-            href={resolveSectionHref(item.href)}
-            aria-current={isActive(item.href) ? "page" : undefined}
-            target={item.external ? "_blank" : undefined}
-            rel={item.external ? "noopener" : undefined}
-            class:list={[
-              "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap text-sm no-underline transition-colors duration-100",
-              isActive(item.href)
-                ? "text-foreground"
-                : "text-muted hover:text-foreground",
-            ]}
-          >
-            {item.label}
-            {item.external && <ExternalLinkMark class="text-faint" />}
-          </a>
-        ))}
+      <nav aria-label="Primary" class="ml-6 hidden items-center gap-1 lg:flex">
+        {primaryNav.map((item) => {
+          const active = isActive(item.href);
+          return (
+            <a
+              href={resolveSectionHref(item.href)}
+              aria-current={active ? "page" : undefined}
+              target={item.external ? "_blank" : undefined}
+              rel={item.external ? "noopener" : undefined}
+              class:list={[
+                "inline-flex min-h-8 items-center justify-center rounded-[2px] px-2.5 py-1.5 text-base leading-tight whitespace-nowrap no-underline transition-colors duration-[140ms]",
+                active
+                  ? "border border-line bg-surface text-foreground-strong font-medium"
+                  : "border border-transparent text-muted hover:bg-surface hover:text-foreground-strong",
+              ]}
+            >
+              {item.label}
+            </a>
+          );
+        })}
       </nav>
     </div>
 
-    <div class="flex shrink-0 items-center gap-1">
+    <div class="flex shrink-0 items-center gap-2.5">
       <slot name="actions" />
       {config.search !== false && <SearchTrigger />}
       {config.github && (
@@ -81,36 +100,105 @@ const isActive = (href: string): boolean => {
           href={config.github}
           target="_blank"
           rel="noopener"
-          class="hidden min-h-11 items-center px-2 text-sm text-muted no-underline transition-colors duration-100 hover:text-foreground sm:inline-flex"
+          class="hidden min-h-8 items-center justify-center rounded-[2px] px-2.5 py-1 text-base leading-tight text-muted no-underline transition-colors duration-[140ms] hover:bg-surface hover:text-foreground-strong sm:inline-flex"
         >
-          github
+          GitHub
         </a>
       )}
-      <span data-docs-account-slot class="hidden md:inline-flex">
-        <a
-          href="https://agentregistrar.dev"
-          data-docs-account-link
-          class="inline-flex min-h-11 items-center gap-1.5 px-2 text-sm text-muted no-underline transition-colors duration-100 hover:text-foreground"
-        >
-          agentregistrar.dev
-        </a>
-      </span>
-      {showSidebar && (
-        <button
-          type="button"
-          data-menu-btn
-          aria-label="open sections"
-          class="flex min-h-11 items-center border border-line px-2 text-sm text-muted transition-colors duration-100 hover:border-line-strong hover:text-foreground lg:hidden"
-        >
-          sections
-        </button>
-      )}
+      <a
+        href={portalHref}
+        data-docs-account-link
+        class="hidden min-h-8 items-center justify-center rounded-[2px] border border-accent bg-accent px-3 py-1 text-base font-medium leading-tight text-well no-underline transition-colors duration-[140ms] hover:border-foreground-strong hover:bg-foreground-strong hover:text-well sm:inline-flex"
+      >
+        Portal
+      </a>
+      <button
+        type="button"
+        data-menu-btn
+        aria-label="Open navigation"
+        class="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-[2px] border border-line bg-surface px-2.5 py-1 text-base leading-tight text-foreground transition-colors duration-[140ms] hover:border-line-strong hover:bg-surface-2 hover:text-foreground-strong lg:hidden"
+      >
+        Menu
+      </button>
     </div>
   </div>
 </header>
 
+{!showSidebar && (
+  <dialog
+    data-mobile-sidebar
+    data-state="closed"
+    class="group fixed inset-0 z-50 m-0 h-full w-full max-h-full max-w-full border-0 bg-transparent p-0 [&::backdrop]:bg-[rgba(5,6,7,0.82)]"
+    aria-label="Site navigation"
+  >
+    <div
+      data-mobile-sidebar-panel
+      class="flex h-full w-72 max-w-[85vw] -translate-x-full flex-col border-r border-line bg-background transition-transform duration-[140ms] group-data-[state=open]:translate-x-0"
+    >
+      <div class="flex h-14 shrink-0 items-center justify-between border-b border-line bg-bar px-4">
+        <span class="text-sm font-medium text-foreground-strong">Navigation</span>
+        <button
+          type="button"
+          data-close-sidebar
+          class="inline-flex min-h-8 cursor-pointer items-center justify-center rounded-[2px] border border-line bg-surface px-2.5 py-1 text-sm leading-tight text-muted transition-colors duration-[140ms] hover:border-line-strong hover:text-foreground-strong"
+          aria-label="Close navigation"
+        >
+          Close
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-4 py-4">
+        <nav aria-label="Mobile primary" class="flex flex-col gap-1">
+          {primaryNav.map((item) => (
+            <a
+              href={resolveSectionHref(item.href)}
+              aria-current={isActive(item.href) ? "page" : undefined}
+              target={item.external ? "_blank" : undefined}
+              rel={item.external ? "noopener" : undefined}
+              class:list={[
+                "inline-flex min-h-10 items-center rounded-[2px] border px-3 py-1.5 text-base leading-tight no-underline transition-colors duration-[140ms]",
+                isActive(item.href)
+                  ? "border-line bg-surface font-medium text-foreground-strong"
+                  : "border-transparent text-muted hover:bg-surface-2 hover:text-foreground-strong",
+              ]}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+        <div class="mt-4 flex flex-col gap-2 border-t border-line pt-4">
+          <a
+            href={portalHref}
+            data-docs-account-link
+            class="inline-flex min-h-10 items-center justify-center rounded-[2px] border border-accent bg-accent px-3 py-1.5 text-base font-medium leading-tight text-well no-underline transition-colors duration-[140ms] hover:border-foreground-strong hover:bg-foreground-strong"
+          >
+            Portal
+          </a>
+          <div class="flex items-center gap-2">
+            <a
+              href={siteHomeHref}
+              class="inline-flex min-h-10 flex-1 items-center justify-center rounded-[2px] border border-line bg-surface px-3 py-1.5 text-sm leading-tight text-muted no-underline transition-colors duration-[140ms] hover:border-line-strong hover:text-foreground-strong"
+            >
+              Home
+            </a>
+            {config.github && (
+              <a
+                href={config.github}
+                target="_blank"
+                rel="noopener"
+                class="inline-flex min-h-10 flex-1 items-center justify-center rounded-[2px] border border-line bg-surface px-3 py-1.5 text-sm leading-tight text-muted no-underline transition-colors duration-[140ms] hover:border-line-strong hover:text-foreground-strong"
+              >
+                GitHub
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+)}
+
 <script>
-  import { mount } from "@cloudflare/nimbus-docs/client";
+  import { mount, lockScroll, unlockScroll, generateId } from "@cloudflare/nimbus-docs/client";
   import {
     getDocsContext,
     subscribeDocsContextRefresh,
@@ -130,27 +218,67 @@ const isActive = (href: string): boolean => {
             : ctx.developer.dashboard_url;
         el.href = targetUrl;
         el.title = `Signed in as ${ctx.human.display_name} - Open Agent Registrar Portal`;
-        el.classList.remove("text-muted");
-        el.classList.add("text-accent");
-        el.textContent = "portal";
       } else {
-        el.href = "https://agentregistrar.dev";
+        el.href = "https://agentregistrar.dev/dashboard";
         el.removeAttribute("title");
-        el.classList.remove("text-accent");
-        el.classList.add("text-muted");
-        el.textContent = "agentregistrar.dev";
       }
     };
 
     const unsubscribe = subscribeDocsContextRefresh(applyContext);
-
-    void getDocsContext().then((ctx) => {
-      applyContext(ctx);
-    });
+    void getDocsContext().then((ctx) => applyContext(ctx));
 
     return () => {
       active = false;
       unsubscribe();
+    };
+  });
+
+  // Fallback mobile drawer controller for pages without DocsLayout (e.g. 404).
+  mount("dialog[data-mobile-sidebar]:not([data-docs-drawer])", (root) => {
+    const trigger = document.querySelector<HTMLElement>("[data-menu-btn]");
+    if (!(root instanceof HTMLDialogElement) || !trigger) return () => {};
+    const dialog = root;
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    if (!dialog.id) dialog.id = generateId("nb-mobile-nav");
+    trigger.setAttribute("aria-controls", dialog.id);
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.setAttribute("aria-haspopup", "dialog");
+
+    const openDrawer = () => {
+      if (dialog.open) return;
+      dialog.showModal();
+      dialog.dataset.state = "closed";
+      lockScroll();
+      trigger.setAttribute("aria-expanded", "true");
+      void dialog.offsetWidth;
+      dialog.dataset.state = "open";
+      dialog.querySelector<HTMLElement>("[data-close-sidebar]")?.focus({ preventScroll: true });
+    };
+
+    const closeDrawer = () => {
+      if (!dialog.open) return;
+      dialog.close();
+    };
+
+    trigger.addEventListener("click", openDrawer, { signal });
+    dialog.addEventListener("close", () => {
+      dialog.dataset.state = "closed";
+      unlockScroll();
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.focus();
+    }, { signal });
+    dialog.querySelectorAll<HTMLElement>("[data-close-sidebar]").forEach((btn) =>
+      btn.addEventListener("click", closeDrawer, { signal }),
+    );
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) closeDrawer();
+    }, { signal });
+
+    return () => {
+      controller.abort();
+      if (dialog.open) unlockScroll();
     };
   });
 </script>

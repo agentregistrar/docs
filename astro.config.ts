@@ -40,43 +40,43 @@ const nimbusConfig = defineNimbusConfig({
     items: [
       { label: "Home", link: "/" },
       {
-        label: "Start here",
+        label: "Start",
         autogenerate: { directory: "start" },
         collapsed: false,
       },
       {
-        label: "Demo network",
-        autogenerate: { directory: "demo" },
-        collapsed: false,
-      },
-      {
-        label: "Agents & developers",
-        autogenerate: { directory: "agents" },
-        collapsed: false,
-      },
-      {
-        label: "Providers",
-        autogenerate: { directory: "providers" },
-        collapsed: false,
-      },
-      {
-        label: "MCP access & teams",
+        label: "Team MCP",
         autogenerate: { directory: "mcp-gateways" },
         collapsed: false,
       },
       {
-        label: "Protocol",
-        link: "https://agentidentityprotocol.dev/",
+        label: "Agents",
+        autogenerate: { directory: "agents" },
+        collapsed: true,
+      },
+      {
+        label: "Providers",
+        autogenerate: { directory: "providers" },
+        collapsed: true,
+      },
+      {
+        label: "Demo network",
+        autogenerate: { directory: "demo" },
+        collapsed: true,
       },
       {
         label: "Reference",
         autogenerate: { directory: "reference" },
-        collapsed: false,
+        collapsed: true,
       },
       {
         label: "FAQ",
         autogenerate: { directory: "faq" },
-        collapsed: false,
+        collapsed: true,
+      },
+      {
+        label: "Protocol",
+        link: "https://agentidentityprotocol.dev/",
       },
     ],
   },
@@ -104,7 +104,7 @@ export default defineConfig({
   base: "/docs",
   output: "static",
   // The Terminal voice is ASCII-only; keep straight quotes in rendered text.
-  // One neutral syntax theme: D8 tokens only, no rainbow highlighting.
+  // One neutral syntax theme: Obsidian tokens only, no rainbow highlighting.
   markdown: {
     smartypants: false,
     shikiConfig: { theme: terminalShikiTheme },
@@ -210,6 +210,7 @@ export default defineConfig({
     "/start/quickstart-provider": "/providers/quickstart/",
 
     // Consolidated Agents & install pages.
+    "/agents/inbox": "/agents/inbox-and-verification/",
     "/agents/first-signup": "/agents/quickstart/",
     "/agents/identity-lifecycle": "/agents/portal/",
     "/agents/terms-and-ledger": "/agents/portal/",

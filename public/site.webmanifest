@@ -1,11 +1,11 @@
 {
   "name": "Agent Registrar Docs",
   "short_name": "ar docs",
-  "description": "agent identity, brokered.",
+  "description": "Per-agent identity, scoped MCP access, and guarded inboxes under verified human owners.",
   "start_url": "/docs/",
   "display": "standalone",
-  "background_color": "#0a0a0a",
-  "theme_color": "#0a0a0a",
+  "background_color": "#090a0c",
+  "theme_color": "#090a0c",
   "icons": [
     {
       "src": "/docs/icon-192.png",

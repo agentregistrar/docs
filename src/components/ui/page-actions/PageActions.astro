@@ -1,9 +1,8 @@
 ---
 /**
- * PageActions - text-only page utilities: updated timestamp, copy markdown,
- * view markdown.
- *
- * Text only, ASCII, no icon.
+ * PageActions - Obsidian page utilities: updated timestamp, copy markdown,
+ * view markdown. Clean spacing without literal pipe dividers so wrapping on
+ * narrow viewports never leaves a trailing separator.
  */
 import { withBase } from "@cloudflare/nimbus-docs/runtime";
 import { cn } from "@/lib/cn";
@@ -20,7 +19,7 @@ const resolvedMarkdownUrl = markdownUrl
   : undefined;
 
 const baseBtn =
-  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 border-0 bg-transparent px-0 py-0.5 text-muted no-underline transition-colors duration-100 hover:text-foreground focus-visible:outline-1 focus-visible:outline-accent focus-visible:outline-offset-2 md:min-h-6";
+  "inline-flex min-h-7 cursor-pointer items-center gap-1.5 rounded-[2px] border border-transparent px-0 py-0.5 text-muted no-underline transition-colors duration-[140ms] hover:text-foreground-strong focus-visible:outline-1 focus-visible:outline-accent focus-visible:outline-offset-2";
 
 const formattedDate = lastUpdated
   ? new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(lastUpdated)
@@ -35,26 +34,20 @@ const showMarkdown = Boolean(resolvedMarkdownUrl);
     data-nb-page-actions
     data-pagefind-ignore
     data-md-url={resolvedMarkdownUrl}
-    class={cn("not-prose flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted", className)}
+    class={cn("not-prose flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted", className)}
     {...attrs}
   >
     {lastUpdated && (
-      <span class="inline-flex items-center gap-1.5 py-0.5 text-faint">
-        updated <time datetime={lastUpdated.toISOString()}>{formattedDate}</time>
+      <span class="inline-flex min-h-7 items-center gap-1.5 py-0.5 text-faint">
+        Updated <time datetime={lastUpdated.toISOString()}>{formattedDate}</time>
       </span>
     )}
 
-    {showLastUpdated && showMarkdown && (
-      <span aria-hidden="true" class="select-none text-ghost">|</span>
-    )}
-
     {showMarkdown && (
-      <>
+      <span class="inline-flex flex-wrap items-center gap-x-4 gap-y-1">
         <button type="button" data-nb-page-actions-copy class={baseBtn}>
-          <span data-nb-page-actions-label aria-live="polite">copy markdown</span>
+          <span data-nb-page-actions-label aria-live="polite">Copy markdown</span>
         </button>
-
-        <span aria-hidden="true" class="select-none text-ghost">|</span>
 
         <a
           href={resolvedMarkdownUrl}
@@ -62,9 +55,9 @@ const showMarkdown = Boolean(resolvedMarkdownUrl);
           rel="noopener noreferrer"
           class={baseBtn}
         >
-          view markdown -&gt;
+          View markdown -&gt;
         </a>
-      </>
+      </span>
     )}
   </div>
 )}

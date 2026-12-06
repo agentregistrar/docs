@@ -7,7 +7,7 @@ interface Props extends HTMLAttributes<"div"> {
   placeholder?: string;
 }
 
-const { class: className, placeholder = "filter...", ...attrs } = Astro.props;
+const { class: className, placeholder = "Filter sections...", ...attrs } = Astro.props;
 ---
 
 <div class={cn("relative mb-3", className)} {...attrs}>
@@ -15,14 +15,13 @@ const { class: className, placeholder = "filter...", ...attrs } = Astro.props;
     data-nb-sidebar-filter-input
     type="search"
     placeholder={placeholder}
-    class="peer min-h-11 md:min-h-8 w-full border border-line-strong bg-well py-1.5 pl-2 pr-7 text-sm text-foreground placeholder:text-ghost transition-colors duration-100 focus-visible:border-accent focus-visible:outline-none"
+    class="peer min-h-10 w-full rounded-[2px] border border-line bg-well py-1.5 pl-2.5 pr-8 text-sm text-foreground placeholder:text-faint transition-colors duration-[140ms] hover:border-line-strong focus-visible:border-accent focus-visible:outline-none md:min-h-8"
     aria-label="Filter navigation"
     autocomplete="off"
   />
-  {/* Shortcut hint - press "/" to focus. Hidden once the input is focused or has a value. */}
   <kbd
     aria-hidden="true"
-    class="pointer-events-none absolute right-2 top-1/2 flex h-5 min-w-5 -translate-y-1/2 items-center justify-center border border-line bg-background px-1 font-mono text-[10px] leading-none text-faint peer-focus:opacity-0 peer-[:not(:placeholder-shown)]:opacity-0"
+    class="pointer-events-none absolute right-2 top-1/2 flex min-h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-[2px] border border-line bg-surface px-1 font-mono text-xs leading-none text-faint peer-focus:opacity-0 peer-[:not(:placeholder-shown)]:opacity-0"
     >/</kbd
   >
 </div>

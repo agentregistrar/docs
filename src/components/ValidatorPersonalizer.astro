@@ -150,7 +150,7 @@ const { includeProbes = false, forceVerifyAttestation = false } = Astro.props;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className =
-        "cursor-pointer border border-line-strong bg-well px-2 py-0.5 text-xs text-foreground transition-colors duration-100 hover:border-accent";
+        "inline-flex min-h-7 cursor-pointer items-center justify-center rounded-[2px] border border-line-strong bg-well px-2.5 py-1 text-xs leading-tight text-foreground transition-colors duration-[140ms] hover:border-accent hover:text-foreground-strong";
 
       if (showingGeneric) {
         label.textContent = `Using generic command (${service.audience} available).`;

@@ -76,7 +76,7 @@ mount("[data-cg]", (root) => {
     btn.textContent = label;
     btn.dataset.cgTab = "";
     btn.className =
-      "m-0 cursor-pointer border-0 border-b-2 border-transparent bg-transparent px-3 py-1.5 text-sm leading-5 font-medium text-muted transition-colors duration-100 hover:text-foreground aria-selected:border-accent aria-selected:text-foreground";
+      "m-0 inline-flex min-h-8 cursor-pointer items-center border-0 border-b-2 border-transparent bg-transparent px-3 py-1.5 text-sm leading-tight font-medium text-muted transition-colors duration-[140ms] hover:text-foreground-strong aria-selected:border-accent aria-selected:text-foreground-strong";
     tablist.appendChild(btn);
 
     panelsHost.appendChild(buildPanel(pre, panelId, tabId, selected));
