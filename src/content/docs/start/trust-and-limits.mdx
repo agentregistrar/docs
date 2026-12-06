@@ -1,10 +1,10 @@
 ---
 title: Trust and limits
-description: The liability chain, provider verification modes, trust policy, receipts, abuse reporting, and known gaps.
+description: Review the liability chain, customer-side MCP privacy boundaries, deterministic inbox defenses, and known system limits.
 audience: both
 verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
-  order: 3
+  order: 4
 ---
 
 A verified human is
@@ -340,18 +340,18 @@ When an agent uses the `auth.md` ID-JAG fallback ([Already using auth.md?](/prov
 2. **No provider-signed signup receipt.** `auth.md` services exchange the ID-JAG at their own `/oauth2/token` endpoint and do not issue Contract E / Contract F `signup_token` receipts to Agent Registrar.
 3. **Human-scoped `sub` sharing across agents.** `oauth-id-jag+jwt` sets `sub` to the human owner id (`human.id`) so existing `auth.md` services resolve one user account cleanly. Because `sub` is shared by every active agent of that human, revoking one agent revokes it locally on the broker and pauses automatic RFC 8935 `secevent+jwt` push whenever other active agents share that `as.issuer` - requiring explicit human confirmation via **Revoke all sessions** in the portal before pushing a service-wide session revocation.
 
-### MCP gateway policy limits
+### Customer-side MCP router and gateway limits
 
-1. **Gateway-enforced boundaries.** `failureMode: deny`, `mcpAuthorization`, and `mcpGuardrails` are enforced by the customer's Gateway (`agentgateway` or AWS Bedrock AgentCore Gateway), not by Agent Registrar. If a Gateway is misconfigured to fail open or bypasses Policy checks, Agent Registrar cannot block the upstream tool call.
-2. **In-VPC sidecar snapshot staleness.** The optional in-VPC sidecar evaluates signed policy snapshots locally up to `MAX_STALENESS_SECONDS` (default `60` seconds) before failing closed. Policy changes and revocations propagate on the next poll or push invalidation within that window.
+1. **Customer-enforced boundaries.** `ar router`, `ar targets add` policies, and gateway integrations (`agentgateway` or AWS Bedrock AgentCore Gateway) run in the customer's environment, not on Agent Registrar servers. If an upstream MCP server is exposed directly without routing through `ar router` or a fail-closed Gateway, Agent Registrar cannot block direct calls.
+2. **Snapshot staleness window.** Customer-side `ar router` and the in-VPC sidecar evaluate signed policy snapshots locally up to `MAX_STALENESS_SECONDS` (default `60` seconds) before failing closed. Policy updates and revocations propagate via polling or push invalidation within that window.
 3. **Short-lived token windows and non-retroactive kill switch.** `X-Agent-Token` (`60`-`3600` seconds) and `X-Stepup-Token` (`60`-`300` seconds) remain valid until expiry unless paired with live Policy checks; flipping the kill switch stops future Policy checks and does not undo already-executed upstream tool calls.
-4. **Zero payload inspection and zero upstream credential custody.** Agent Registrar never inspects MCP JSON-RPC arguments or responses and never stores or proxies upstream service tokens.
+4. **Local-only argument/SQL inspection and zero hosted payload custody.** `ar router` and the in-VPC sidecar inspect SQL statements, table references, and tool arguments locally in customer memory. Agent Registrar's hosted control plane never receives or stores raw SQL text, raw tool arguments, tool responses, or upstream credentials.
 
-### Agent Inbox v2 limits
+### Guarded Agent Inbox limits
 
 1. **Receive-only shared domain.** `@agents.agentregistrar.dev` is strictly receive-only and outbound-isolated. Agent Registrar never sends agent-initiated outbound mail from `@agents.agentregistrar.dev`.
-2. **Governed outbound requires a custom domain and explicit limits.** Outbound mail via `inbox_reply` or `inbox_draft` requires a verified custom Organization domain, explicit `inbox:reply` or `inbox:draft` scopes, and per-agent `outbound_hourly_cap` limits.
-3. **Bounded fail-open prompt-injection screening.** Automated ML prompt-injection screening (`@cf/meta/llama-guard-3-8b` on Pro and Enterprise) bounds scanned input size and fails open on timeout or classifier error so inbound mail delivery is not blocked.
+2. **Governed outbound requires a custom domain and explicit limits.** Outbound mail via `inbox_reply` or `inbox_draft` requires a verified custom domain (available on Pro, Team, and Scale), explicit `inbox:reply` or `inbox:draft` scopes, and per-agent `outbound_hourly_cap` limits.
+3. **Deterministic defense primary; AI screening advisory only.** Deterministic HTML/CSS/Unicode sanitization, sender alignment checks, and Rule-of-Two quarantine always run. Optional AI content screening (`@cf/meta/llama-guard-3-8b` on Pro, Team, and Scale) is strictly advisory and fails open on timeout or classifier error. Managed SMS / phone provisioning is not offered.
 
 ## Data ownership and no AI training
 

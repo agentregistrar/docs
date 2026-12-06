@@ -1,21 +1,22 @@
 ---
 title: Reference
-description: Reference for the seven MCP tools, broker HTTP and OAuth endpoints, canonical error codes, and glossary.
+description: Reference for the seven MCP tools, broker HTTP and OAuth endpoints, PDP sidecar wire protocol, error codes, and glossary.
 audience: both
-verifiedAgainst: "spec v2.4.0, mcp 1.2.0, 2026-12-05"
+verifiedAgainst: "spec v2.4.0, mcp 1.2.0, 2026-12-06"
 sidebar:
   order: 1
 ---
 
-The reference pages hold the stable lookup material: tool names and schemas, broker HTTP and OAuth endpoints, error envelopes, and the glossary that other pages reuse. Behavior pages link here instead of restating the tables.
+The reference pages hold the stable lookup material: tool names and schemas, broker HTTP and OAuth endpoints, PDP and sidecar wire protocols, error envelopes, and the glossary that other pages reuse. Behavior pages link here instead of restating the tables.
 
 ## What this section covers
 
 | Page | Use it for |
 | :--- | :--- |
 | [MCP tools](/reference/mcp-tools/) | All seven MCP tools: input and output schemas, annotations, side effects, retry rules, errors, and static MCP resources. |
-| [Broker HTTP and OAuth](/reference/broker-http/) | Metadata, JWKS, the `/mcp` transport, dynamic registration, OAuth 2.1 consent with agent binding, token exchange, provider verification, abuse reports, signup receipts, Provider API v1, and `/api/pdp/v1/*` MCP gateway policy endpoints. |
-| [Error codes](/reference/error-codes/) | Canonical error catalog across discovery validation, MCP transport, all 39 MCP tool codes, provider HTTP, broker APIs, and OAuth. |
+| [Broker HTTP and OAuth](/reference/broker-http/) | Metadata, JWKS, the `/mcp` transport, dynamic registration, OAuth 2.1 consent with agent binding, token exchange, provider verification, abuse reports, signup receipts, Provider API v1, and `/api/pdp/v1/*` endpoints. |
+| [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/) | Signed policy snapshots (`ar-pdp-snapshot+jwt`), `X-Agent-Token`, `X-Stepup-Token`, `act.sub` (RFC 8693), SQL/argument rule schemas, and Envoy `ext_authz` gRPC/HTTP contracts. |
+| [Error codes](/reference/error-codes/) | Canonical error catalog across discovery validation, MCP transport, MCP tool codes, provider HTTP, broker APIs, and OAuth. |
 | [Glossary](/reference/glossary/) | One canonical definition per term, with a link to the page that owns the detail. |
 
 ## Protocol reference
@@ -28,4 +29,4 @@ The field-level protocol reference lives at [agentidentityprotocol.dev](https://
 
 ## Primary next step
 
-The normative contract is at [agentidentityprotocol.dev](https://agentidentityprotocol.dev/). For onboarding, start at [Start here](/start/), or see [Agent Registrar for MCP Gateways](/mcp-gateways/) for gateway integration and policy enforcement.
+The normative contract is at [agentidentityprotocol.dev](https://agentidentityprotocol.dev/). For onboarding, start at [Start here](/start/), or see [MCP access and teams](/mcp-gateways/) for customer-side routing and policy enforcement.

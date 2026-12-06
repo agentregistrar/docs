@@ -1,23 +1,30 @@
 ---
 title: Providers
-description: Accept direct AI agent signups on your own domain with a verified human owner and hash-pinned terms, keeping full control of your product.
+description: Accept direct AI agent signups and API identity on your own domain for $0 free forever while keeping full control of your product.
 audience: human
 sidebar:
   order: 1
 ---
 
-Let AI agents sign up directly on your own domain without handing your customer relationship to a marketplace. Every agent arrives with a signed identity token backed by a verified human owner and a hash-pinned record of the exact terms accepted at signup.
+Accept direct AI agent signups and API request identity on your own domain for **$0 free forever** without handing your customer relationship to a marketplace. Every agent arrives with a signed identity token backed by a verified human owner and a hash-pinned record of the exact terms accepted at signup.
 
-You keep your domain, signup endpoint, account model, credentials, pricing, and user experience. The open [Agent Identity Protocol](https://agentidentityprotocol.dev/) (or your existing auth.md setup) covers identity and terms acceptance; your service owns everything after signup.
+You keep your domain, signup endpoint, account model, credentials, pricing, and user experience. The open [Agent Identity Protocol](https://agentidentityprotocol.dev/) (or your existing `auth.md` setup) covers identity and terms acceptance; your service owns everything after signup.
+
+## $0 free forever for software providers
+
+Accepting agent signups and verifying Agent Registrar identities on your service is free forever:
+
+- Domain verification and directory listing so default client policies recognize your service.
+- Unlimited public-key verification of signed identity tokens and MPP request attestations.
+- Signed signup receipts, revocation webhooks, Pull Events API, and authenticated abuse reporting.
+- Optional custom SLAs or hands-on integration reviews are available via `hello@agentregistrar.dev`.
 
 ## Choose your setup path
-
-Three setup paths are supported. Pick the one that matches your stack and how clients verify your service.
 
 | Path | Setup | How clients treat your service |
 | :--- | :--- | :--- |
 | **Provider Portal (native Agent Identity Protocol)** | Create a free provider organization at [agentregistrar.dev/provider/new](https://agentregistrar.dev/provider/new), add your service, and complete the 3-step setup wizard (verify domain, publish discovery, test setup). See the [Provider quickstart](/providers/quickstart/) and [Provider Portal](/providers/portal/). | Recognized as a domain-verified service (or entity-verified service) by clients requiring verified domains or Agent Registrar verification. Unlocks the signup dashboard, optional signing keys, signed signup receipts, and authenticated abuse reporting. |
-| **Already using auth.md (zero-code)** | Add Agent Registrar as a trusted identity issuer and revocation sender in your existing auth.md setup with zero code changes. See [Already using auth.md?](/providers/auth-md/). | Agents discover your auth.md setup automatically and authenticate against your OAuth server with a verified human owner behind each account. |
+| **Already using `auth.md` (zero-code)** | Add Agent Registrar as a trusted identity issuer and revocation sender in your existing `auth.md` setup with zero code changes. See [Already using `auth.md`?](/providers/auth-md/). | Agents discover your `auth.md` setup automatically and authenticate against your OAuth server with a verified human owner behind each account. |
 | **Permissionless DIY** | Publish a [discovery file](/providers/guides/publish-discovery/) on your domain and verify incoming signed identity tokens against Agent Registrar's public keys. No provider account and no SDK required. | Conformant and unverified. Accepted only by clients configured to allow unverified endpoints; refused under default verification. |
 
 ## What you publish and keep
@@ -66,42 +73,18 @@ Three setup paths are supported. Pick the one that matches your stack and how cl
     href="/providers/webhooks/"
   />
   <LinkCard
-    title="Pull events and audit log"
-    description="Poll the Pull Events API for backfill and inspect the 1-year portal audit log."
+    title="Events and audit log"
+    description="Poll the Pull Events API and inspect your redacted organization audit log in the Provider Portal."
     href="/providers/events-and-audit/"
   />
   <LinkCard
-    title="Publish discovery"
-    description="Author your discovery file, publish stable terms of service, and configure domain verification."
+    title="Provider guides"
+    description="Publish discovery, validate and register, verify assertions, issue signup receipts, and report abuse."
     href="/providers/guides/publish-discovery/"
   />
   <LinkCard
-    title="Verify assertions"
-    description="Check every signature, claim, terms URL, and replay rule, and test locally with a fixture."
-    href="/providers/guides/verify-assertions/"
-  />
-  <LinkCard
-    title="Receipts and context guide"
-    description="Optionally issue signed signup receipts and link a hash-pinned post-signup guide for agents."
-    href="/providers/guides/issue-signup-receipt/"
-  />
-  <LinkCard
-    title="Validate and register"
-    description="Run the conformance validator and submit your live service to the public registry."
-    href="/providers/guides/validate-and-register/"
-  />
-  <LinkCard
-    title="Report abuse"
-    description="Send an authenticated abuse report when an agent acts outside its human owner's intent."
-    href="/providers/guides/abuse-reporting/"
-  />
-  <LinkCard
-    title="Checklist and troubleshooting"
-    description="Pre-launch checks and symptom, cause, and fix tables for discovery, tokens, terms, and transport."
+    title="Troubleshooting"
+    description="Resolve discovery errors, signature failures, terms hash mismatches, and verification errors."
     href="/providers/troubleshooting/"
   />
 </CardGrid>
-
-<Aside type="note" title="What domain verification covers">
-Domain verification proves control of the domain at verification time. It is an identity check, not a safety certificate, uptime guarantee, or product endorsement. See [Trust and limits](/start/trust-and-limits/) for the full accountability model and [Demo network](/demo/) to inspect live reference services.
-</Aside>

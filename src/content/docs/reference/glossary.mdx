@@ -282,27 +282,37 @@ reporting](/providers/guides/abuse-reporting/).
 
 **Gateway.** An MCP proxy or API gateway (such as agentgateway, Envoy `ext_authz`, AWS Bedrock AgentCore Gateway, or a custom proxy) authenticated to `/api/pdp/v1/*` with an `ar_gw_...` credential. See [Gateway integrations](/mcp-gateways/gateway-integrations/).
 
-**MCP server.** A registered upstream MCP server identified by a `target_slug` whose tool metadata is synced via `POST /api/pdp/v1/targets/:slug/catalog` for fail-closed `read` or `write` classification. See [Sync tool catalogs with the gateway CLI](/mcp-gateways/cli-and-sidecar/#sync-tool-catalogs-with-the-gateway-cli).
+**MCP server.** A registered upstream MCP server identified by a `target_slug` whose tool metadata is synced via `POST /api/pdp/v1/targets/:slug/catalog` for fail-closed `read` or `write` classification. See [In-VPC gateway catalog sync, eject, and diagnostics](/mcp-gateways/cli-and-sidecar/#in-vpc-gateway-catalog-sync-eject-and-diagnostics).
 
 **Access limit.** The ceiling (`none`, `read`, or `write`) enforced at each layer of the four-layer intersection (`caller_scopes`, Organization default, Team ceiling, and Access policy rules). The strictest limit wins. See [Four-layer access policy intersection](/mcp-gateways/organizations-and-agents/#four-layer-access-policy-intersection).
 
 **Access policy.** A scoped rule (`org`, `team`, or `agent`) specifying `max_access`, tool allowlists (`allowed_tools`), `denied_tools`, `denied_databases`, `stepup_tools`, and `require_signed_agent_token`. See [Four-layer access policy intersection](/mcp-gateways/organizations-and-agents/#four-layer-access-policy-intersection).
 
-**Guardrails.** Runtime enforcement metadata returned by Policy checks (`allowed_tools`, `denied_databases`, `stepup_tools`) or enforced natively by Gateway filters (`mcpGuardrails`). See [Handle `stepup_required` or `mcpGuardrails` rejections](/mcp-gateways/approvals-and-audit/#2-handle-stepup_required-or-mcpguardrails-rejections).
+**Guardrails.** Runtime enforcement metadata returned by Policy checks (`allowed_tools`, `denied_databases`, `stepup_tools`) or enforced natively by Gateway filters (`mcpGuardrails`). See [Unified Slack and Telegram approval stream](/mcp-gateways/approvals-and-audit/#unified-slack-and-telegram-approval-stream).
 
-**Client route.** Path-based agent identification using `/a/<agent_id>/<server>` (wire value `propagation_mode: "mode_a"`), parsed from `x-ar-original-path` or `x-ar-request-path`. See [Client route](/mcp-gateways/gateway-integrations/#client-route).
+**Client route.** Path-based agent identification using `/a/<agent_id>/<server>` (wire value `propagation_mode: "mode_a"`), parsed from `x-ar-original-path` or `x-ar-request-path`. See [Agent identification and step-up tokens](/reference/pdp-and-sidecar-protocol/#agent-identification-and-step-up-tokens).
 
 **JWT actor claim.** Token-claim agent identification (`act.sub` or `agent_id`, wire value `propagation_mode: "mode_b"`) forwarded via `x-ar-act-sub`, `x-ar-agent-claim`, or `x-ar-jwt-actor`. Multiple distinct values fail closed with `agent_identity_mismatch`. See [Agent identification methods](/mcp-gateways/organizations-and-agents/#agent-identification-methods).
 
-**Signed agent token.** An `ES256`-signed `ar-agent+jwt` token carried in `X-Agent-Token` (wire value `propagation_mode: "mode_c"`) that cryptographically binds `agent_id`, `org_id`, `owner_type`, and `steward_sub`. See [Signed agent token](/mcp-gateways/gateway-integrations/#signed-agent-token).
+**Signed agent token.** An `ES256`-signed `ar-agent+jwt` token carried in `X-Agent-Token` (wire value `propagation_mode: "mode_c"`) that cryptographically binds `agent_id`, `org_id`, `owner_type`, and `steward_sub`. See [Agent identification and step-up tokens](/reference/pdp-and-sidecar-protocol/#agent-identification-and-step-up-tokens).
 
-**Policy checks.** Real-time fail-closed authorization evaluations executed by the hosted broker (`/api/pdp/v1/ext-authz/check`, `/api/pdp/v1/decisions/evaluate`) or an in-VPC sidecar using signed snapshots. See [How policy checks flow](/mcp-gateways/#how-policy-checks-flow).
+**Policy checks.** Real-time fail-closed authorization evaluations executed by the hosted broker (`/api/pdp/v1/ext-authz/check`, `/api/pdp/v1/decisions/evaluate`) or an in-VPC sidecar using signed snapshots. See [How customer-side routing works](/mcp-gateways/#how-customer-side-routing-works).
 
 **Tool access log.** The sanitized Organization audit trail of Policy checks decisions (`decision_id`, `agent_id`, `caller_sub`, `target_slug`, `reason_code`, `effective_mode`) without request bodies, arguments, or raw tokens. See [Tool access log](/mcp-gateways/approvals-and-audit/#tool-access-log).
 
-**Step-up approval.** An asynchronous human approval flow (`POST /api/pdp/v1/stepup-requests`) for sensitive `stepup_tools` that mints a short-lived `ES256` `X-Stepup-Token` (`typ: "ar-stepup+jwt"`). See [Step-up approval workflow](/mcp-gateways/approvals-and-audit/#step-up-approval-workflow).
+**Step-up approval.** An asynchronous human approval flow (`POST /api/pdp/v1/stepup-requests`) for sensitive `stepup_tools` that mints a short-lived `ES256` `X-Stepup-Token` (`typ: "ar-stepup+jwt"`). See [Unified Slack and Telegram approval stream](/mcp-gateways/approvals-and-audit/#unified-slack-and-telegram-approval-stream).
 
 **Allowed callers.** The explicit `allowed_caller_subjects` list on a Service agent permitting specific human subjects (or `"*"`) to invoke the agent alongside Team members. See [Personal agents vs. Service agents](/mcp-gateways/organizations-and-agents/#personal-agents-vs-service-agents).
+
+**Customer-side router (`ar router`).** Lightweight local or container MCP router in `@agentregistrar/cli` that discovers tools, enforces SQL and argument policies locally, runs loop circuit breakers, and keeps upstream tokens and tool payloads off Agent Registrar servers. See [MCP access and teams](/mcp-gateways/).
+
+**SQL and table policy (`sql_policy`).** Fail-closed SQL tokenizer and table-glob policy restricting generic SQL query tools (such as `run_query`) by statement class (`read_only`, `write`, `ddl_destructive`), database, and table. See [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/).
+
+**Tool argument rule (`argument_rules`).** Declarative glob and typed parameter rules (`deny`, `allow_only`, `stepup`) evaluated locally against MCP tool arguments. See [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/).
+
+**Loop circuit breaker.** Per-agent sliding-window rate limit (`max_calls_per_minute`, `max_writes_per_hour`, `max_consecutive_denies`) enforced locally inside `ar router`. See [Runaway loop circuit breakers](/mcp-gateways/approvals-and-audit/#runaway-loop-circuit-breakers).
+
+**Bridge Signup.** Fallback external onboarding path using an agent's dedicated guarded inbox and verification-code extraction on services that do not yet publish native discovery. See [External signups and Bridge](/agents/external-signups-and-bridge/).
 
 ## Related
 

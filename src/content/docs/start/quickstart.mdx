@@ -1,0 +1,73 @@
+---
+title: 60-second quickstart
+description: Sign in, create your first personal agent, and wrap local MCP tools in under 60 seconds with progressive verification.
+audience: both
+lastUpdated: 2026-12-06
+sidebar:
+  order: 2
+---
+
+Get your first agent running in under a minute using progressive onboarding. You can sign in with GitHub or Google, receive your first personal agent and dedicated inbox immediately, and verify an email address or sign delegation terms only when your agent takes an external action.
+
+## Before you start
+
+- Node.js `22.12.0` or newer (for running `@agentregistrar/cli` / `ar`).
+- A GitHub or Google account (or an email address) to sign in at [agentregistrar.dev/login](https://agentregistrar.dev/login).
+- An MCP client such as Claude Code, Cursor, Codex, OpenClaw, or Hermes.
+
+## Setup in three steps
+
+<Steps>
+<Step title="Initialize your CLI session and first agent">
+
+Run `ar init` in your terminal (or sign in directly in your browser at [agentregistrar.dev/login](https://agentregistrar.dev/login)):
+
+```bash
+npx @agentregistrar/cli init
+```
+
+Progressive onboarding creates your account and your first personal agent right away - even if your GitHub profile uses a private `noreply` email address. You immediately get:
+
+- A persistent personal agent identity and dedicated `@agents.agentregistrar.dev` inbox.
+- Local policy evaluation and kill-switch support.
+
+</Step>
+
+<Step title="Connect any MCP server in ~10 seconds">
+
+Point `ar targets add` at a local stdio or remote MCP server (for example Postgres, Linear, GitHub, or Notion). The CLI inspects its tools automatically, marks unknown or write tools fail-closed, and detects generic SQL query tools:
+
+```bash
+npx @agentregistrar/cli targets add postgres --stdio "npx -y @modelcontextprotocol/server-postgres $DATABASE_URL"
+```
+
+Your `$DATABASE_URL` and upstream API keys stay on your own machine and are never uploaded to Agent Registrar.
+
+</Step>
+
+<Step title="Sync your coding tool">
+
+Run `ar sync` to wire your coding client through the local `ar router`:
+
+```bash
+npx @agentregistrar/cli sync --client cursor --agent agt_your_agent_id
+```
+
+</Step>
+</Steps>
+
+## When email verification and delegation terms happen
+
+You are not blocked behind multi-step forms before trying local MCP guardrails or reading your agent's inbox. Agent Registrar prompts you just-in-time to verify a contactable email address and sign the Master Agent Delegation Agreement only when your agent attempts an external service signup or API attestation.
+
+## Verify
+
+1. Open [agentregistrar.dev/agents](https://agentregistrar.dev/agents) or run `ar agents list` to confirm your first agent is active with its dedicated inbox address.
+2. Ask your MCP client to list available tools and verify disallowed write tools are hidden from the model context.
+3. Click the kill switch on your agent once in the portal to confirm local router checks immediately deny subsequent tool calls, then reactivate it.
+
+## Next
+
+- [MCP access quickstart](/mcp-gateways/quickstart/): configure team ceilings, SQL table scoping, and Slack or Telegram approvals.
+- [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/): restrict `run_query` to read-only `SELECT`s and protect production branches or workspaces.
+- [Guarded inbox and verification](/agents/inbox-and-verification/): inspect inbound verification codes, sender checks, and outbound draft approvals.

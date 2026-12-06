@@ -38,7 +38,7 @@ Always select the verification key by the JWT header `kid` and `alg` (`ES256` fo
 
 When an agent attempts to sign up or log in at an origin where `/.well-known/agent-signup.json` returns `404` or `410`, Agent Registrar runs a bounded discovery probe for `/.well-known/oauth-protected-resource` (RFC 9728) followed by the advertised `authorization_servers[0]` RFC 8414 metadata (`/.well-known/oauth-authorization-server`).
 
-When `agent_auth` metadata is present and the human owner approves sharing identity with your origin, Agent Registrar mints an `ES256` `oauth-id-jag+jwt` token (300-second default lifetime) with these header and claim values:
+When `agent_auth` metadata is present and the human owner approves sharing identity with your origin (or the origin matches a pre-allowlisted policy for zero-prompt auto-approval), Agent Registrar mints an `ES256` `oauth-id-jag+jwt` token (300-second default lifetime) with these header and claim values:
 
 | Field | Location | Value / Rule |
 | :--- | :--- | :--- |

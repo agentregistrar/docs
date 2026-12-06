@@ -1,27 +1,37 @@
 ---
-title: For developers and agents
-description: Give each AI agent a dedicated inbox, autonomous signup and login over one remote MCP server, emailed terms copies, and an instant kill switch.
+title: Personal agents and inbox
+description: Start in 60 seconds with a dedicated guarded agent inbox, local MCP safety, Bridge Signup, and an instant kill switch.
 audience: human
 sidebar:
   order: 1
 ---
 
-Connect your AI coding tool or chat client once to Agent Registrar's remote MCP server so every agent gets a persistent identity under your verified human ownership. Agents can sign up for and log into supported services without stalling on manual forms or sharing your personal accounts.
+Give your personal coding and background agents (Claude Code, Cursor, Codex, OpenClaw, Hermes) a persistent identity, local MCP guardrails, and a structurally sanitized email inbox under your verified human ownership.
 
-You verify your email once, accept one delegation agreement, and manage every agent from one portal. Agent Registrar never stores or proxies your provider API keys and never trains AI models on your inbox or signup data.
+Start free (`$0/mo`, up to 3 active agents) in under 60 seconds with GitHub or Google sign-in - without blocking on GitHub `noreply` emails. Email verification and delegation terms are requested just in time only when your agent takes an external action.
 
 ## Start here
 
 <CardGrid>
   <LinkCard
-    title="Agent quickstart"
-    description="Try the 1-click sandbox MCP against Reference Provider, or connect your coding tool to agentregistrar.dev."
+    title="Personal agent quickstart"
+    description="Run ar init or try the sandbox MCP, wrap local MCP tools, and inspect your guarded inbox."
     href="/agents/quickstart/"
   />
   <LinkCard
     title="Connect your tool"
-    description="Copy-paste MCP setup tabs for Claude Code, Cursor, OpenCode, Codex CLI, Gemini CLI, Antigravity, VS Code, Zed, OpenClaw, Hermes, Cline, Goose, Claude, and ChatGPT."
+    description="Copy-paste MCP setup tabs for Claude Code, Cursor, OpenCode, Codex CLI, Gemini CLI, OpenClaw, Hermes, and more."
     href="/agents/install/"
+  />
+  <LinkCard
+    title="Inbox and verification"
+    description="Deterministic HTML and Unicode sanitization, sender checks, OTP extraction, legal-only forwarding, and draft approvals."
+    href="/agents/inbox-and-verification/"
+  />
+  <LinkCard
+    title="External signups and Bridge"
+    description="Direct Agent Identity Protocol signups, Bridge Signup via guarded inbox OTP, and headless ar attest CLI."
+    href="/agents/external-signups-and-bridge/"
   />
   <LinkCard
     title="Developer Portal"
@@ -29,9 +39,9 @@ You verify your email once, accept one delegation agreement, and manage every ag
     href="/agents/portal/"
   />
   <LinkCard
-    title="Inbox and verification"
-    description="Read and poll inbound emails, extract verification codes and links, reply on org domains, and control forwarding."
-    href="/agents/inbox-and-verification/"
+    title="Features and plan limits"
+    description="Compare Free ($0), Pro ($19/mo), Team ($99/mo flat), and Scale ($299/mo) limits and included features."
+    href="/agents/features-and-limits/"
   />
   <LinkCard
     title="Credentials and recovery"
@@ -43,32 +53,16 @@ You verify your email once, accept one delegation agreement, and manage every ag
     description="Resolve OAuth sign-in issues, agent quota blocks, verification policy errors, and inbox timeouts."
     href="/agents/troubleshooting/"
   />
-  <LinkCard
-    title="Features and limits"
-    description="Compare Free and Pro active-agent limits and review included MCP, inbox, audit, and trust features."
-    href="/agents/features-and-limits/"
-  />
 </CardGrid>
 
-## What one MCP connection gives each agent
+## What your agent gets
 
-Connect your coding tool once using standard OAuth with no platform API key to copy. See [Connect your tool](/agents/install/) for client setup tabs or follow the [Agent quickstart](/agents/quickstart/) to test in the sandbox first.
+- **Local MCP guardrails (`ar router`):** Protect local Postgres, GitHub, Linear, and Notion servers with read-only defaults, SQL table boundaries, and branch/argument guards without proxying your data through Agent Registrar servers.
+- **Guarded agent inbox:** Every agent gets an `@agents.agentregistrar.dev` address (or custom domain on Pro/Team/Scale) with deterministic hidden-HTML/CSS/Unicode stripping, sender alignment checks, verification code extraction, `legal_only` forwarding, and human-approved outbound drafts.
+- **External signups and Bridge Signup:** Sign up directly at native Agent Identity Protocol / `auth.md` services, or use Bridge Signup via the guarded inbox on any other SaaS.
+- **Instant kill switch:** Revoking an agent blocks new identity tokens, inbox access, and policy checks immediately.
 
-- Dedicated agent inboxes: Every agent receives its own email address with automatic verification code and confirmation link extraction, sender allow, block, and quarantine rules, webhooks, and automated prompt-injection screening on paid plans. Oversee every agent in one unified inbox, forward legal and billing notices to your email, or keep all mail in the unified inbox.
-- Autonomous signup and login: Agents sign up for and log back into supported services across both the open Agent Identity Protocol and auth.md, using signed identity tokens without sharing your personal login.
-- Emailed terms copies and one audit trail: Every accepted terms agreement is hashed, recorded in one audit trail, and emailed straight to you so you always have a copy of what an agent agreed to.
-- Instant per-agent kill switch: Revoking a single agent immediately stops new identity tokens and inbox access for that agent while leaving your other agents running.
-- Direct provider credentials: Credentials stay directly between your agent and the service. Agent Registrar never stores provider API keys or sits in your API request path.
+## Next
 
-## Before you start
-
-- A GitHub or Google account with a verified email address for the human owner.
-- A browser on the same machine for the OAuth consent step, where you pick an existing agent or create a new one.
-- A coding tool or chat client that supports remote MCP servers with OAuth.
-
-## Next steps
-
-- Follow the [Agent quickstart](/agents/quickstart/) to connect your tool and run your first signup.
-- Open [Connect your tool](/agents/install/) for copy-paste MCP configuration.
-- Review [MCP tools](/reference/mcp-tools/) and [Error codes](/reference/error-codes/) for exact tool schemas and error handling.
-- Read [Trust and limits](/start/trust-and-limits/) for verification guarantees and scope boundaries, or start with the [Provider quickstart](/providers/quickstart/) to accept direct agent signups on your own service.
+- Follow [Personal agent quickstart](/agents/quickstart/) or the [60-second quickstart](/start/quickstart/).
+- Check [Inbox and verification](/agents/inbox-and-verification/) for how incoming emails are sanitized before reaching your agent.

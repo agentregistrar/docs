@@ -1,76 +1,73 @@
 ---
-title: Agent Registrar for MCP Gateways
-description: Add per-agent access limits, verified human Maintainers, guardrails, step-up approvals, tool access logs, and a kill switch to your MCP gateway.
+title: MCP access and teams
+description: Connect any MCP server in 10 seconds with customer-side routing, SQL and argument rules, Slack approvals, and team ceilings.
 audience: both
 sidebar:
   order: 1
 ---
 
-Agent Registrar for MCP Gateways extends one accountable agent identity and one kill switch to your internal MCP gateways (such as `agentgateway` and AWS Bedrock AgentCore Gateway) alongside your corporate identity provider (Okta, Microsoft Entra, WorkOS, or Auth0).
+Agent Registrar gives solo builders and engineering teams per-agent identity and safe MCP access across Postgres, GitHub, Linear, Notion, Slack, Sentry, and any internal MCP server - without sending your database rows, tool payloads, or upstream API tokens through Agent Registrar servers.
 
-Your corporate identity provider still authenticates human users and issues caller tokens, while your Gateway still routes requests and holds upstream credentials. Agent Registrar adds MCP gateway policy enforcement so every agent has clear human accountability, narrow permissions, and an immediate revocation control.
+Start free on your laptop with `ar router` (`$0` Free for 1 agent profile), roll out across your entire engineering team at `$99/mo` flat (unlimited developers, up to 50 agents), or graduate to self-hosted in-VPC gateways on Scale (`$299/mo`).
 
 ## Core capabilities
 
-- **Per-agent access limits and access policies:** Restrict each agent's read and write permissions per MCP server (or block access altogether) by intersecting caller scopes with Organization, Team, and agent-level MCP gateway policy rules so permissions only narrow and never escalate.
-- **Personal agent and Service agent ownership:** Bind every Personal agent to one verified human owner, and bind every Service agent to a Team, a verified human Maintainer, and an explicit allowed callers list.
-- **In-gateway guardrails and step-up approvals:** Require human confirmation before sensitive tools run while keeping MCP tool arguments and responses inside your Gateway, with zero payload inspection by Agent Registrar.
-- **Single-agent kill switch mid-session:** Disable an agent once to block its active policy checks across internal Gateway connections as well as external autonomous signups.
-- **90-day tool access log:** Record every allow, deny, and step-up decision with the Organization, agent, Maintainer, caller subject, MCP server, tool name, and decision reason.
+- **Universal 10-second MCP onboarding:** Run `ar targets add` against any remote or local MCP server. The CLI inspects tools live, classifies reads vs. writes fail-closed, auto-detects generic SQL tools like `run_query`, and hides disallowed tools to reduce context bloat.
+- **Customer-side `ar router`:** Runs locally (`--stdio`) or inside your own container/VPC (`--listen`). Upstream credentials, database rows, and tool arguments never leave your environment.
+- **SQL and tool argument scoping:** Restrict `run_query` to read-only `SELECT`s while blocking `INSERT`, `DELETE`, `DROP`, and sensitive tables like `billing.*` or `pii.*`. Guard `git_push` branches, Linear deletes, Notion workspaces, and Slack channels.
+- **Slack and Telegram approvals + loop breakers:** Pause sensitive writes for one-click Slack or Telegram approval on the same stream used for outbound email drafts, trip circuit breakers on runaway loops, and stop any agent instantly with one kill switch.
+- **Four-layer permission intersection:** Intersect your human caller (Okta, Google Workspace, GitHub, or email) with organization, team, and agent policies so permissions can only narrow.
 
-## How policy checks flow
-
-Before forwarding a tool call to an upstream MCP server, your Gateway identifies the agent using a client route, a JWT actor claim, or a signed agent token and sends policy checks to Agent Registrar or an in-VPC sidecar:
+## How customer-side routing works
 
 ```text
-Caller + IdP token
-  -> MCP Gateway (client route / JWT actor claim / signed agent token)
-  -> Policy checks (Organization, Team, and agent access policy + guardrails)
-  -> Allow    -> Forward tool call to MCP server
-  -> Deny     -> Reject request fail-closed
-  -> Step-up  -> Return approval URL for human step-up approval
+Coding client or team agent (Cursor, Claude Code, Codex, OpenClaw)
+  -> Customer-side ar router (local stdio or your container/VPC)
+     1. Pulls signed policy snapshot from agentregistrar.dev
+     2. Strips disallowed tools from the model context
+     3. Evaluates SQL statements, tables, and arguments locally (<2ms)
+     4. Checks loop circuit breakers and Slack/Telegram step-up approvals
+  -> Upstream MCP server (using your local tokens)
 ```
 
-## Scope boundaries
+Only metadata-only decision records (agent, target, tool name, SQL statement class, normalized table names, and decision code) are sent to the audit log - zero raw SQL queries, zero tool arguments, and zero upstream credentials.
 
-Agent Registrar for MCP Gateways only issues policy decisions and records decision metadata:
-
-- **Never stores or proxies upstream tokens:** Gateway connection keys, caller identity tokens, signed agent tokens, step-up approval tokens, and upstream MCP credentials stay out of Agent Registrar storage and are never proxied to an MCP server.
-- **Never inspects or stores MCP tool payloads:** Policy checks evaluate agent identity, caller scopes, MCP server, and tool name metadata without reading or storing MCP tool arguments or responses.
-- **Never replaces corporate IdP, SSO, SCIM, or the Gateway:** Okta, Microsoft Entra, WorkOS, and Auth0 remain your human identity provider for SSO and SCIM, and `agentgateway` or AWS Bedrock AgentCore Gateway remains your data-plane proxy.
-
-See [Trust and limits](/start/trust-and-limits/) for the full accountability model and known boundaries.
-
-## Explore MCP gateways guides
+## Explore MCP access guides
 
 <CardGrid>
   <LinkCard
-    title="MCP gateways quickstart"
-    description="Register a Gateway and MCP server, sync a tool catalog fail-closed, and verify policy checks end to end."
+    title="MCP access quickstart"
+    description="Onboard any MCP server in ~10 seconds with ar targets add, ar router, and ar sync."
     href="/mcp-gateways/quickstart/"
   />
   <LinkCard
-    title="Organizations and agents"
-    description="Create an Organization, organize Team groups, and manage Personal agent and Service agent ownership with Maintainer and allowed callers rules."
+    title="SQL and argument policies"
+    description="Scope generic run_query tools to read-only SELECTs and protect branches, workspaces, and channels."
+    href="/mcp-gateways/sql-and-argument-policies/"
+  />
+  <LinkCard
+    title="Organizations, teams, and agents"
+    description="Manage team structures, personal vs. team agents, maintainers, and Org API keys."
     href="/mcp-gateways/organizations-and-agents/"
   />
   <LinkCard
-    title="Gateway integrations"
-    description="Configure agentgateway and AWS Bedrock AgentCore Gateway with client route, JWT actor claim, and signed agent token identification."
-    href="/mcp-gateways/gateway-integrations/"
+    title="Approvals, breakers, and audit"
+    description="Configure Slack and Telegram write approvals, runaway loop circuit breakers, and audit exports."
+    href="/mcp-gateways/approvals-and-audit/"
   />
   <LinkCard
-    title="CLI and sidecar"
-    description="Sync MCP server tool catalogs fail-closed, run gateway diagnostics, and deploy the in-VPC sidecar."
+    title="CLI and in-VPC sidecar"
+    description="Use the unified ar CLI to run local routing, sync editors, manage orgs, and deploy sidecars."
     href="/mcp-gateways/cli-and-sidecar/"
   />
   <LinkCard
-    title="Approvals and audit"
-    description="Configure guardrails, approve step-up approval requests, and query the 90-day tool access log."
-    href="/mcp-gateways/approvals-and-audit/"
+    title="Gateway integration kits"
+    description="Export agentgateway or AWS Bedrock AgentCore Gateway configurations for Scale in-VPC deployments."
+    href="/mcp-gateways/gateway-integrations/"
   />
 </CardGrid>
 
-## Enterprise access
+## Scope boundaries
 
-Enterprise organizations also gain verified custom email domains with governed outbound email and automated prompt-injection screening. Request Enterprise access by emailing `hello@agentregistrar.dev`, or manage an enabled Organization directly in the [Organization portal](https://agentregistrar.dev/org).
+- **Never stores or proxies upstream tokens or payloads:** `ar router` and in-VPC sidecars keep API keys, database rows, and tool arguments inside your own machines.
+- **Never replaces your login provider:** Okta, Google Workspace, Microsoft Entra, WorkOS, and Auth0 keep employee SSO and SCIM. See [Trust and limits](/start/trust-and-limits/).

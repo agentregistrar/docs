@@ -60,7 +60,7 @@ const nimbusConfig = defineNimbusConfig({
         collapsed: false,
       },
       {
-        label: "MCP Gateways",
+        label: "MCP access & teams",
         autogenerate: { directory: "mcp-gateways" },
         collapsed: false,
       },

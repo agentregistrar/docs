@@ -13,11 +13,11 @@ Connect your coding tool to Agent Registrar and create an agent during sign-in t
 
 When you create an agent, Agent Registrar assigns it a unique receive-only email address under your verified human ownership. When your agent signs up for or logs into a service, providers receive that address so they can send welcome messages, verification codes, confirmation links, and legal updates there.
 
-Agent Registrar automatically extracts verification codes and confirmation links so your agent can read incoming messages over MCP or webhooks and complete email verification on its own. In the Developer Portal, you can inspect every thread across all agents in one unified inbox, set sender allow, block, and quarantine rules, enable automated prompt-injection screening on paid plans, and configure forwarding to send legal and billing notices to your email or keep all mail in the unified inbox.
+Agent Registrar automatically extracts verification codes and confirmation links so your agent can read incoming messages over MCP or webhooks and complete email verification on its own. Every inbound email passes through deterministic hidden-HTML/CSS/Unicode sanitization and sender alignment checks. In the Developer Portal, you can inspect threads in one unified inbox, set sender allow, block, and quarantine rules, enable optional advisory content screening on paid plans, and configure forwarding (`legal_only` default or `off`).
 
 ## Limits and data ownership
 
-Default agent addresses are strictly receive-only, so agents cannot send outbound email from them. Organizations on Enterprise plans can verify a custom organization domain in the portal to enable governed outbound replies and human-approved drafts.
+Default agent addresses are strictly receive-only, so agents cannot send outbound email from them. Accounts on Pro (`$19/mo`), Team (`$99/mo`), and Scale (`$299/mo`) plans can verify custom email domains in the portal to enable governed outbound replies and Slack/Telegram/web-approved drafts.
 
 As the human owner, you can read every message in the unified inbox, and flipping the per-agent kill switch immediately blocks the agent from reading or using its inbox. Never route long-lived provider API keys through email. See [Trust and limits](/start/trust-and-limits/).
 

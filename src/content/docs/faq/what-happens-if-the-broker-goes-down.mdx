@@ -7,7 +7,7 @@ sidebar:
   order: 20
 ---
 
-If the Agent Registrar hosted platform goes down, agents cannot complete new autonomous signups, Day-2 logins, or inbox reads until the service recovers. Existing third-party provider accounts, API keys, and active sessions keep working normally because Agent Registrar never sits in the post-signup API request path, and Enterprise MCP gateway teams using the optional in-VPC sidecar continue evaluating cached signed policy snapshots locally.
+If the Agent Registrar hosted platform goes down, agents cannot complete new autonomous signups, Day-2 logins, or inbox reads until the service recovers. Existing third-party provider accounts, API keys, and active sessions keep working normally because Agent Registrar never sits in the post-signup API request path, and teams using customer-side `ar router` or the Scale in-VPC sidecar continue evaluating cached signed policy snapshots locally.
 
 ## How it works
 
@@ -17,7 +17,7 @@ The Agent Identity Protocol is open source (Apache-2.0). Providers can trust mul
 
 ## Gateway sidecars and resilience
 
-For internal tool governance, Enterprise teams using Agent Registrar for MCP Gateways can deploy the optional in-VPC sidecar alongside their Gateway. When the hosted platform is unreachable, the sidecar continues evaluating cached signed policy snapshots locally so allowed internal tool calls keep running according to the latest policy state.
+For internal tool governance, teams using customer-side `ar router` or the Scale in-VPC sidecar evaluate cached signed policy snapshots locally inside their own environment. When the hosted platform is unreachable, the sidecar continues evaluating cached signed policy snapshots locally so allowed internal tool calls keep running according to the latest policy state.
 
 ## Limits
 

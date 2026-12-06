@@ -81,7 +81,7 @@ Click **Export CSV** to download `<slug>-signups.csv` directly in your browser. 
 
 Route: `/provider/[slug]/webhooks`
 
-The **Webhooks** tab manages signed outbound HTTP endpoints. Signed outbound webhooks are available on Provider Pro ($500/mo, up to `15` endpoints) and Enterprise (custom limits); see [pricing](https://agentregistrar.dev/pricing). Owners and admins can create, edit, enable, disable, rotate secrets, send test events, and delete endpoints; all organization members can view endpoints and delivery history.
+The **Webhooks** tab manages signed outbound HTTP endpoints. Signed outbound webhooks are included free for providers (up to `15` endpoints); see [pricing](https://agentregistrar.dev/pricing). Owners and admins can create, edit, enable, disable, rotate secrets, send test events, and delete endpoints; all organization members can view endpoints and delivery history.
 
 - **One-time secret reveal:** Creating or rotating a secret displays the `whsec_...` plaintext once. Only the 12-character `secret_prefix` is shown afterward.
 - **Dual-secret rotation:** Rotating starts a 24-hour overlap window by default (both active and previous signatures are sent in `X-AgentRegistrar-Signature`), with an option to expire the previous secret immediately.
@@ -135,7 +135,7 @@ Route: `/provider/[slug]/settings`
 
 - **Organization details:** Owners and admins can rename the organization display name. The organization slug is permanent.
 - **Contact email:** Only the owner can change the organization contact email or re-send verification links (24-hour single-use link, 60-second resend cooldown). Changing the address clears verification until the new address is confirmed.
-- **Plan and limits:** Displays your current plan (Free, Pro, or Enterprise), enabled plan features (such as outbound webhooks and the Pull Events API), and current usage against limits (live services, live origins per service, outbound webhook endpoints, and check history retention window). Free ($0/mo) includes 1 live verified service (1 origin), unlimited team seats, domain verification, signed signup receipts, authenticated abuse reporting, signup ledger, audit log, and daily health checks; Pro ($500/mo) unlocks up to 3 live verified services (2 origins per service), up to 15 outbound webhook endpoints, the Pull Events API, signup and audit CSV export, legal-entity verification, and priority email support; Enterprise (Contact us) adds custom limits and Agent Registrar for MCP Gateways. See [pricing](https://agentregistrar.dev/pricing) for details.
+- **Plan and limits:** Accepting agent signups and verifying Agent Registrar identities is **$0 free forever** for software providers, including unlimited team seats, domain verification, signed signup receipts, authenticated abuse reporting, signup ledger, Pull Events API, up to `15` outbound webhook endpoints, CSV export, and audit log. Contact `hello@agentregistrar.dev` if you need custom legal terms, higher webhook quotas, or an integration review. See [pricing](https://agentregistrar.dev/pricing) for details.
 - **Audit log:** Review the read-only, event-type-filterable organization audit timeline (retained for 1 year) showing actor, service, and redacted change metadata with zero raw IP or User-Agent PII. See [Pull events and audit log](/providers/events-and-audit/).
 
 ## Next steps

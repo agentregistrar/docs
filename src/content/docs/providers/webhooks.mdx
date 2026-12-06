@@ -16,7 +16,7 @@ Agent Registrar sends notifications only. When `agent.status_changed` fires afte
 
 - An active provider organization in the [Provider Portal](/providers/portal/).
 - A public `https://` receiver endpoint reachable without redirects. Private, loopback, link-local, and reserved IP ranges are rejected at save and delivery time, and `3xx` responses are treated as failures (`redirect_blocked`) rather than followed.
-- Outbound webhooks are included on Provider Pro ($500/mo, up to 15 endpoints) and Enterprise (custom limits); see [pricing](https://agentregistrar.dev/pricing).
+- Signed outbound webhooks are included free for software providers (`$0` free forever, up to `15` endpoints; contact `hello@agentregistrar.dev` for custom limits). See [pricing](https://agentregistrar.dev/pricing).
 
 ## Create a webhook endpoint
 

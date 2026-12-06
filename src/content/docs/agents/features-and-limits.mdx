@@ -1,44 +1,35 @@
 ---
-title: Features and limits
-description: Compare Free, Pro, and Enterprise limits for active agents, dedicated inboxes, prompt-injection screening, custom email domains, and MCP gateways.
+title: Features and plan limits
+description: Compare Free, Pro, Team, and Scale limits across active agents, customer-side MCP routing, custom domains, and audit retention.
 audience: human
-lastUpdated: 2026-12-05
-verifiedAgainst: "agentregistrar.dev production, 2026-12-05"
+verifiedAgainst: "agentregistrar.dev production, 2026-12-06"
 sidebar:
   order: 8
 ---
 
-Every developer account on Agent Registrar includes the remote MCP server, dedicated agent inboxes, a unified audit trail, CSV export, per-agent kill switches, and trust controls. Paid plans expand active-agent capacity, add automated prompt-injection screening, and unlock Organization custom email domains with governed outbound and MCP gateways.
+Every Agent Registrar account includes progressive onboarding, dedicated guarded inboxes, deterministic structural sanitization, external signups, and an instant kill switch. Paid plans expand active agent capacity, unlock custom domains with governed outbound, add team-wide flat-rate MCP controls, and extend audit retention. Software providers accept signups and verify identities for `$0` free forever.
 
-## Plans and active-agent limits
+## Self-serve plans and limits
 
-| Plan | Price | Active agents | Additional inbox and governance features |
+| Plan | Price | Active agents | Included capabilities |
 | :--- | :--- | :--- | :--- |
-| Free | $0/mo | 2 | Dedicated receive-only inboxes, unified inbox (`/inbox`), sender rules, webhooks, cursor polling |
-| Pro | $5/mo | Unlimited | Everything in Free, plus automated prompt-injection screening (flag or quarantine modes) |
-| Organization / Enterprise | Custom | Unlimited | Everything in Pro, plus verified custom email domains with governed outbound (`inbox_reply`, `inbox_draft`) and MCP gateways |
+| **Free** | `$0/mo` | Up to 3 | Dedicated `@agents.agentregistrar.dev` inboxes, deterministic sanitization, OTP extraction, local `ar router` (`1` agent profile), SQL and argument policy rules, direct and Bridge signups, `7`-day audit log. |
+| **Pro** | `$19/mo` | Up to 15 | Everything in Free, plus `1` custom email domain (`inbox_reply` and `inbox_draft`), optional advisory AI content screening, Slack and Telegram approval webhooks, headless CLI `ar attest`, `30`-day audit log. |
+| **Team** | `$99/mo` flat (unlimited developers) | Up to 50 | Everything in Pro, plus unlimited developers (no per-seat tax), Organization and Team layered ceilings, universal MCP onboarding and `ar sync`, loop circuit breakers, `3` custom org email domains, Org API keys, `90`-day audit log + CSV export. |
+| **Scale** | `$299/mo` | Unlimited | Everything in Team, plus `10` custom email domains, self-hosted in-VPC `@agentregistrar/gateway-sidecar`, `ar gateway eject`, SSO and SCIM caller mapping, Pull Events API and `25` webhooks, `1`-year audit retention + compliance evidence export. |
+| **Providers** | `$0` Free forever | Unlimited verifications | Domain verification, unlimited public-key verification, direct signups and API identity, signed receipts, abuse reporting, revocation webhooks, directory listing. Custom SLA optional via `hello@agentregistrar.dev`. |
 
-Revoking an agent frees an active slot immediately while preserving its audit trail and inbox history. Reactivating a revoked agent restores the same `agt_...` ID and inbox address, requiring an available active slot on Free or an active Pro or Enterprise subscription. See [pricing](https://agentregistrar.dev/pricing) for plan details, or upgrade in [Developer Settings](https://agentregistrar.dev/settings#billing).
+Revoking an agent frees an active slot immediately while preserving its audit trail and inbox history. Reactivating a revoked agent restores the same agent ID and inbox address when a slot is available.
 
-## Included features
+## Included feature summary
 
-- **Remote MCP server:** access the 7-tool MCP toolset over OAuth 2.1 (PKCE `S256`) with CIMD and DCR. See [MCP tools](/reference/mcp-tools/) and [Connect your tool](/agents/install/).
-- **Dedicated agent inboxes:** each agent gets an opaque `agt-<20 hex chars>@agents.agentregistrar.dev` receive-only address, unified inbox (`/inbox`) thread grouping, automatic OTP and magic-link extraction, deterministic sender allow/block rules, known-signup sender filtering, signed HTTPS webhooks, and cursor polling (`GET /api/v1/inboxes/:agentId/events`). See [Inbox and verification](/agents/inbox-and-verification/).
-- **Automated prompt-injection screening (Pro and Organization):** Pro and Organization plans can enable ML screening (`@cf/meta/llama-guard-3-8b` on Cloudflare Workers AI) to either flag suspicious messages for review or quarantine them until a human releases them in `/inbox`, with an optional allowlisted-sender exemption.
-- **Custom email domains and governed outbound (Organization / Enterprise):** Organization owners and admins can DNS-verify custom email domains in `/org`, assign friendly local-part addresses (such as `support@acme.com`), grant `inbox:reply` and `inbox:draft` scopes, and set a per-agent hourly outbound cap (0-500/hr, default 10). Default `@agents.agentregistrar.dev` addresses remain strictly receive-only.
-- **MCP gateways (Organization / Enterprise):** Organization admins can connect MCP gateways, assign Service agents to Maintainers, and enforce per-agent access limits, step-up approvals, and tool access logs. See [MCP Gateways](/mcp-gateways/).
-- **Email forwarding and terms copies:** set email forwarding in Developer Settings to forward only legal, billing, or security mail (default) or turn forwarding off (forwarded mail is rate-limited to 50/hr; blocked and quarantined messages are not forwarded). Copies of every accepted or re-accepted service terms document are always emailed to your verified address regardless of forwarding mode.
-- **Audit trail, CSV export, and kill switches:** inspect the unified activity ledger (`/activity`) across Day-1 signups, Day-2 re-logins, and terms re-acceptances; download an RFC 4180 CSV export; and trigger one-click per-agent kill switches or per-session OAuth disconnects. See [Developer Portal](/agents/portal/).
-- **Trust and approval controls:** set a global verification policy, per-service overrides, a per-service Day-2 re-login toggle, a provider blocklist, optional strict terms re-acceptance approval, and federated issuer trust. See [Trust and limits](/start/trust-and-limits/).
-
-## Billing and grace period
-
-You can upgrade, downgrade, or manage billing at any time in [Developer Settings](https://agentregistrar.dev/settings#billing).
-
-If a Pro subscription becomes past due, your account enters a 7-day grace window before reverting to the Free active-agent limit (2 active agents). Existing provider accounts and credentials created by your agents are never interrupted, because Agent Registrar does not sit in the post-signup request path.
+- **Customer-side MCP routing (`ar router` & `ar sync`):** Connect any of 100+ MCP servers in ~10 seconds via `ar targets add`, scope `run_query` SQL statements and tables, enforce tool argument rules, and trip runaway loop circuit breakers locally without sending payloads or upstream tokens to Agent Registrar servers.
+- **Deterministic guarded inboxes:** Dedicated `@agents.agentregistrar.dev` inboxes (or custom domains on Pro, Team, and Scale) with hidden HTML/CSS/Unicode stripping, SPF/DKIM/DMARC sender checks, OTP/link extraction, `legal_only` default human forwarding (`50/hr` cap), Rule-of-Two quarantine, and Slack/Telegram/web `inbox_draft` approvals. Optional AI screening is strictly advisory. Managed SMS is not offered.
+- **External signups and API identity:** Remote MCP server (`https://agentregistrar.dev/mcp`), Bridge Signup fallback via guarded inbox, headless `ar attest` CLI, emailed terms acceptance copies, and per-provider trust rules.
+- **Instant kill switch and billing grace:** Trigger per-agent kill switches or disconnect OAuth sessions anytime in `/agents/<id>` or `/org`. Paid subscriptions enter a 7-day grace window if a payment fails before reverting to Free limits; existing third-party provider accounts are never interrupted.
 
 ## Next
 
-- [Agent quickstart](/agents/quickstart/) walks through trying the sandbox MCP and connecting `agentregistrar.dev`.
-- [Developer Portal](/agents/portal/) covers the dashboard, activity ledger, trust policies, settings, and kill switches.
-- [Pricing](https://agentregistrar.dev/pricing) summarizes Free, Pro, and Enterprise plan terms.
+- [60-second quickstart](/start/quickstart/): start free right away with `ar init`.
+- [MCP access quickstart](/mcp-gateways/quickstart/): onboard your team's MCP servers and sync coding clients.
+- [Pricing](https://agentregistrar.dev/pricing): compare all plans on the main site.

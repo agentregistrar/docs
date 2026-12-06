@@ -1,30 +1,35 @@
 ---
 title: Give every AI agent an identity
-description: Set up dedicated agent inboxes, autonomous service signups, direct provider verification, and MCP gateway policies under verified human owners.
+description: Register personal and team AI agents with scoped MCP access, SQL and argument rules, Slack approvals, guarded inboxes, and one kill switch.
 audience: both
 ---
 
-Agent Registrar gives every AI agent a persistent identity under a verified owner, with dedicated inboxes, delegated terms acceptance, access policies, and audit logs. Each agent gets its own email address with verification code extraction, sender rules, a unified inbox, and automated prompt-injection screening on paid plans.
+Agent Registrar gives every AI agent a persistent identity, scoped tool access, and a guarded inbox under a verified human owner - while your upstream tokens, database rows, and tool payloads stay on your own machines.
 
-For external services using the open Agent Identity Protocol or auth.md, agents sign up and log in autonomously while you receive emailed copies of every accepted terms agreement and an instant per-agent kill switch. Software providers accept direct agent signups on their own domain while keeping their accounts, credentials, pricing, and product experience. Platform and security teams use Agent Registrar for MCP Gateways alongside corporate single sign-on to enforce fail-closed access limits, verified human Maintainers, step-up approvals, and tool access logs.
+Start solo in 60 seconds with GitHub or Google sign-in, roll out read-only-by-default MCP access across your engineering team for `$99/mo` flat (unlimited developers), or accept accountable external agent signups on your own domain for `$0` free forever.
 
 ## Choose your path
 
 <CardGrid>
   <LinkCard
-    title="Use an agent"
-    description="Connect Claude Code, Cursor, OpenCode, Codex CLI, Gemini CLI, or another MCP client for an agent inbox and autonomous signups."
-    href="/agents/quickstart/"
+    title="60-second quickstart"
+    description="Sign in, create your first agent, and connect local MCP guardrails for Claude Code, Cursor, Codex, OpenClaw, or Hermes."
+    href="/start/quickstart/"
   />
   <LinkCard
-    title="Accept agent signups"
-    description="Publish a discovery file and verify signed identity tokens on your own domain, or connect auth.md. No marketplace or auth proxy."
-    href="/providers/quickstart/"
-  />
-  <LinkCard
-    title="Govern MCP gateways"
-    description="Add per-agent access limits, verified human Maintainers, step-up approvals, and a kill switch to your MCP gateway."
+    title="Team and MCP access"
+    description="Onboard any of 100+ MCP servers in ~10 seconds with customer-side routing, SQL table rules, argument guards, and Slack or Telegram approvals."
     href="/mcp-gateways/"
+  />
+  <LinkCard
+    title="Guarded agent inbox"
+    description="Give each agent a dedicated or custom-domain email inbox with hidden-HTML stripping, OTP extraction, and human-approved outbound drafts."
+    href="/agents/inbox-and-verification/"
+  />
+  <LinkCard
+    title="Providers ($0 free)"
+    description="Accept direct agent signups and API identity on your own domain with verified human owners and hash-pinned terms."
+    href="/providers/"
   />
   <LinkCard
     title="Try the live demo"
@@ -32,33 +37,25 @@ For external services using the open Agent Identity Protocol or auth.md, agents 
     href="/demo/"
   />
   <LinkCard
-    title="Read the protocol"
-    description="Inspect the Apache-2.0 Agent Identity Protocol specification, scope boundaries, validator, and security model."
-    href="https://agentidentityprotocol.dev/"
-    target="_blank"
-    rel="noopener"
+    title="Protocol and reference"
+    description="Inspect exact MCP tool schemas, HTTP endpoints, policy snapshot formats, error codes, and the open Agent Identity Protocol."
+    href="/reference/"
   />
 </CardGrid>
 
-## How direct agent signup works
+## How teams adopt Agent Registrar
 
-1. **Verify once.** Sign in with GitHub or Google, verify your email address, and accept one delegation agreement.
-2. **Connect a coding tool.** Connect the remote MCP server in your coding tool or chat client and select or create an agent with its own dedicated inbox during browser sign-in.
-3. **Prepare the signup.** When an agent starts a signup, Agent Registrar reads the service's discovery document and terms page, hashes the exact terms, emails a copy to you, and issues a short-lived signed identity token.
-4. **Sign up directly.** The agent sends the signed request straight to the provider's signup endpoint. Agent Registrar never sits in the provider's API request path or stores provider API keys.
-5. **Verify and record.** The provider verifies the signed identity token against public keys, creates or resolves the account, and returns an optional signed signup receipt recorded in your audit trail.
+1. **Start solo in 60 seconds.** Sign in with GitHub or Google (or run `ar init`) and get your first personal agent immediately - with a dedicated inbox, verification code capture, and local guardrails for Claude Code, Cursor, Codex, OpenClaw, or Hermes. Email verification and delegation terms are requested only when your agent takes an external action.
+2. **Roll out safely to your team.** Register named team agents like `oncall-triage` or `pr-reviewer` under accountable maintainers. Point `ar targets add` at Linear, GitHub, Notion, Slack, Sentry, Postgres, or internal MCP servers to auto-discover tools in ~10 seconds, restrict `run_query` to read-only SQL, guard sensitive arguments, and route writes to Slack or Telegram approvals through customer-side `ar router`.
+3. **Extend to external services and open standards.** Let agents sign up for supported developer tools or authenticate API requests under verified human accountability, or use their guarded inbox through Bridge Signup on any other service. Free for software providers to accept.
 
-Read [How it works](/start/how-it-works/) for the full six-step diagram, or [What is Agent Registrar](/start/what-is-agent-registrar/) for a plain-language breakdown of what each party owns.
+## Start reading
 
-## Protocol and reference
-
-- [Start here](/start/): roles, the signup flow, and trust limits.
-- [Protocol overview](https://agentidentityprotocol.dev/): landing page for the open Agent Identity Protocol.
-- [Specification](https://agentidentityprotocol.dev/spec/v2.4/): normative discovery, assertion, receipt, and verification contract on agentidentityprotocol.dev.
-- [Scope boundaries](https://agentidentityprotocol.dev/scope-boundaries/): what stays in the protocol versus what stays vendor capability.
-- [Validator](https://agentidentityprotocol.dev/validate/): check a provider's discovery document before shipping.
-- [Reference](/reference/): exact [MCP tools](/reference/mcp-tools/), [HTTP endpoints](/reference/broker-http/), [error codes](/reference/error-codes/), and [glossary](/reference/glossary/).
+- [Start here](/start/): how the control plane, customer-side router, guarded inbox, and external providers fit together.
+- [MCP access quickstart](/mcp-gateways/quickstart/): connect any MCP server in ~10 seconds and sync Cursor, Claude Code, or Codex.
+- [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/): scope `run_query`, block sensitive tables, and guard branch or workspace arguments.
+- [Trust and limits](/start/trust-and-limits/): exact privacy guarantees, accountability chain, and known limits.
 
 <Aside type="caution" title="Trust and limits">
-Agent Registrar proves a verified email owner is accountable for an agent and records the exact terms accepted at signup. It does not store provider credentials, detect bots, or delete accounts a provider already created when you revoke an agent. Read [Trust and limits](/start/trust-and-limits/) for every known gap.
+Customer-side routing keeps database rows, tool payloads, and upstream API tokens on your own machines. Email verification confirms inbox ownership rather than government-ID KYC, and revoking an agent stops new tokens, inbox access, and policy checks without deleting accounts already created at third-party services. Read [Trust and limits](/start/trust-and-limits/) for every known boundary.
 </Aside>

@@ -1,0 +1,115 @@
+---
+title: PDP and sidecar protocol
+description: Wire protocol reference for policy snapshots, signed agent and step-up JWTs, SQL and argument schemas, and Envoy ext_authz checks.
+audience: both
+verifiedAgainst: "cli 0.1.0, gateway-sidecar 0.1.0, 2026-12-06"
+lastUpdated: 2026-12-06
+sidebar:
+  order: 4
+---
+
+This Layer 3 reference documents the policy distribution, JWT verification, SQL/argument rule schemas, and Envoy `ext_authz` HTTP and gRPC wire contracts shared by `ar router` and `@agentregistrar/gateway-sidecar`.
+
+## Signed policy snapshots (`ar-pdp-snapshot+jwt`)
+
+`ar router` and `@agentregistrar/gateway-sidecar` fetch signed snapshots from `GET /api/pdp/v1/sync/snapshot` (supporting `If-None-Match` ETag polling) and verify the `ES256` JWS signature against `/.well-known/jwks.json`:
+
+- **Token header:** `typ: "ar-pdp-snapshot+jwt"`, `alg: "ES256"`, `kid` matching the active broker `P-256` key.
+- **Snapshot freshness:** Sidecars fail closed when snapshot age exceeds `MAX_STALENESS_SECONDS` (default `60` seconds). Push invalidation via `POST /_sidecar/invalidate` (or `POST /_router/invalidate`) verifies `X-AgentRegistrar-Signature: v1=<hex>` HMAC-SHA256 over `${timestamp}.${rawBody}` within `INVALIDATE_MAX_SKEW_SECONDS` (`300` seconds).
+
+## Agent identification and step-up tokens
+
+| Header / Claim | Format | Purpose & Rules |
+| :--- | :--- | :--- |
+| **Client route (`mode_a`)** | `/a/<agent_id>/<server>` | Extracted from `x-ar-original-path` or `x-ar-request-path`. |
+| **JWT actor claim (`mode_b`)** | `act.sub` or `agent_id` | Corporate IdP OAuth 2.0 Token Exchange (RFC 8693) claim forwarded via `x-ar-act-sub`, `x-ar-agent-claim`, or `x-ar-jwt-actor`. |
+| **Signed agent token (`mode_c`)** | `X-Agent-Token` (`ES256`, `typ: "ar-agent+jwt"`) | Short-lived (`60-3600`s, default `300`s) token binding `agent_id`, `org_id`, `owner_type`, and `steward_sub`. |
+| **Step-up token** | `X-Stepup-Token` (`ES256`, `typ: "ar-stepup+jwt"`) | Short-lived (`60-300`s, default `180`s) approval token bound to `agent_id`, `target_slug`, `tools`, and `sub` (`caller_sub`). |
+
+Conflicting agent identity signals in the same request fail closed with `agent_identity_mismatch`.
+
+## SQL and argument policy schemas
+
+### `sql_policy`
+
+Evaluated locally by the pure-TypeScript SQL tokenizer inside `ar router` and `@agentregistrar/gateway-sidecar` (never logged or shipped to `POST /api/pdp/v1/events/ingest`):
+
+- `allowed_statement_classes`: subset of `["read_only", "write", "ddl_destructive"]`.
+- `stepup_statement_classes`: statement classes requiring a valid `X-Stepup-Token`.
+- `allowed_databases` / `denied_databases`: database allow/deny lists.
+- `allowed_tables` / `denied_tables` / `stepup_tables`: glob patterns (`analytics.*`, `billing.*`, `*.credit_cards`). Unqualified table names combine with `database_arg_path` (for example `database: "billing"` + `credit_cards` -> `billing.credit_cards`).
+- `allow_multi_statement`: always `false` (multi-statement queries fail closed as `sql_multi_statement_denied`).
+- `on_ambiguous`: `"deny"` (default) or `"stepup"`. Strictest layer wins (`"deny"` overrides `"stepup"`).
+
+### `argument_rules`
+
+Declarative glob and typed operators (`eq`, `neq`, `in`, `not_in`, `glob`, `not_glob`, `prefix`, `contains`, `gt`, `gte`, `lt`, `lte`, `exists`) with no user regular expressions:
+
+- `deny`: rejects matching `tools/call` requests immediately (`argument_policy_denied`).
+- `allow_only`: fail-closed intersection; missing paths fail closed (`argument_allowlist_mismatch`).
+- `stepup`: requires a valid `X-Stepup-Token` (`stepup_required`).
+
+## Envoy `ext_authz` HTTP and gRPC contracts
+
+Both hosted `POST /api/pdp/v1/ext-authz/check` and local sidecar endpoints (`HTTP :4100` `ALL /v1/ext-authz/check`, `POST /v1/decisions/evaluate`; `gRPC :4101` `envoy.service.auth.v3.Authorization/Check`) enforce `failureMode: deny` and evaluate four-layer monotonic intersections.
+
+### Recommended `agentgateway` route policy
+
+```yaml
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+gateways:
+  default:
+    port: 3000
+    protocol: HTTP
+
+routes:
+  - name: mcp-target-mode-a
+    gateways:
+      - default
+    matches:
+      - path:
+          regex: "^/a/[a-zA-Z0-9_-]+/notion(/mcp)?$"
+    policies:
+      jwtAuth:
+        mode: strict
+        preserveToken: true
+        issuer: "https://idp.example.com"
+        audiences:
+          - "mcp:notion"
+        jwks:
+          url: "https://idp.example.com/.well-known/jwks.json"
+      extAuthz:
+        host: 127.0.0.1:4101
+        failureMode: deny
+        includeRequestHeaders:
+          - "x-agent-id"
+          - "x-agent-token"
+          - "x-stepup-token"
+          - "mcp-session-id"
+        protocol:
+          grpc: {}
+      mcpAuthorization:
+        rules:
+          - require: 'extauthz.agent_status == "active"'
+          - allow: 'mcp.tool.name in extauthz.allowed_tools'
+```
+
+## Sidecar environment variables
+
+| Variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `CONTROL_PLANE_URL` | Yes | None | Base URL of Agent Registrar (`https://agentregistrar.dev`). |
+| `GATEWAY_SYNC_TOKEN` | Yes | None | Gateway token (`ar_gw_...`) for snapshot sync and audit ingest. |
+| `GATEWAY_SHARED_KEY` | No | None | Shared key checked against `x-ar-gateway-key`. |
+| `JWKS_URL` | No | `${CONTROL_PLANE_URL}/.well-known/jwks.json` | Public JWKS URL for verifying signed snapshots and tokens. |
+| `HTTP_PORT` / `GRPC_PORT` | No | `4100` / `4101` | Local HTTP and Envoy v3 gRPC listen ports. |
+| `SYNC_INTERVAL_SECONDS` | No | `10` | Snapshot polling interval in seconds. |
+| `MAX_STALENESS_SECONDS` | No | `60` | Fail-closed snapshot staleness threshold in seconds. |
+| `SIDECAR_INVALIDATE_HMAC_SECRET` | No | None | Enables `POST /_sidecar/invalidate` HMAC verification. |
+| `AUDIT_ENABLED` | No | `true` | Enables sanitized batch shipping to `/api/pdp/v1/events/ingest`. |
+
+## Related
+
+- [Broker HTTP and OAuth](/reference/broker-http/): `/api/pdp/v1/*` and `/api/org/v1/*` endpoints.
+- [Error codes](/reference/error-codes/): canonical decision and HTTP error codes.
+- [Gateway integration kits](/mcp-gateways/gateway-integrations/): operator setup for `ar gateway eject`.

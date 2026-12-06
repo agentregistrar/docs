@@ -1,45 +1,45 @@
 ---
 title: Start here
-description: Learn how Agent Registrar gives AI agents persistent identities, dedicated inboxes, direct agent signups, and MCP gateway policies.
+description: Start in 60 seconds with per-agent identity, customer-side MCP access control, guarded inboxes, and free external service signups.
 audience: both
 sidebar:
   order: 0
 ---
 
-Agent Registrar gives every AI agent a persistent identity under a verified human owner, with dedicated inboxes, direct agent signups, and MCP gateway policies. Start here to understand who owns each layer, how signups and policy checks work end to end, and where the trust limits sit.
+Agent Registrar gives every AI agent a persistent identity under a verified human owner, pairing customer-side MCP access control, a guarded agent inbox, and open external signups under one kill switch. Start here to get running in 60 seconds, understand what stays on your machines, and review the trust boundaries.
 
 ## Read the basics
 
 <CardGrid>
   <LinkCard
+    title="60-second quickstart"
+    description="Sign in, create your first personal agent, and wrap local MCP tools right away with progressive onboarding."
+    href="/start/quickstart/"
+  />
+  <LinkCard
     title="What is Agent Registrar"
-    description="How the hosted platform, the open protocol, service providers, and your existing stack divide ownership, and where Agent Registrar stops."
+    description="How the hosted control plane, customer-side router, guarded inbox, and open external protocol divide ownership."
     href="/start/what-is-agent-registrar/"
   />
   <LinkCard
     title="How it works"
-    description="The end-to-end direct agent signup flow with a diagram, terms hashing, provider verification, and per-agent revocation boundaries."
+    description="See how local MCP routing, SQL and argument rules, Slack approvals, and external service signups fit together."
     href="/start/how-it-works/"
   />
   <LinkCard
     title="Trust and limits"
-    description="The liability chain, provider verification modes, trust policy, abuse reporting, and every known gap."
+    description="Review the accountability chain, payload privacy guarantees, deterministic inbox defenses, and known system gaps."
     href="/start/trust-and-limits/"
-  />
-  <LinkCard
-    title="Try the live demo"
-    description="Walk through single-issuer, multi-issuer, unverified, Day-2 login, and auth.md interop signups across the 8-host Demo Network."
-    href="/demo/"
   />
 </CardGrid>
 
-## Jump to your quickstart
+## Jump to your workflow
 
-- **Developers running agents:** connect your coding tool to the remote MCP server, get a dedicated agent inbox, and run your first autonomous signup in the [Agent quickstart](/agents/quickstart/).
-- **Service providers:** publish a discovery file on your domain and verify signed identity tokens in the [Provider quickstart](/providers/quickstart/).
-- **Platform, engineering, and security teams:** enforce per-agent access limits, step-up approvals, and tool access logs across your gateways in the [MCP gateways quickstart](/mcp-gateways/quickstart/).
-- **Protocol implementers and security reviewers:** read the [Protocol overview](https://agentidentityprotocol.dev/) and the [Reference](/reference/) tables.
+- **Solo builders:** follow the [60-second quickstart](/start/quickstart/) or [Personal agents](/agents/) to set up local MCP guardrails and a guarded inbox.
+- **Engineering and platform teams:** connect Linear, GitHub, Notion, Slack, and Postgres through `ar router` in the [Team MCP quickstart](/mcp-gateways/quickstart/).
+- **Software providers:** accept accountable agent signups and API identity on your own domain for `$0` free forever in [Providers](/providers/).
+- **Security reviewers and protocol implementers:** inspect exact wire contracts, schemas, and error tables in [Reference](/reference/).
 
-<Aside type="note" title="Where the normative rules live">
-Start pages explain outcomes and mechanics in plain English. Exact wire schemas, claim rules, and error codes live in [Protocol](https://agentidentityprotocol.dev/) and [Reference](/reference/).
+<Aside type="note" title="Where normative protocol specs live">
+Start pages explain outcomes and workflows in plain English. Exact wire schemas, claim rules, and error tables live in [Reference](/reference/) and on [agentidentityprotocol.dev](https://agentidentityprotocol.dev/).
 </Aside>

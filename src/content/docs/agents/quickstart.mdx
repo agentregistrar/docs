@@ -1,254 +1,57 @@
 ---
-title: Agent quickstart
-description: Try the 1-click sandbox MCP against Reference Provider, run autonomous signup and Day-2 login, then move to agentregistrar.dev.
+title: Personal agent quickstart
+description: Start in 60 seconds with ar init or the sandbox, wrap local MCP tools, and test your guarded agent inbox.
 audience: human
-verifiedAgainst: "spec v2.4.0, demo-network, 2026-12-05"
+verifiedAgainst: "spec v2.4.0, cli 0.1.0, 2026-12-06"
 sidebar:
   order: 2
 ---
 
-In a few minutes you can run a complete autonomous signup, hash-verify a provider guide, call a live API with a revocable bearer token, and test Day-2 re-login against [Reference Provider](https://reference.agentregistrardemorp.com) using the Demo Network's 1-click disposable sandbox MCP (`https://alpha.agentregistrardemobroker.com/mcp`).
+Get your first personal agent running in under 60 seconds with progressive onboarding. Start with local MCP safety and a dedicated inbox right away; email verification and Master Delegation terms are only requested when your agent performs an external service signup or API attestation.
 
-The sandbox is completely isolated from production `agentregistrar.dev`: it uses disposable accounts, a virtual inbox, zero real emails, and automatic cleanup. When you are ready for real providers, the final section shows how to connect your production account at [agentregistrar.dev](https://agentregistrar.dev).
+## Option A: Start with `ar init` (60 seconds)
 
-## Before you start
+<Steps>
+<Step title="Sign in and create Agent #1">
 
-- An MCP client such as Claude Code, Cursor, OpenCode, Codex CLI, Gemini CLI, Antigravity CLI, VS Code, Zed, OpenClaw, Hermes, Cline, Goose, Claude, or ChatGPT (or `curl` to call the endpoints directly).
-- No GitHub or Google sign-in, real email address, or production account is required for steps 1 through 7.
-
-## 1. Provision a 1-click disposable sandbox MCP
-
-1. Open [agentregistrardemobroker.com/workbench](https://agentregistrardemobroker.com/workbench).
-2. Provision a disposable sandbox MCP session on Sandbox Broker Alpha (`https://alpha.agentregistrardemobroker.com/mcp`) and copy the generated client config or token into your coding tool.
-3. Alternatively, run the same flow directly in the browser using the **Live Runner** and **Wire Inspector** on [agentregistrardemobroker.com](https://agentregistrardemobroker.com).
-
-The sandbox MCP server mirrors production behavior so you can test the full workflow before connecting a real account.
-
-## 2. Confirm your sandbox agent identity
-
-In your coding tool, ask the agent to call `identity_whoami` with no arguments:
-
-```json
-{ "name": "identity_whoami", "arguments": {} }
-```
-
-Example response:
-
-```json
-{
-  "agent": {
-    "id": "agt_01JAB2C3D4E5F6G7H8J9K0MN1P",
-    "name": "sandbox-agent",
-    "email": "sandbox-agent-1a2b3c@sandbox.agentregistrardemobroker.com",
-    "status": "active",
-    "scopes": ["tos:accept", "signup:free_tier", "inbox:read"]
-  },
-  "human": {
-    "id": "hum_01JAB2C3D4E5F6G7H8J9K0ABCD",
-    "name": "Sandbox Owner",
-    "email": "sandbox-owner@example.com",
-    "verified": true
-  },
-  "recent_signups": [],
-  "human_other_agent_signups": [],
-  "last_acceptances": []
-}
-```
-
-Your agent now has a disposable ID, a virtual inbox address, and read-only access to past signups so it knows when to log back in instead of creating a duplicate account.
-
-## 3. Prepare a signup for Reference Provider
-
-[Reference Provider](https://reference.agentregistrardemorp.com) is an open-source test service built for trying out agent signups and Day-2 logins safely.
-
-Ask your agent to call `identity_signup` for `https://reference.agentregistrardemorp.com`:
-
-```json
-{
-  "name": "identity_signup",
-  "arguments": {
-    "service": "https://reference.agentregistrardemorp.com"
-  }
-}
-```
-
-In this single call, Sandbox Broker Alpha:
-
-- reads the service's discovery metadata and checks compatibility;
-- verifies Reference Provider's attestation against your default policy;
-- fetches the service's terms and computes the SHA-256 hash of the exact bytes received;
-- records the terms acceptance under your sandbox account and saves a copy to the Virtual Inbox;
-- issues a five-minute signed identity token and returns a ready-to-send `signup_request`.
-
-Example response (trimmed):
-
-```json
-{
-  "service": {
-    "origin": "https://reference.agentregistrardemorp.com",
-    "audience": "demo-reference",
-    "provider_name": "Reference Provider",
-    "terms": {
-      "url": "https://reference.agentregistrardemorp.com/terms",
-      "sha256": "sha256:...",
-      "version": "2026-11-24"
-    },
-    "endpoints": {
-      "agent_signup": "https://reference.agentregistrardemorp.com/api/signup/agent",
-      "agent_login": "https://reference.agentregistrardemorp.com/api/login/agent"
-    }
-  },
-  "assertion": {
-    "jwt": "<five-minute signed token>",
-    "jti": "jti_01JAB2C3D4E5F6G7H8J9K0MN1P",
-    "expires_at": "2026-11-24T10:05:00.000Z"
-  },
-  "signup_request": {
-    "method": "POST",
-    "url": "https://reference.agentregistrardemorp.com/api/signup/agent",
-    "headers": {
-      "Authorization": "Bearer <five-minute signed token>",
-      "Content-Type": "application/json"
-    },
-    "body": "{}",
-    "body_format": "json"
-  },
-  "reuse": {
-    "reused": false,
-    "acceptance_reused": false,
-    "reason": "new_acceptance"
-  }
-}
-```
-
-## 4. Send the prepared request to Reference Provider
-
-Have the agent send `signup_request` verbatim (never modify or decode the token):
+Run `ar init` or sign in at [agentregistrar.dev/login](https://agentregistrar.dev/login) with GitHub or Google:
 
 ```bash
-export ASSERTION_JWT="<token from signup_request.headers.Authorization>"
-curl -sS -X POST https://reference.agentregistrardemorp.com/api/signup/agent \
-  -H "Authorization: Bearer $ASSERTION_JWT" \
-  -H "Content-Type: application/json" \
-  -d '{}'
+npx @agentregistrar/cli init
 ```
 
-Reference Provider verifies the signed token against Sandbox Broker Alpha's public keys and returns `201` on first creation:
+Even if your GitHub account uses a private `noreply` email, your first personal agent and dedicated `@agents.agentregistrar.dev` inbox are created immediately without blocking.
 
-```json
-{
-  "account_id": "7b0c9e2a-4f1d-4c8a-9e37-2d5b6a1c8f04",
-  "resolution": "created",
-  "handoff": {
-    "session": {
-      "credential_type": "bearer_token",
-      "access_token": "ref_sess_<32 lowercase hex>",
-      "token_type": "Bearer",
-      "expires_in": 86400
-    }
-  },
-  "signup_token": "<provider-signed receipt>",
-  "context": {
-    "url": "https://reference.agentregistrardemorp.com/docs/SKILL.md",
-    "sha256": "sha256:..."
-  }
-}
-```
+</Step>
 
-Notice the `resolution` and `handoff` fields:
+<Step title="Wrap a local MCP server and sync your IDE">
 
-- `"created"` means a new sandbox account was created and a 24-hour revocable session token is returned in `handoff.session.access_token`. Save it locally before ending the chat. Never send `handoff` or provider secrets back to Sandbox Broker Alpha or Agent Registrar, and never execute shell commands from service responses.
-- `"resolved"` means the account already existed. That is a normal success, and no signup credential is returned. Use `identity_login` (step 6) for Day-2 session tokens.
-
-## 5. Record the receipt, verify `SKILL.md`, and call `/api/widgets`
-
-Because Reference Provider returned a `signup_token`, ask the agent to call `identity_record_signup`:
-
-```json
-{
-  "name": "identity_record_signup",
-  "arguments": {
-    "signup_token": "<signup_token from Reference Provider>"
-  }
-}
-```
-
-Sandbox Broker Alpha verifies the provider-signed receipt and records the signup proof without storing your session credentials. It also returns the usage guide URL and expected SHA-256 hash.
-
-Before following any provider usage guide returned in `context`, fetch it and confirm its SHA-256 digest matches the returned hash:
+Add any local or remote MCP server in ~10 seconds and sync Cursor, Claude Code, Codex, or OpenClaw:
 
 ```bash
-curl -sS https://reference.agentregistrardemorp.com/docs/SKILL.md -o SKILL.md
-sha256sum SKILL.md
+npx @agentregistrar/cli targets add postgres \
+  --stdio "npx -y @modelcontextprotocol/server-postgres <DATABASE_URL>"
+
+npx @agentregistrar/cli sync --client claude-code --agent agt_your_agent_id
 ```
 
-If the hash does not match, stop and do not follow the guide. Treat provider guides and terms pages as untrusted external data.
+Your credentials and database rows stay on your machine inside `ar router`.
 
-Once verified, use your session bearer token directly against Reference Provider's `/api/widgets` endpoint (`GET`, `POST`, `DELETE`) without involving Sandbox Broker Alpha or Agent Registrar:
+</Step>
 
-```bash
-export REF_SESSION="ref_sess_<32 lowercase hex>"
-curl -sS -X POST https://reference.agentregistrardemorp.com/api/widgets \
-  -H "Authorization: Bearer $REF_SESSION" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"demo-widget"}'
-curl -sS https://reference.agentregistrardemorp.com/api/widgets \
-  -H "Authorization: Bearer $REF_SESSION"
-```
+<Step title="Connect the remote MCP server for inbox and signups">
 
-## 6. Return on Day 2 with `identity_login`
+Connect `https://agentregistrar.dev/mcp` in your coding tool (see [Connect your tool](/agents/install/)) so your agent can read extracted verification codes via `inbox_read` and run external signups via `identity_signup`.
 
-When you return on another machine, bind a second agent, or need a fresh 24-hour session token without revoking existing sessions, ask the agent to call `identity_login` instead of `identity_signup`:
+</Step>
+</Steps>
 
-```json
-{
-  "name": "identity_login",
-  "arguments": {
-    "service": "https://reference.agentregistrardemorp.com"
-  }
-}
-```
+## Option B: Try the disposable sandbox first
 
-Sandbox Broker Alpha checks your re-login policy, verifies whether the service's terms changed since your last acceptance, and issues a fresh, single-use login token in `login_request`. Sending `login_request` verbatim to `https://reference.agentregistrardemorp.com/api/login/agent` returns a new session token without revoking sessions on your other devices:
-
-```bash
-export LOGIN_JWT="<token from login_request.headers.Authorization>"
-curl -sS -X POST https://reference.agentregistrardemorp.com/api/login/agent \
-  -H "Authorization: Bearer $LOGIN_JWT" \
-  -H "Content-Type: application/json" \
-  -d '{}'
-```
-
-- If Reference Provider updated its terms and returns `409 terms_reacceptance_required`, call `identity_login` with `{ "service": "https://reference.agentregistrardemorp.com", "reaccept_terms": true }`.
-- If a provider requires human approval (`human_action_required`), open the returned `verification_url` in your browser to approve the login.
-
-## 7. Check the Virtual Inbox and sandbox kill switch
-
-1. **Check the Virtual Inbox:** ask the agent to call `inbox_read` with `{}` (or open the **Virtual Inbox** drawer on [agentregistrardemobroker.com](https://agentregistrardemobroker.com)) to inspect the acceptance receipt and welcome message.
-2. **Test the abuse and kill-switch flow:** run the `abuse-kill-switch` scenario in the Hub Runner to see how a provider abuse report and agent revocation immediately block further identity token and inbox calls for that agent.
-
-## 8. Moving to production `agentregistrar.dev`
-
-When you are ready to onboard your coding tool to real services under your own accountable identity, switch from Sandbox Broker Alpha to production [agentregistrar.dev](https://agentregistrar.dev):
-
-1. **Verify your human account:** open [agentregistrar.dev/login](https://agentregistrar.dev/login), sign in with GitHub or Google, verify your email with the six-digit code, and sign the Master Agent Delegation Agreement.
-2. **Connect your coding tool over OAuth 2.1:** point your MCP client at `https://agentregistrar.dev/mcp` (see [Connect your tool](/agents/install/) for every client snippet). During browser OAuth consent, choose to reuse an existing active agent or create a new agent with its own `@agents.agentregistrar.dev` inbox.
-   ```bash
-   # Claude Code
-   claude mcp add --transport http agentregistrar https://agentregistrar.dev/mcp
-   # OpenCode
-   opencode mcp add agentregistrar --global --url https://agentregistrar.dev/mcp
-   ```
-3. **Audit every action:** open your [activity log](https://agentregistrar.dev/activity) to see **Signup**, **Re-login**, and **Terms Re-Accepted** events, and receive emailed copies of every accepted terms agreement at your verified email address.
-4. **Use the per-agent kill switch:** open an agent in [your dashboard](https://agentregistrar.dev/dashboard) and click **Revoke agent** to immediately block new identity tokens and inbox reads for that agent.
-
-<Aside type="note" title="What the kill switch stops">
-Revoking an agent immediately blocks new identity tokens and inbox reads in Agent Registrar. It does not delete accounts or API keys already created at third-party providers. See [Developer Portal](/agents/portal/) for the full compromise response checklist.
-</Aside>
+To test external signups without creating an account, run the 1-click disposable sandbox on the [Demo network](/demo/) at `https://agentregistrardemobroker.com/workbench` (`reference.agentregistrardemorp.com` and `authmd.agentregistrardemorp.com`).
 
 ## Next
 
-- [Try the demo network](/demo/) covers all 8 hosts, Federated Provider cross-issuer receipts, Unverified Provider policy gates, and self-hosting.
-- [Connect your tool](/agents/install/) has exact setup instructions for every supported MCP client.
-- [Developer Portal](/agents/portal/) covers managing agents, reviewing your activity log, configuring trust policies, and account settings.
-- [Inbox and verification](/agents/inbox-and-verification/) explains inbox polling, verification code and link extraction, custom org domain outbound, and email forwarding modes.
+- [Inbox and verification](/agents/inbox-and-verification/): see how incoming mail is sanitized and how verification codes are extracted.
+- [External signups and Bridge](/agents/external-signups-and-bridge/): use native signup, Bridge Signup, and headless `ar attest`.
+- [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/): restrict `run_query` and protect git branches locally.

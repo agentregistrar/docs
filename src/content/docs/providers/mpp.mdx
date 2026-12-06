@@ -121,6 +121,15 @@ const response = await mppx.fetch("https://api.example.com/v1/query", {
 
 Always pass an explicit origin list in `scope` so `Identity-Attestation` headers are only sent to intended origins. `mppx/client` also strips `Identity-Attestation` automatically on cross-origin redirects.
 
+### Headless CLI prover (`ar attest`)
+
+For shell scripts, cron jobs, and non-MCP CLI workflows, use `@agentregistrar/cli` to mint a scoped headless token and request origin-bound attestations directly:
+
+```bash
+npx @agentregistrar/cli auth token --scope attest --agent agt_your_agent_id
+npx @agentregistrar/cli attest https://api.example.com --agent agt_your_agent_id --header
+```
+
 ## Attestation token contract
 
 Agent Registrar signs MPP attestations with its active Ed25519 key published at `/.well-known/jwks.json` (`ES256` keys in the same JWKS are skipped by `mppx`):

@@ -1,0 +1,107 @@
+---
+title: SQL and argument policies
+description: Scope generic run_query tools to read-only SELECTs off sensitive tables and enforce argument rules on GitHub, Linear, and Slack.
+audience: both
+verifiedAgainst: "cli 0.1.0, 2026-12-06"
+lastUpdated: 2026-12-06
+sidebar:
+  order: 3
+---
+
+Most real MCP servers expose broad multi-purpose tools such as `run_query(sql)` on Postgres or `git_push` on GitHub. Tool-name allowlists alone force an all-or-nothing choice: allowing `run_query` risks `DROP TABLE` or `SELECT * FROM billing.credit_cards`, while denying it breaks read analytics.
+
+Agent Registrar solves this inside customer-side `ar router` (and the in-VPC sidecar) by inspecting SQL statements, referenced tables, and tool arguments locally before a call ever reaches your upstream MCP server.
+
+## How SQL statement and table scoping works
+
+When `ar targets add` discovers a generic SQL tool (`run_query`, `query`, `execute_sql`, `sql_query`, `run_sql`, `exec_sql`, `db_query`), it tags the tool as a SQL query capability and records its query and optional database argument paths.
+
+In `read` mode, `ar router` keeps `run_query` visible to the model (appending a read-only SQL scope note) and runs a fail-closed SQL inspector locally on every call:
+
+| SQL statement class | Included statements | Typical policy |
+| :--- | :--- | :--- |
+| `read_only` | `SELECT`, `WITH ... SELECT`, non-mutating `EXPLAIN`, `SHOW`, `DESCRIBE`, `VALUES`, `TABLE` | Allowed in `read` mode |
+| `write` | `INSERT`, `UPDATE`, `MERGE`, `UPSERT`, `SELECT ... INTO` | Denied in `read` mode, or gated behind step-up approval |
+| `ddl_destructive` | `DROP`, `TRUNCATE`, `ALTER`, `DELETE`, `GRANT`, `REVOKE`, `COPY`, `ATTACH`, `CREATE`, `EXEC`, `CALL`, `DO` | Denied by default or gated behind strict approval |
+| `multi_statement` / `ambiguous` | Stacked `;` statements, unclosed comments/quotes, CTE write smuggling, file/network functions | Always denied fail-closed |
+
+### Defense against SQL smuggling
+
+The SQL inspector tokenizes the full query stream rather than trusting the leading keyword:
+
+- **CTE smuggling blocked:** `WITH x AS (DELETE FROM users RETURNING *) SELECT * FROM x` starts with `WITH` and ends with `SELECT`, but is classified as `ddl_destructive` and denied.
+- **Multi-statement blocked:** `SELECT 1; DROP TABLE users` is classified as `multi_statement` and rejected.
+- **Database + unqualified table resolution:** If the tool passes `database: "billing"` alongside `SELECT * FROM credit_cards`, the inspector qualifies it as `billing.credit_cards` so `billing.*` deny rules cannot be bypassed.
+
+### Example SQL policy
+
+Scope an `analytics-bot` or `oncall-triage` agent to read-only analytics while blocking billing and PII tables:
+
+```json
+{
+  "sql_policy": {
+    "allowed_statement_classes": ["read_only"],
+    "allowed_tables": ["analytics.*", "public.orders"],
+    "denied_tables": ["billing.*", "pii.*", "*.credit_cards", "users.secrets"],
+    "stepup_tables": ["public.audit_exports"],
+    "allow_multi_statement": false,
+    "on_ambiguous": "deny"
+  }
+}
+```
+
+Organization, team, and agent rules compose monotonically: lower layers can only intersect (`allowed_tables`) or add (`denied_tables`, `stepup_tables`) restrictions, never widen access.
+
+## Generic tool argument rules
+
+For non-SQL MCP servers such as GitHub, Linear, Notion, and Slack, declarative argument rules evaluate dot-paths in tool arguments locally using safe typed and glob operators (`eq`, `neq`, `in`, `not_in`, `glob`, `not_glob`, `prefix`, `contains`, `gt`, `gte`, `lt`, `lte`, `exists`).
+
+Three rule actions are supported:
+
+- **`deny`:** Rejects matching calls immediately.
+- **`allow_only`:** Fail-closed constraint requiring every matching condition to evaluate true (missing argument paths fail closed).
+- **`stepup`:** Pauses the call and triggers a Slack, Telegram, or web approval card before forwarding.
+
+### Practical examples across common stacks
+
+```json
+[
+  {
+    "id": "protect-main-release-branches",
+    "tool_pattern": "git_push",
+    "when": [{ "path": "branch", "op": "in", "value": ["main", "master", "release/*"] }],
+    "action": "deny",
+    "reason": "Direct agent pushes to protected branches are blocked"
+  },
+  {
+    "id": "stepup-linear-deletes",
+    "tool_pattern": "linear_delete_*",
+    "when": [{ "path": "issue_id", "op": "exists", "value": true }],
+    "action": "stepup",
+    "reason": "Deleting Linear issues requires maintainer approval"
+  },
+  {
+    "id": "scope-notion-workspace",
+    "tool_pattern": "notion_*",
+    "when": [{ "path": "workspace_id", "op": "eq", "value": "ws_engineering" }],
+    "action": "allow_only",
+    "reason": "Agent is restricted to the engineering Notion workspace"
+  },
+  {
+    "id": "stepup-slack-non-eng-channels",
+    "tool_pattern": "slack_post_message",
+    "when": [{ "path": "channel", "op": "not_glob", "value": "#eng-*" }],
+    "action": "stepup",
+    "reason": "Posting outside #eng-* requires human confirmation"
+  }
+]
+```
+
+## Audit privacy boundary
+
+Only sanitized metadata is emitted to `/org/audit`: the matched rule ID, SQL statement class (`read_only`, `write`, `ddl_destructive`), and normalized table names. Raw SQL text, literal values, and tool arguments remain exclusively inside your local `ar router` memory.
+
+## Next
+
+- [Approvals, breakers, and audit](/mcp-gateways/approvals-and-audit/): wire Slack or Telegram step-up cards for `stepup` rules and inspect circuit breakers.
+- [Organizations, teams, and agents](/mcp-gateways/organizations-and-agents/): see how org, team, and agent policies intersect.

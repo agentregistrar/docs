@@ -1,109 +1,105 @@
 ---
 title: Organizations, teams, and agents
-description: Manage Organization roles, verified-domain OAuth auto-join, Personal and Service agents, Maintainers, and four-layer access policies.
+description: Manage organizations, teams, personal and service agents, maintainers, Org API keys, and four-layer permission intersections.
 audience: both
-verifiedAgainst: "gateway-cli 0.1.0, gateway-sidecar 0.1.0, 2026-12-05"
+verifiedAgainst: "cli 0.1.0, gateway-sidecar 0.1.0, 2026-12-06"
 sidebar:
-  order: 3
+  order: 4
 ---
 
-Manage Organization membership, verified-domain OAuth auto-join, Team boundaries, Personal agent and Service agent ownership, four-layer access policy rules, agent identification methods, and the single-agent kill switch for Agent Registrar for MCP Gateways.
+Manage Organization membership, verified-domain OAuth auto-join, Team boundaries, Personal agent and Service agent ownership, Org API keys, four-layer monotonic access, SQL, and argument policies, and the single-agent kill switch.
 
 ## Before you start
 
 - Sign in to Agent Registrar with a verified email address.
-- Create or join an Organization at [agentregistrar.dev/org](https://agentregistrar.dev/org) (`/org`).
-- Have DNS management access for your corporate domain if you plan to enable OAuth auto-join.
+- Create or join an Organization on **Team (`$99/mo` flat for unlimited developers, up to 50 agents)** or **Scale (`$299/mo`, unlimited agents)** at [agentregistrar.dev/org](https://agentregistrar.dev/org) (`/org`).
+- Have DNS management access for your corporate domain if you plan to enable OAuth auto-join or custom email domains.
 
 ## Organizations and roles
 
-Manage Organization settings, membership, and teams at `/org`. Every member holds one of three Organization roles:
+Manage Organization settings, membership, and teams at `/org` or via `@agentregistrar/cli` (`ar org`, `ar teams`, `ar agents`). Every member holds one of three roles:
 
 | Role | Capabilities |
 | :--- | :--- |
-| `owner` | Full control over Organization settings, verified domains, billing, member roles, Team groups, Gateway registrations, and access policy rules. |
-| `admin` | Manages members, invitations, Team groups, Gateway keys, MCP server catalogs, access limit rules, and step-up approval decisions. |
+| `owner` | Full control over Organization settings, verified domains, billing, member roles, Team groups, MCP targets, Gateway registrations, Org API keys, and access policy rules. |
+| `admin` | Manages members, invitations, Team groups, MCP targets, Gateway keys, SQL and argument rules, and step-up approval decisions. |
 | `member` | Registers and manages their own Personal agent identities, adds self-tightening rules on their own Personal agent, and calls Service agent identities permitted by allowed callers. |
 
-To invite a member manually, open the members panel on `/org`, create an email invitation with the chosen role, and share the `/org/invite/<token>` link. The recipient signs in and accepts the invitation at `/org/invite/<token>`.
+Invite your whole engineering team with zero per-seat fees on Team (`$99/mo` flat), or enable verified-domain OAuth auto-join so teammates join automatically.
 
 ## Verified-domain OAuth auto-join
 
-Let employees with a verified corporate email domain join your Organization automatically on OAuth sign-in:
-
-1. Open Organization settings at `/org` and add your corporate domain hostname (for example, `acme.com`).
-2. Publish the generated DNS TXT verification record at your DNS provider:
+1. Open Organization settings at `/org` and add your corporate domain (for example `acme.com`).
+2. Publish the generated DNS TXT verification record:
    - Record name: `_agentregistrar-org.<domain>`
    - Record value: `agentregistrar-org-verify=<token>`
 3. Select **Verify DNS** on `/org` once the TXT record propagates.
-4. Enable `auto_join_enabled` for the verified domain and set `required_oauth_provider` to `google`, `github`, or `any`.
-
-When `auto_join_enabled` is enabled, users signing in through the required OAuth provider with a verified email on that domain join the Organization automatically as `member`.
+4. Enable `auto_join_enabled` and set `required_oauth_provider` to `google`, `github`, or `any`.
 
 To configure a custom organization email domain on `/org` for governed outbound agent mail, see [Organization custom domain email](/agents/portal/#organization-custom-domain-email-org).
 
 ## Teams and team access limits
 
-Group shared workflows and callers in the teams panel on `/org`:
+Group shared workflows and callers in the teams panel on `/org` (or via `ar teams`):
 
 - Each Team member holds either `lead` or `member`.
-- Set a Team access limit (`none`, `read`, or `write`) and Team-level denied tools (`denied_tools`) globally or per MCP server.
-- Every Service agent owned by a Team inherits that Team's access limit and denied-tool restrictions.
+- Set a Team access limit (`none`, `read`, or `write`), Team-level `denied_tools`, `sql_policy`, and `argument_rules` globally or per MCP server.
+- Every Service agent owned by a Team inherits and intersects that Team's ceilings automatically.
 
 ## Personal agents vs. Service agents
 
 Choose between individual ownership and shared team ownership when registering an agent:
 
-- **Personal agent:** Owned by one verified human (`owner_human_sub`) and usable only by that owner. Requests from any other human caller fail closed with `owner_mismatch`. Organization `member` accounts can add self-tightening access policy rules on their own Personal agent, but they cannot relax Organization or Team rules.
-- **Service agent:** Owned by a Team rather than an individual user. A Service agent requires an active verified human Maintainer (`steward_human_id`) and restricts invocations via allowed callers (`allowed_caller_subjects` or membership in the owning Team). If the Maintainer or owning Team is missing or inactive, policy checks fail closed with `missing_accountable_steward`.
+- **Personal agent:** Owned by one verified human (`owner_human_sub`) and usable only by that owner. Requests from any other human caller fail closed with `owner_mismatch`. Organization `member` accounts can add self-tightening rules on their own Personal agent without relaxing Organization or Team ceilings.
+- **Service agent:** Owned by a Team (such as `oncall-triage` or `pr-reviewer`) rather than an individual user. A Service agent requires an active verified human Maintainer (`steward_human_id`) and restricts invocations via allowed callers (`allowed_caller_subjects` or membership in the owning Team). Missing or inactive Maintainers fail closed with `missing_accountable_steward`.
 
 ## Four-layer access policy intersection
 
-Every access policy evaluates a strict four-layer intersection with zero privilege escalation (`none < read < write`):
+Every access, SQL, and argument policy evaluates a strict four-layer monotonic intersection (`none < read < write`), where lower layers can only narrow permissions and never widen them:
 
 ```text
-effective_access = min(Allowed callers (caller_scopes), Organization Access limit, Team Access limit, Agent Access policy)
+effective_access = min(Allowed callers (caller_scopes), Organization ceiling, Team ceiling, Agent policy)
 ```
 
-- **Allowed callers (`caller_scopes`):** Scopes carried by the upstream IdP caller token (`<server>:read` or `<server>:write`).
-- **Organization access limit:** Org-wide baseline access limit and rules for the MCP server.
-- **Team access limit:** Team-level access limit applied to Service agent identities owned by that Team.
-- **Agent access policy:** Per-agent access limit (`none`, `read`, or `write`).
+- **Allowed callers (`caller_scopes`):** Scopes carried by the human caller identity (`<server>:read` or `<server>:write`).
+- **Organization ceiling:** Org-wide baseline access limit, `sql_policy`, `argument_rules`, denied tools, and step-up rules.
+- **Team ceiling:** Team-level limits and rules applied to Service agents owned by that Team.
+- **Agent policy:** Per-agent limits (`none`, `read`, or `write`) and rules.
 
-Tool classification is fail-closed: an MCP server tool in the synced catalog is classified as `read` only when `readOnlyHint === true` and `destructiveHint !== true`. Any other tool, including unannotated tools, defaults to `write`.
+Monotonic narrowing applies across every rule dimension:
 
-Denied tools (`denied_tools`), denied resources or databases (`denied_databases`), and step-up tools (`stepup_tools`) accumulate monotonically across all matching layers. Any layer can also enable `require_signed_agent_token`, and no lower layer can remove restrictions set by a higher layer.
+- **Denied and step-up lists (`denied_tools`, `denied_databases`, `denied_tables`, `stepup_tools`, `stepup_tables`, `stepup_statement_classes`):** Union across all matching layers.
+- **Allowlists (`allowed_tools`, `allowed_databases`, `allowed_tables`, `allowed_statement_classes`):** Intersect across all matching layers.
+- **Argument rules (`argument_rules`):** `deny` and `stepup` rules union across layers, while `allow_only` rules intersect (all matching `allow_only` rules must pass; missing argument paths fail closed).
+- **Ambiguous SQL handling (`sql_policy.on_ambiguous`):** Strictest setting wins (`"deny"` overrides `"stepup"`).
 
 ## Agent identification methods
 
-Gateways identify the calling agent using any of three methods, with fail-closed conflict detection (`agent_identity_mismatch`) if multiple signals are present and disagree:
+Both customer-side `ar router` and Scale in-VPC gateways identify the calling agent consistently, rejecting conflicting signals fail-closed (`agent_identity_mismatch`):
 
 | Method | Signal | Typical use |
 | :--- | :--- | :--- |
-| **Client route** | Path prefix `/a/<agent_id>/<server>` | Interactive MCP clients that authenticate with an OAuth user token |
-| **JWT actor claim** | `act.sub` (or `agent_id`) in the caller JWT | Corporate IdP OAuth 2.0 Token Exchange (RFC 8693) |
-| **Signed agent token** | `ES256` `X-Agent-Token` header (60-3600s TTL, default 300s), paired with optional `X-Agent-Id` or enforced via `require_signed_agent_token` | Headless runners, CI jobs, and shared `/mcp/<server>` routes |
+| **Client route / Router profile** | `--agent <id>` in `ar router` or path prefix `/a/<agent_id>/<server>` | Interactive coding tools (`cursor`, `claude-code`, `codex`, `openclaw`) |
+| **JWT actor claim** | Actor claim inside your corporate IdP token | Enterprise IdP token exchange |
+| **Signed agent token** | Short-lived signed agent header + `X-Agent-Id` | Headless runners, CI jobs, and shared gateway routes |
 
-Enable `require_signed_agent_token` on an access policy rule to require cryptographic proof from `X-Agent-Token` even when the caller connects through a client route or presents a JWT actor claim.
+For exact JWT headers, claims (`act.sub`, `X-Agent-Token`), and RFC references, see [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/).
 
 ## Single-agent kill switch
 
-Suspend or revoke a single agent from `/agents/<id>` or `/org` to shut down its access immediately:
-
-- Both external autonomous signups and internal MCP gateway policy checks reject calls for that agent (`agent_revoked` or `agent_suspended`).
-- The human owner's or Maintainer's corporate IdP session and all other agents in the Organization continue operating without interruption.
+Suspend or revoke a single agent from `/agents/<id>`, `/org`, or `ar agents revoke <id>` to shut down its access immediately across `ar router`, gateways, guarded inbox access, and external signups without disrupting the Maintainer's IdP session or other agents.
 
 ## Verify
 
-1. Confirm in the members and teams panels on `/org` that every Service agent has an active Maintainer and valid allowed callers.
-2. Open `/agents/<id>` to review the computed effective access limit, denied tools, and step-up rules for each MCP server.
-3. Run `npx @agentregistrar/gateway-cli doctor` against your Gateway as shown in [Gateway integration kits](/mcp-gateways/gateway-integrations/), then confirm allow and deny decisions appear in the tool access log at `/org/audit`.
+1. Confirm in `/org` (or `ar agents list --json`) that every Service agent has an active Maintainer and valid allowed callers.
+2. Open `/agents/<id>` or run `npx @agentregistrar/cli policies explain --agent <id> --target <slug> --tool <tool> --json` to inspect effective limits, SQL policies, and argument rules.
+3. Run `npx @agentregistrar/cli gateway doctor` (for gateways) or confirm decisions appear in `/org/audit` or via `ar audit decisions --json`.
 
 ## Troubleshooting
 
-- **`owner_mismatch`:** The caller's `sub` does not match `owner_human_sub` on a Personal agent, or the caller is not authorized in allowed callers (`allowed_caller_subjects` or owning Team membership) on a Service agent. Update Team membership or allowed callers, or call with the owning human's token.
-- **`missing_accountable_steward`:** A Service agent does not have an active verified human Maintainer (`steward_human_id`) or owning Team. Assign an active Organization member as Maintainer on `/agents/<id>` or `/org`.
-- **`agent_identity_mismatch`:** Multiple identification signals were sent in the same request (for example, `/a/<agent_id>/<server>` plus a differing `act.sub` claim, `X-Agent-Id`, or `X-Agent-Token`) and resolved to different agent IDs. Send one consistent agent ID across path, headers, and JWT claims.
-- **`agent_revoked` or `agent_suspended`:** The single-agent kill switch was triggered for the agent on `/agents/<id>` or `/org`. Re-activate the agent if intended, or move the workload to another active agent.
+- **`owner_mismatch`:** The caller does not match `owner_human_sub` on a Personal agent, or is not in allowed callers on a Service agent.
+- **`missing_accountable_steward`:** A Service agent has no active verified human Maintainer or owning Team. Assign an active Organization member as Maintainer on `/agents/<id>` or `/org`.
+- **`agent_identity_mismatch`:** Multiple agent identity signals disagreed in the same request. Send one consistent agent ID across path, headers, and claims.
+- **`agent_revoked` or `agent_suspended`:** The single-agent kill switch is active on `/agents/<id>` or `/org`.
 
-See [Agent Registrar for MCP Gateways](/mcp-gateways/) for architecture overview and [Trust and limits](/start/trust-and-limits/) for accountability boundaries.
+See [MCP access and teams](/mcp-gateways/) for overview and [Trust and limits](/start/trust-and-limits/) for accountability boundaries.
