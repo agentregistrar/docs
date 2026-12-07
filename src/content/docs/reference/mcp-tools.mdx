@@ -1,17 +1,17 @@
 ---
 title: MCP server and tools
-description: All seven broker MCP tools with input and output schemas, annotations, side effects, retry rules, errors, and static resources.
+description: All eight broker MCP tools with input and output schemas, annotations, side effects, retry rules, errors, and static resources.
 audience: both
 verifiedAgainst: "spec v2.4.0, mcp 1.2.0, 2026-12-05"
 sidebar:
   order: 2
 ---
 
-The broker exposes seven tools over the Model Context Protocol (MCP) at
-`https://agentregistrar.dev/mcp`: four identity tools (`identity_whoami`,
-`identity_signup`, `identity_login`, `identity_record_signup`) and three
-inbox tools (`inbox_read`, `inbox_reply`, `inbox_draft`). This page is the
-schema and behavior lookup table.
+The broker exposes eight tools over the Model Context Protocol (MCP) at
+`https://agentregistrar.dev/mcp`: five identity tools (`identity_whoami`,
+`identity_signup`, `identity_login`, `identity_record_signup`, `identity_attest`)
+and three inbox tools (`inbox_read`, `inbox_reply`, `inbox_draft`). This page is
+the schema and behavior lookup table.
 
 For the transport and OAuth 2.1 flow that issues bearer tokens, see [Broker HTTP
 and OAuth](/reference/broker-http/). For the complete error catalog, see [Error
@@ -30,7 +30,7 @@ codes](/reference/error-codes/).
   instructions below.
 - **Discovery manifests:** `/.well-known/mcp.json` and
   `/.well-known/mcp/server-card.json` expose `title` `"Agent Registrar"`.
-- **`tools/list`:** Returns seven tools.
+- **`tools/list`:** Returns eight tools.
 - **`resources/list`:** Returns four static `text/markdown` resources.
 
 ```bash
@@ -136,6 +136,7 @@ Parse `content[0].text` as JSON before reading `error.code`. `code`,
 | [`identity_signup`](#identity_signup) | Identity | `false` | `false` | `true` | `true` | yes |
 | [`identity_login`](#identity_login) | Identity | `false` | `false` | `false` | `true` | yes |
 | [`identity_record_signup`](#identity_record_signup) | Identity | `false` | `false` | `true` | `true` | yes |
+| [`identity_attest`](#identity_attest) | Identity | `false` | `false` | `false` | `false` | yes |
 | [`inbox_read`](#inbox_read) | Inbox | `true` | `false` | `true` | `false` | no |
 | [`inbox_reply`](#inbox_reply) | Inbox | `false` | `false` | `false` | `true` | no |
 | [`inbox_draft`](#inbox_draft) | Inbox | `false` | `false` | `false` | `true` | no |
@@ -458,6 +459,52 @@ Returned as both JSON text and `structuredContent`:
 }
 ```
 
+## identity_attest
+
+Title: "Mint MPP request-identity attestation". Mints a short-lived Ed25519
+`mpp-attestation+jwt` bound to an HTTP origin (`audience`) and a pairwise human
+reference (`uid`: `href_<32hex>`) for Machine Payments Protocol (MPP) requests.
+Enforces just-in-time progressive onboarding step-up (`jit_stepup_required`) if
+verified non-noreply email or Master Delegation ToS acceptance is not yet
+completed.
+
+### `identity_attest` inputs
+
+| Field | Type | Required | Rule |
+| :--- | :--- | :-: | :--- |
+| `audience` | string | yes | Target HTTP origin (`https://` or localhost `http://`, `1` to `2048` chars). |
+| `ttl_seconds` | integer | no | Optional attestation lifetime in seconds (`60` to `3600`, default `300`). |
+
+### `identity_attest` result
+
+Returned as both JSON text and `structuredContent`:
+
+| Key | Type | Meaning |
+| :--- | :--- | :--- |
+| `ok` | boolean | Always `true`. |
+| `audience` | string | Normalized target origin string. |
+| `agent_id` | string | Active agent id (`agt_...`). |
+| `attestation` | string | Signed Ed25519 `mpp-attestation+jwt` carrying pairwise `uid` (`href_<32hex>`). |
+| `expires_at` | integer | Expiration timestamp in Unix seconds. |
+| `jti` | string | Unique attestation identifier. |
+| `header` | string | Ready-to-send `Identity-Attestation: <attestation>` header value. |
+
+**Side effects:** none (`{}`). **Retry:** safe to call again for a fresh
+attestation (each call issues a new `jti`; `idempotentHint: false`).
+**Errors:** `human_suspended`, `jit_stepup_required`, `discovery_invalid`,
+`agent_revoked`, `internal_error` (retryable).
+
+### `identity_attest` example
+
+Input:
+
+```json
+{
+  "audience": "https://api.example.com",
+  "ttl_seconds": 300
+}
+```
+
 ## inbox_read
 
 Title: "Read the agent inbox". Single receive-only inbox tool supporting three
@@ -648,5 +695,5 @@ outbound email until approved).
 ## Related
 
 - [Broker HTTP and OAuth](/reference/broker-http/) for OAuth 2.1 consent, agent binding, `/mcp` transport behavior, and inbox events polling.
-- [Error codes](/reference/error-codes/) for all 39 MCP error codes and recovery rules.
+- [Error codes](/reference/error-codes/) for all 41 MCP error codes and recovery rules.
 - [Inbox and verification](/agents/inbox-and-verification/) for practical inbox, webhook, custom domain, and forwarding guidance.

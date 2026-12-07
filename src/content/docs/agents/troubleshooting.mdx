@@ -37,7 +37,7 @@ curl -sS -D - -o /dev/null https://agentregistrar.dev/mcp
 | :--- | :--- | :--- |
 | Redirected to email verification or `email_verification_required` | Your human email is not verified yet | Enter the six-digit code sent to your email; you will return to the same OAuth consent screen automatically |
 | Master Agreement prompt on consent screen | Current Master Agent Delegation Agreement is unsigned | Review and check the inline acceptance box before clicking **Approve & Connect Harness** |
-| Active agent limit reached (`agent_limit_reached`) | You already have `2 of 2` active agents (or reached your account quota) | Select **Connect to an existing active agent** on the consent screen, or revoke an unused agent in the dashboard first |
+| Active agent limit reached (`agent_limit_reached`) | You already have `3 of 3` active agents (or reached your account quota) | Select **Connect to an existing active agent** on the consent screen, or revoke an unused agent in the dashboard first |
 | Approval button disabled with operator suspension notice | An agent on your account is currently `suspended` by Agent Registrar | New OAuth connections are blocked until the suspension is reviewed and resolved; check **Abuse Reports** on the agent page or contact `privacy@agentregistrar.dev` |
 | `403` "Master Agent Delegation ToS has not been signed" on `/mcp` | Master Agreement was not signed before tool calls ran | Sign the agreement in the portal or re-run browser OAuth consent |
 

@@ -14,7 +14,7 @@ Each layer owns a distinct part of every tool call:
 
 - **Corporate identity provider (Okta, Microsoft Entra, WorkOS, Auth0):** Owns corporate SSO and SCIM directory sync, authenticates human callers, and issues user or workload tokens carrying caller scopes.
 - **MCP gateway (agentgateway or AWS Bedrock AgentCore Gateway):** Validates caller tokens locally, identifies the acting agent via a client route, JWT actor claim, or signed agent token, calls policy checks (hosted or via an in-VPC sidecar), enforces guardrails, and holds upstream MCP server credentials.
-- **Agent Registrar:** Evaluates layered access limits across allowed callers and your Organization, Team, and agent policies (blocking access, allowing read-only tools, or allowing write actions), verifies Personal agent ownership or Service agent Maintainer accountability, gates sensitive tools behind human step-up approvals, enforces the per-agent kill switch, and records every allow, deny, and step-up decision in a 90-day tool access log.
+- **Agent Registrar:** Evaluates layered access limits across allowed callers and your Organization, Team, and agent policies (blocking access, allowing read-only tools, or allowing write actions), verifies Personal agent ownership or Service agent Maintainer accountability, gates sensitive tools behind human step-up approvals, enforces the per-agent kill switch, and records every allow, deny, and step-up decision in the tool access log (retained `7` days on Free, `30` days on Pro, `90` days on Team, and `1` year on Scale).
 
 To set up a supported Gateway, follow [Gateway integrations](/mcp-gateways/gateway-integrations/).
 

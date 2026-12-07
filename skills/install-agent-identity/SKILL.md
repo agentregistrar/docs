@@ -42,15 +42,16 @@ Web, ChatGPT, or generic OAuth MCP).
 During browser OAuth consent, the human signs in, verifies their email, accepts
 the Master Agent Delegation Agreement if needed, and **binds the connection to
 an agent sub-identity** by creating a new agent (up to `max_active_agents`,
-default 2) or selecting an existing active agent. There is no separate
+default 3) or selecting an existing active agent. There is no separate
 registration tool.
 
-Verify the connection by listing tools. You should see seven tools:
+Verify the connection by listing tools. You should see eight tools:
 
 - `identity_whoami`
 - `identity_signup`
 - `identity_login`
 - `identity_record_signup`
+- `identity_attest`
 - `inbox_read`
 - `inbox_reply`
 - `inbox_draft`
@@ -219,12 +220,13 @@ verified custom organization domain address in `/org`:
 
 Tool errors return `isError: true` with JSON in `content[0].text`:
 `{ error: { code, message, retryable, side_effects, next_step?, docs, extra? } }`.
-Inspect `retryable` and `side_effects` before repeating a call. All 39 MCP
+Inspect `retryable` and `side_effects` before repeating a call. All 41 MCP
 error codes:
 
 | Error code / symptom | Retryable | Action |
 | :--- | :-: | :--- |
 | `human_suspended`, `human_email_unverified`, `master_tos_unsigned` | no | Stop. The human must resolve the account gate in the Developer Portal. |
+| `jit_stepup_required` | no | Progressive onboarding account has not yet completed verified non-noreply email and Master Delegation ToS. Direct the human to `error.extra.stepup_url`, then retry once completed. |
 | `agent_revoked` | no | Stop. Bound agent is revoked or operator-suspended. Report to the human (revocation) or operator (suspension). Do not retry. |
 | `scope_not_granted` | no | Call `identity_whoami` to inspect scopes; omit `requested_scopes` or pass only granted scopes (never `[]`), or ask an Organization admin to grant `inbox:reply` / `inbox:draft` in `/org`. |
 | `tos_version_mismatch`, `tos_hash_mismatch` | no | Re-read `terms.url` and retry `identity_signup` with the current `terms_version` (or omit `terms_version`). |
@@ -248,6 +250,7 @@ error codes:
 | `outbound_domain_required` | no | Agent lacks a verified custom organization domain email address; ask an Organization admin to configure one in `/org`. |
 | `outbound_rate_limited` | yes | Agent reached its rolling hourly `outbound_hourly_cap`; wait or ask an Organization admin to raise the cap. |
 | `invalid_reply_target` | no | `reply_to_message_id` is not an accepted inbound message owned by this agent; call `inbox_read` to pick a valid id. |
+| `quarantined_thread_blocked` | no | Thread contains quarantined or untrusted inbound content; outbound `inbox_reply` and `inbox_draft` are blocked by the Rule of Two. |
 | `draft_not_found` | no | Verify the draft id before retrying. |
 | `internal_error` | yes | Check `side_effects` and retry once; if it persists, stop and report. |
 | Provider `assertion_expired` / `assertion_replayed` | no | Call `identity_signup` (300s) or `identity_login` (fresh 120s single-use `jti`) and resend the prepared request. |

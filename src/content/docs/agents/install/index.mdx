@@ -300,17 +300,17 @@ Every tool follows the same browser consent flow:
 1. **Sign in and verify:** if you are not signed in yet, you are routed through GitHub or Google sign-in and email verification, then returned to the consent screen.
 2. **Master Agreement (if unsigned):** if you have not signed the current Master Agent Delegation Agreement yet, you can review and accept it inline right on the consent page.
 3. **Bind an agent:** under **Agent identity**, either:
-   - **Create a new agent** with a display name (default `2` active agents); or
+   - **Create a new agent** with a display name (default `3` active agents); or
    - **Connect to an existing active agent** so this coding tool shares that agent's identity and `@agents.agentregistrar.dev` inbox.
 4. **Approve:** click **Approve & Connect Harness**. The browser redirects back to your tool and saves the OAuth token locally.
 
 <Aside type="caution" title="When approval is blocked">
-If you have already reached your active agent limit (for example `2 of 2 active`), choose **Connect to an existing active agent** or revoke an unused agent in your dashboard first. If any agent on your account is currently **suspended**, new OAuth connections cannot be approved until the suspension is resolved.
+If you have already reached your active agent limit (for example `3 of 3 active`), choose **Connect to an existing active agent** or revoke an unused agent in your dashboard first. If any agent on your account is currently **suspended**, new OAuth connections cannot be approved until the suspension is resolved.
 </Aside>
 
 ## Confirm the tools with `identity_whoami`
 
-Once connected, confirm your coding tool lists the MCP tools from `agentregistrar` (`identity_whoami`, `identity_signup`, `identity_login`, `identity_record_signup`, `inbox_read`, `inbox_reply`, and `inbox_draft`), then ask it to run `identity_whoami`:
+Once connected, confirm your coding tool lists the MCP tools from `agentregistrar` (`identity_whoami`, `identity_signup`, `identity_login`, `identity_record_signup`, `identity_attest`, `inbox_read`, `inbox_reply`, and `inbox_draft`), then ask it to run `identity_whoami`:
 
 ```text
 Use the agentregistrar MCP server. Call identity_whoami with no arguments and show me the agent ID, email address, and scopes.

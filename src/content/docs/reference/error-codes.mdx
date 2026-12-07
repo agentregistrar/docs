@@ -79,16 +79,17 @@ Returned with a non-`200` HTTP status from `/mcp` (`POST` or `GET`), before any 
 | `-32000` | `405` | no | Authenticated `GET /mcp` request (server-initiated SSE streams are not supported; `Allow: POST, DELETE, OPTIONS`). | Send JSON-RPC requests with `POST /mcp`. |
 | `-32000` | `415` | no | `POST /mcp` sent a non-JSON `Content-Type` header. | Send `POST /mcp` with `Content-Type: application/json`. |
 
-## MCP tool errors (39 stable codes)
+## MCP tool errors (41 stable codes)
 
-All 39 codes defined by the broker's MCP error schema:
+All 41 codes defined by the broker's MCP error schema:
 
 | Code | Tools | Retryable | Meaning | Next action |
 | :--- | :--- | :-: | :--- | :--- |
-| `human_suspended` | `identity_signup`, `identity_login` | no | Human owner account is suspended. | Human reinstates the account in the Developer Portal; do not retry. |
+| `human_suspended` | `identity_signup`, `identity_login`, `identity_attest` | no | Human owner account is suspended. | Human reinstates the account in the Developer Portal; do not retry. |
 | `human_email_unverified` | `identity_signup`, `identity_login` | no | Human owner email address is not verified. | Human verifies their email; do not retry. |
 | `master_tos_unsigned` | `identity_signup`, `identity_login` | no | Current Master Agent Delegation Agreement is unsigned. | Human accepts the current agreement in the Developer Portal; do not retry. |
-| `agent_revoked` | all 7 tools | no | Bound agent sub-identity is revoked, operator-suspended, or missing from the session. | For revocation, the human reviews the agent in the Developer Portal. Operator suspension is operator-restored only; do not retry or silently create a replacement. |
+| `jit_stepup_required` | `identity_signup`, `identity_attest`, `inbox_reply`, `inbox_draft` | no | Progressive onboarding account has not yet completed verified non-noreply email and Master Agent Delegation Agreement required for external signup, request attestation, custom domain, or outbound mail (`extra` includes `stepup_url` and `missing_requirements`). | Direct the human owner to `error.extra.stepup_url` to complete step-up verification, then retry once completed. |
+| `agent_revoked` | all 8 tools | no | Bound agent sub-identity is revoked, operator-suspended, or missing from the session. | For revocation, the human reviews the agent in the Developer Portal. Operator suspension is operator-restored only; do not retry or silently create a replacement. |
 | `scope_not_granted` | `identity_signup`, `identity_login`, `inbox_read`, `inbox_reply`, `inbox_draft` | no | Agent lacks `tos:accept`, `inbox:read`, `inbox:reply`, `inbox:draft`, or a scope in `requested_scopes`, or `requested_scopes` was passed as `[]`. | Call `identity_whoami` to inspect granted scopes; omit `requested_scopes` to default to discovery `required_scopes`, or ask an Organization admin to grant outbound scopes in `/org`. |
 | `tos_version_mismatch` | `identity_signup` | no | Caller-pinned `terms_version` does not match `terms.version` in the fetched discovery document. | Re-read `terms.url` and retry with the current `terms_version`, or omit `terms_version`. |
 | `ledger_email_failed` | `identity_signup`, `identity_login` | yes | Delegated acceptance or re-acceptance was recorded, but the terms ledger email dispatch failed. | Retry with the same inputs; the acceptance is reused and only the email is retried. |
@@ -100,8 +101,9 @@ All 39 codes defined by the broker's MCP error schema:
 | `outbound_domain_required` | `inbox_reply`, `inbox_draft` | no | Agent lacks an Organization verified custom domain email address (`email_enabled` and `email_sending_status = "verified"`). | Ask an Organization owner or admin to verify a custom email domain and assign an address in `/org`. |
 | `outbound_rate_limited` | `inbox_reply` | yes | Agent reached its rolling hourly `outbound_hourly_cap`. | Wait for the rolling 1-hour window to advance, or ask an Organization admin to adjust `outbound_hourly_cap`. |
 | `invalid_reply_target` | `inbox_reply`, `inbox_draft` | no | `reply_to_message_id` does not match an accepted inbound message owned by this agent (or lacks a valid sender address). | Call `inbox_read` to find a valid accepted inbound message id, or omit `reply_to_message_id` in `inbox_draft`. |
+| `quarantined_thread_blocked` | `inbox_reply`, `inbox_draft` | no | Outbound `inbox_reply` or `inbox_draft` blocked by deterministic Rule-of-Two quarantine because the target message or thread contains untrusted or quarantined inbound content. | Do not send outbound mail on this thread; have the human review or allowlist the sender in `/inbox` first. |
 | `draft_not_found` | `inbox_draft` | no | Requested outbound email draft does not exist or is not accessible. | Verify the draft id before retrying. |
-| `internal_error` | all 7 tools | yes | Unexpected broker, database, or issuance error. | Check `side_effects` and retry; if it persists, report it. |
+| `internal_error` | all 8 tools | yes | Unexpected broker, database, or issuance error. | Check `side_effects` and retry; if it persists, report it. |
 | `discovery_unreachable` | `identity_signup`, `identity_login` | yes | Relying party discovery document or `terms.url` timed out, returned 5xx, or could not be reached. Nothing was minted. | Retry later when the origin is reachable; never fabricate a document. |
 | `discovery_missing` | `identity_signup`, `identity_login` | no | The relying party returned HTTP 404 or 410 for `/.well-known/agent-signup.json` and does not support `agent-identity-protocol` yet. Nothing was minted. | Do not retry. Tell the human owner the service is not yet supported and share the provider prompt kit (`/providers/prompt-kit/`). |
 | `discovery_invalid` | `identity_signup`, `identity_login` | no | Discovery document failed schema/rule validation, `terms.url` is unreadable, or an advertised endpoint is not fetchable. | Ask the provider to fix discovery or `terms.url`. |
@@ -137,6 +139,7 @@ agent returns `agent_revoked` with a suspension-specific message and `next_step`
 | `identity_signup` | `acceptance_recorded`, `acceptance_created`, `ledger_email_sent_to_agent`, `ledger_email_forwarded_to_human`, `rp_verification_recorded`, `rp_verification_reused`, plus `assertion_minted` on errors |
 | `identity_login` | `terms_reaccepted`, `acceptance_created`, `login_event_recorded`, `ledger_email_sent_to_agent`, `ledger_email_forwarded_to_human`, `new_session_alert_sent`, `rp_verification_recorded`, `rp_verification_reused`, plus `assertion_minted` on errors |
 | `identity_record_signup` | `signup_recorded`, `signup_upgraded`, `rp_verification_recorded`, `conflict_flagged` |
+| `identity_attest` | `{}` |
 | `inbox_read` | `{}` |
 | `inbox_reply` | `{}` (or `email_sent` if outbound delivery succeeded before persistence failed) |
 | `inbox_draft` | `{}` |
@@ -200,7 +203,7 @@ and `POST /api/broker/report-abuse` (Contract D.2) using
 | `invalid_api_key` | `401` | `/api/provider/v1/*` | Malformed, unknown, or revoked provider API key. |
 | `insufficient_provider_scope` | `403` | `/api/provider/v1/*` | Key lacks the required scope (`account:read`, `keys:write`, `attestation:read`, `attestation:write`, `events:read`, `webhooks:write`). |
 | `insufficient_provider_role` | `403` | `/api/provider/v1/*` | Session member lacks the required role (`owner` or `admin`) for a mutation. |
-| `plan_feature_unavailable` | `403` | `/api/provider/v1/*` | Provider plan does not include the required feature flag (such as `webhooks` or `events_api`). |
+| `plan_feature_unavailable` | `403` | `/api/provider/v1/*`, `/api/org/v1/*` | Plan does not include the required feature flag (such as custom domains or compliance evidence export). |
 | `plan_limit_reached` | `409` | `/api/provider/v1/*` | Provider reached a plan quota (such as `max_services` or `max_webhook_endpoints`). |
 | `provider_suspended` | `403` | Provider mutations | Provider account is suspended or revoked. |
 | `provider_not_eligible` | `403` | Provider mutations | Provider is not `active` or origin is not `verified`. |
@@ -238,9 +241,9 @@ Returned by `/oauth/authorize`, `/api/oauth/*`, and operator webhooks using RFC
 | `unauthorized` | `401` | Consent decision | No authenticated human session. | Sign in and approve again. |
 | `access_denied` | `403` | Consent decision | Human account suspended, an agent on the account is operator-suspended, or human clicked Deny. | Resolve any suspension in the Developer Portal or contact support. |
 | `email_verification_required` | `403` | Consent decision | Human email address is not verified. | Verify email before approving an MCP client. |
-| `agent_limit_reached` | `403` | Consent decision | Active agent count reached `max_active_agents` (default `2`). | Bind an existing active agent or revoke an unused agent in the Developer Portal. |
+| `agent_limit_reached` | `403` | Consent decision | Active agent count reached `max_active_agents` (default `3`). | Bind an existing active agent or revoke an unused agent in the Developer Portal. |
 | `server_error` | `500` | `/api/oauth/*` | Broker failed to persist the client, agent, code, or token pair. | Retry later without tight looping. |
-| `invalid_webhook_signature` | `401` | `/api/webhooks/resend` | Missing or invalid mail webhook signature. | Operator only; verify webhook secret. |
+| `invalid_webhook_signature` | `401` | `/api/webhooks/nightmail` | Missing or invalid mail webhook signature. | Operator only; verify webhook secret. |
 
 ## MCP gateway policy reason codes and errors
 

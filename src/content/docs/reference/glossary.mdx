@@ -25,7 +25,7 @@ display name, harness label, dedicated `agt-...@<domain>` inbox address,
 and delegated scopes. It is not a model or process; it is the delegated identity
 bound to an OAuth 2.1 MCP connection when the human approves the client during
 OAuth consent (either creating a new agent up to `max_active_agents`, default
-`2`, or binding an existing active agent). See [Developer
+`3`, or binding an existing active agent). See [Developer
 Portal](/agents/portal/) and [Broker HTTP and OAuth](/reference/broker-http/#oauth-21-with-agent-binding).
 
 **Harness (coding tool / MCP client).** The client that connects to the broker's
@@ -192,11 +192,11 @@ context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-fac
 at `https://agentregistrar.dev/mcp` (server name `agentregistrar`, version
 `1.2.0`). See [MCP tools](/reference/mcp-tools/#endpoint-and-discovery).
 
-**MCP tool.** One of the seven callable broker operations in `tools/list`:
+**MCP tool.** One of the eight callable broker operations in `tools/list`:
 `identity_whoami`, `identity_signup`, `identity_login`,
-`identity_record_signup`, `inbox_read`, `inbox_reply`, and `inbox_draft`. Tool
-errors return `isError: true` with a structured JSON error envelope, not an HTTP
-error. See [MCP tools](/reference/mcp-tools/).
+`identity_record_signup`, `identity_attest`, `inbox_read`, `inbox_reply`, and
+`inbox_draft`. Tool errors return `isError: true` with a structured JSON error
+envelope, not an HTTP error. See [MCP tools](/reference/mcp-tools/).
 
 **MCP resource.** One of the four static, read-only `text/markdown` documents
 advertised under `agentregistrar://docs/*` (`quickstart`, `assertion-claims`,
@@ -226,7 +226,7 @@ verification](/agents/inbox-and-verification/).
 **Governed outbound.** Agent-initiated email replies (`inbox_reply`,
 `inbox:reply` scope) and human-approved outbound drafts (`inbox_draft`,
 `inbox:draft` scope) restricted to verified custom Organization email domains
-(`org_verified_domains`) on Enterprise plans. Sending from shared
+(`org_verified_domains`) on Pro, Team, and Scale plans. Sending from shared
 `@agents.agentregistrar.dev` addresses is blocked for reputation isolation;
 `inbox_reply` is thread-scoped with an `outbound_hourly_cap`, and `inbox_draft`
 expires after 24 hours pending human approval at `/approvals/inbox-draft/[id]`.
@@ -234,13 +234,14 @@ See [MCP tools](/reference/mcp-tools/#inbox_reply) and [Inbox and
 verification](/agents/inbox-and-verification/).
 
 **Prompt-injection screening.** Automated receive-side ML screening of inbound
-email subjects and extracted text on Pro and Enterprise plans (running
-`@cf/meta/llama-guard-3-8b`, bounded and fail-open on timeout). Controlled by
-`inbox_guard_mode`: `monitor` attaches `security_status: "review"` and
-`security_reason` without hiding the message, while `hold` sets
-`policy_action: "quarantined"` and `security_status: "quarantined"` until
-released in `/inbox`; allowlisted senders can be exempted with
-`inbox_guard_skip_allowlisted`. See [Inbox and
+email subjects and extracted text on Pro, Team, and Scale plans (running
+`@cf/meta/llama-guard-3-8b`, bounded and fail-open on timeout). AI screening is
+advisory only alongside built-in deterministic HTML, CSS, and Unicode
+sanitization across all plans. Controlled by `inbox_guard_mode`: `monitor`
+attaches `security_status: "review"` and `security_reason` without hiding the
+message, while `hold` sets `policy_action: "quarantined"` and
+`security_status: "quarantined"` until released in `/inbox`; allowlisted senders
+can be exempted with `inbox_guard_skip_allowlisted`. See [Inbox and
 verification](/agents/inbox-and-verification/).
 
 ## Operations and controls

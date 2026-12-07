@@ -69,7 +69,7 @@ Three rule actions are supported:
   {
     "id": "protect-main-release-branches",
     "tool_pattern": "git_push",
-    "when": [{ "path": "branch", "op": "in", "value": ["main", "master", "release/*"] }],
+    "when": [{ "path": "branch", "op": "glob", "value": ["main", "master", "release/*"] }],
     "action": "deny",
     "reason": "Direct agent pushes to protected branches are blocked"
   },

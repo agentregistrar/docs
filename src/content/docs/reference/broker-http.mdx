@@ -24,17 +24,18 @@ string, and no example contains a real token.
 | `POST /mcp` | Agent harness | `Authorization: Bearer mca_...` OAuth 2.1 access token |
 | `GET /api/v1/inboxes/:agentId/events` | Agent harness | `Authorization: Bearer mca_...` OAuth 2.1 access token (`inbox:read`, bound agent must match `:agentId`) |
 | `GET /oauth/authorize` | Human, in a browser | Human login session (anonymous requests redirect to `/login`) |
-| `POST /api/oauth/authorize/decision` | Human, in the consent page | Human login session cookie or Supabase Bearer JWT, same-origin JSON |
+| `POST /api/oauth/authorize/decision` | Human, in the consent page | Human login session cookie (Better Auth), same-origin JSON |
 | `POST /api/oauth/register` | MCP client | None (RFC 7591 dynamic client registration) |
 | `POST /api/oauth/token` | MCP client | One-time PKCE `S256` code or rotating refresh token |
 | `GET /api/broker/provider-verification` | Anyone | None (public, read-only; `origin` and `audience` only) |
+| `GET /api/cli/v1/session` | CLI (`ar init`) | `Authorization: Bearer mca_...` OAuth 2.1 access token |
 | `POST /api/broker/attest` | Agent harness | `Authorization: Bearer mca_...` OAuth 2.1 access token (active agent, verified human, current Master Agreement) |
 | `POST /api/broker/report-abuse` | Relying party | RP attestation + signed 5-minute report JWS |
 | `POST /api/broker/report-provider` | Human owner | Human login session |
 | `POST /api/broker/signup-receipt` | Relying party server | Exact historical RP attestation + RP-signed `signup_token` |
 | `/api/provider/v1/*` | Provider portal or automation | Provider session or scoped provider API key (`Authorization: Bearer`) |
-| `/api/pdp/v1/*` | Gateway or in-VPC sidecar | `Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key` |
-| `POST /api/webhooks/resend` | Mail provider only | Provider webhook signature (operator surface) |
+| `/api/pdp/v1/*` | Gateway, in-VPC sidecar, or solo `ar router` | `Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key` (`GET /api/pdp/v1/sync/snapshot` also accepts personal `Authorization: Bearer mca_...`) |
+| `POST /api/webhooks/nightmail` | Mail provider only | Provider webhook signature (operator surface) |
 
 ## Discovery and metadata
 
@@ -212,8 +213,8 @@ Behavior:
 ### POST /api/oauth/authorize/decision
 
 Submits the human's consent decision and binds the resulting authorization code
-to one active agent sub-identity. Same-origin JSON with the human session cookie
-(or Supabase Bearer token). Body:
+to one active agent sub-identity. Human login session cookie (Better Auth),
+same-origin JSON. Body:
 
 | Field | Type | Required | Meaning |
 | :--- | :--- | :-: | :--- |
@@ -235,9 +236,10 @@ Agent-binding rules enforced on approval:
 - If **any** agent on the human's account has `status = "suspended"` (operator
   protective suspension), approval is blocked with `403 access_denied`.
 - When creating a new agent, the broker enforces `max_active_agents` (default
-  `2` active agents per human). Exceeding the cap fails with `403
-  agent_limit_reached`; connect to an existing active agent or revoke an unused
-  agent in the [Developer Portal](/agents/portal/).
+  `3` active agents per human: `3` on Free, `15` on Pro, `50` on Team, unlimited
+  on Scale). Exceeding the cap fails with `403 agent_limit_reached`; connect to
+  an existing active agent or revoke an unused agent in the [Developer
+  Portal](/agents/portal/).
 - The chosen or newly created `agent_id` is stored on the one-time `mcc_...`
   authorization code and propagated to every token issued from that grant.
 
@@ -253,7 +255,7 @@ with `error=access_denied` in `redirect_url`.
 | `400` | `master_tos_required` | Current Master Agent Delegation Agreement is unsigned and `accept_master_tos` was not `true`. |
 | `403` | `access_denied` | Human account is suspended, or an agent on the account is operator-suspended. |
 | `403` | `email_verification_required` | Human email address is not verified. |
-| `403` | `agent_limit_reached` | Active agent count has reached `max_active_agents` (default `2`). |
+| `403` | `agent_limit_reached` | Active agent count has reached `max_active_agents` (default `3` on Free, `15` on Pro, `50` on Team, unlimited on Scale). |
 | `500` | `server_error` | Failed to record signature, create agent, or store authorization code. |
 
 ### POST /api/oauth/token
@@ -414,6 +416,34 @@ for `mppx` server and client setup.
 | `429` | `rate_limited` | Per-IP rate limit exceeded (60 requests per 60 seconds; `Retry-After` is set). |
 | `500` | `internal_error` | Missing signing or pairwise-HMAC configuration. |
 
+### GET /api/cli/v1/session
+
+CLI bootstrap endpoint used by `ar init` to resolve the signed-in human owner, bound active agent, and organization memberships from an agent-bound OAuth 2.1 Bearer token (`Authorization: Bearer mca_...`). Always sets `Cache-Control: no-store`.
+
+Success is `200` JSON:
+
+```json
+{
+  "ok": true,
+  "human": {
+    "id": "hum_01jdocsverify0000000000000",
+    "email": "alex@example.com",
+    "verified": true
+  },
+  "agent": {
+    "id": "agt_01jdocsverify0000000000000",
+    "name": "claude-code",
+    "email": "agt-01a2b3c4d5e6f7a8b9c0@agents.agentregistrar.dev"
+  },
+  "orgs": []
+}
+```
+
+| Status | `error` | Meaning |
+| :--- | :--- | :--- |
+| `401` | `unauthorized` | Missing, invalid, expired, or revoked `mca_...` Bearer token. |
+| `403` | `agent_revoked` | Bound agent is revoked, suspended, or missing. |
+
 ### POST /api/broker/signup-receipt
 
 Contract F server-to-server receipt ingestion, advertised as
@@ -503,7 +533,7 @@ reason, optional evidence, and optional `distrust_broker` or `block_provider`
 flags). Creates a provider case and can update the human's local trust policy;
 it does not alter the provider's attestation.
 
-### POST /api/webhooks/resend
+### POST /api/webhooks/nightmail
 
 Operator surface only. Receives inbound mail and delivery events from the mail
 provider, verified with webhook signature headers (`401 invalid_webhook_signature`
@@ -606,7 +636,7 @@ six scopes:
 
 ### Provider Webhooks API (`/api/provider/v1/webhooks/*`)
 
-All webhook endpoints require the `webhooks` plan feature (enabled on Provider Pro at $500/mo and Enterprise; disabled on Free) and enforce `max_webhook_endpoints` (`0` on `free`, `15` on `pro`).
+All webhook endpoints are included on the `$0` Free forever Provider plan (subject to `max_webhook_endpoints`, `15` endpoints).
 Mutations require an active provider organization (`provider_accounts.status = "active"`).
 Session callers need `owner` or `admin` for mutations and any role (`owner`,
 `admin`, `member`) for reads; API key callers require `webhooks:write`.
@@ -633,10 +663,7 @@ Outbound webhook delivery contract (see [Receive signed webhooks](/providers/web
 
 ### Pull Events API (`GET /api/provider/v1/events`)
 
-Cursor-paginated read endpoint over `provider_events` (requires the `events_api`
-plan feature, enabled on Provider Pro at $500/mo and Enterprise; disabled on
-Free). Accessible with a provider API key carrying `events:read` or a provider
-session (`owner`, `admin`, or `member`).
+Cursor-paginated read endpoint over `provider_events` (included on the `$0` Free forever Provider plan). Accessible with a provider API key carrying `events:read` or a provider session (`owner`, `admin`, or `member`).
 
 | Query parameter | Type | Default | Constraint |
 | :--- | :--- | :--- | :--- |
@@ -656,7 +683,7 @@ never stored or returned.
 
 ## MCP gateway policy API
 
-Endpoints under `/api/pdp/v1/*` enforce Organization Access policies, Team Access limits, Personal agent and Service agent identities, and Guardrails for [Agent Registrar for MCP Gateways](/mcp-gateways/). Every request authenticates a Gateway or in-VPC sidecar using `Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key`. All responses set `Cache-Control: no-store` except `GET /api/pdp/v1/sync/snapshot`, and HTTP errors return `{ error, code, message }`. See [MCP gateway policy reason codes and errors](/reference/error-codes/#mcp-gateway-policy-reason-codes-and-errors) for every decision reason and error code.
+Endpoints under `/api/pdp/v1/*` enforce Organization Access policies, Team Access limits, Personal agent and Service agent identities, and Guardrails for [Agent Registrar for MCP Gateways](/mcp-gateways/). Organization Gateways and in-VPC sidecars authenticate using `Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key`; `GET /api/pdp/v1/sync/snapshot` also accepts a personal `Authorization: Bearer mca_...` token for solo `ar router` profiles. All responses set `Cache-Control: no-store` except `GET /api/pdp/v1/sync/snapshot`, and HTTP errors return `{ error, code, message }`. See [MCP gateway policy reason codes and errors](/reference/error-codes/#mcp-gateway-policy-reason-codes-and-errors) for every decision reason and error code.
 
 ### ALL /api/pdp/v1/ext-authz/check
 
@@ -763,7 +790,7 @@ Response `200` JSON:
 
 ### GET /api/pdp/v1/sync/snapshot
 
-Returns `200` JSON `{ snapshot_jwt, policy_version, etag, generated_at }`, where `snapshot_jwt` is an `ES256`-signed `ar-pdp-snapshot+jwt` JWS containing the Organization policy snapshot for in-VPC sidecar deployments.
+Accepts either `Authorization: Bearer ar_gw_...` / `X-Ar-Gateway-Key` (organization gateway or in-VPC sidecar) or a personal `Authorization: Bearer mca_...` token (solo `ar router` profile). Returns `200` JSON `{ snapshot_jwt, policy_version, etag, generated_at }`, where `snapshot_jwt` is an `ES256`-signed `ar-pdp-snapshot+jwt` JWS containing the policy snapshot.
 
 - Sets `ETag: W/"org-<org_id>-v<policy_version>"` and `Cache-Control: private, max-age=0, must-revalidate`.
 - Supports `If-None-Match` conditional polling and returns `304 Not Modified` when the policy version is unchanged.
