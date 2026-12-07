@@ -4,7 +4,7 @@ description: Copy-pasteable Next.js, Hono, Express, and Cloudflare Workers handl
 audience: human
 verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
-  order: 5
+  order: 6
   label: Framework examples
 ---
 
@@ -15,6 +15,32 @@ Every provider host implements the same HTTP routes (plus optional re-login):
 3. `POST /api/login/agent` (optional) verifies a `purpose: "login"` assertion, enforces single-use `jti`, checks `delegation.accepted_rp_tos_version` (`409 terms_reacceptance_required`) and existing accounts (`404 account_not_found`, never auto-linking pre-existing human accounts by email alone), and mints a fresh per-session bearer token and `handoff`.
 
 Complete runnable starters live in the public docs repository at [Provider examples](https://github.com/agentregistrar/docs/tree/main/examples). Each folder is standalone, and all four share one hardened `jose` verifier with `jku` and `x5u` rejection, allowlist-gated per-issuer JWKS lookup, `expectedPurpose` enforcement, and the claim checks below.
+
+## Optional shortcut with `@agentregistrar/provider`
+
+If you want to skip copying the ~250-line manual `jose` verifier and hand-written discovery JSON below, install the optional zero-dependency [`@agentregistrar/provider`](/providers/sdk/) package (`v0.2.0`). It works in Next.js App Router, Hono, Express, and Cloudflare Workers:
+
+```ts
+import { AgentRegistrar } from "@agentregistrar/provider";
+
+// On Cloudflare Workers where env is per-request, cache instances in a
+// module-level Map keyed by resolved config so JWKS caches persist across requests.
+const registrar = new AgentRegistrar({
+  origin: "https://example.com",
+  audience: "example-provider",
+  providerName: "Example Provider",
+  providerUrl: "https://example.com",
+  issuerAllowlist: ["https://agentregistrar.dev"],
+  terms: { url: "/terms", version: "2026.1" },
+  endpoints: { signup: "/api/signup/agent", login: "/api/login/agent" },
+});
+
+// GET /.well-known/agent-signup.json -> registrar.discoveryResponse()
+// POST /api/signup/agent             -> await registrar.verifySignup(request)
+// POST /api/login/agent              -> await registrar.verifyLogin(request)
+```
+
+For full manual control with zero Agent Registrar packages (matching the standalone starters in `examples/`), use the shared `jose` verifier and framework handlers below.
 
 ## Shared verification helper
 
@@ -1228,6 +1254,7 @@ Expected: exit code `0`, `"valid": true`, and zero errors. Full source: [Cloudfl
 
 ## Next steps
 
+- [TypeScript provider SDK](/providers/sdk/): replace the manual `jose` helper with zero-dependency `@agentregistrar/provider`.
 - [Verify assertions](/providers/guides/verify-assertions/): test every failure code with a local JWKS fixture.
 - [Provider Portal](/providers/portal/): verify your domain and run the live setup test.
 - [Checklist and troubleshooting](/providers/troubleshooting/): run the full pre-launch checklist.

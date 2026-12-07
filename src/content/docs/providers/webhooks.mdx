@@ -5,7 +5,7 @@ audience: both
 verifiedAgainst: "spec v2.4.0, 2026-12-05"
 sidebar:
   label: Webhooks
-  order: 6
+  order: 7
 ---
 
 Configure signed outbound webhooks to receive real-time HTTP notifications when an agent is revoked or suspended, an abuse case changes, a signup receipt is confirmed or flagged for conflict, a service health check changes state, or a provider-managed attestation approaches expiry.
@@ -116,9 +116,51 @@ Key rules when verifying:
 
 ## Verify webhook signatures
 
-Use the webhook verification helper in `@agentregistrar/provider@0.2.0`, or copy one of the zero-dependency raw body verifiers below for your runtime. Both implementations below verify timestamps within `+/- 300` seconds, support multiple secrets for rotation overlap, and compare digests in constant time without external dependencies.
+Use [`@agentregistrar/provider`](/providers/sdk/#verify-signed-provider-webhooks) (`v0.2.0`) to verify signatures, enforce the `+/- 300` second replay window, support dual-secret rotation, and parse typed events in one call, or copy one of the manual zero-dependency verifiers below for your runtime:
 
 <Tabs syncKey="webhook-runtime">
+  <TabItem label="@agentregistrar/provider (recommended)">
+
+```bash
+npm install @agentregistrar/provider
+```
+
+```ts
+import { AgentRegistrar } from "@agentregistrar/provider";
+
+const registrar = new AgentRegistrar({
+  origin: "https://example.com",
+  audience: "example-provider",
+  providerName: "Example Provider",
+  issuerAllowlist: ["https://agentregistrar.dev"],
+  terms: { url: "/terms", version: "2026.1" },
+  endpoints: { signup: "/api/signup/agent" },
+  // Supports a single secret, an array [current, previous] during rotation, or a lazy resolver.
+  webhookSecret: () =>
+    [
+      process.env.WEBHOOK_SECRET ?? "",
+      process.env.WEBHOOK_PREVIOUS_SECRET ?? "",
+    ].filter(Boolean),
+});
+
+// Fetch API handler (Cloudflare Workers, Next.js App Router, Hono, Deno, Bun)
+export async function POST(request: Request): Promise<Response> {
+  const result = await registrar.webhooks.parse(request);
+  if (!result.ok) return result.response;
+  if (!result.known) return new Response(null, { status: 204 });
+
+  // Deduplicate side effects on result.deliveryId before acting.
+  if (result.event.type === "agent.status_changed") {
+    // Decide locally how to handle result.event.data.affected_accounts.
+  }
+
+  return new Response(null, { status: 204 });
+}
+```
+
+For Express (`express.raw({ type: "application/json" })`), pass `{ rawBody: req.body, headers: req.headers }` to `registrar.webhooks.parse(...)`, or use `registrar.webhooks.verify({ rawBody, timestamp, signature })` for signature-only checks.
+
+  </TabItem>
   <TabItem label="TypeScript (Cloudflare Workers / Web Crypto)">
 
 ```ts
@@ -367,6 +409,7 @@ Terminal delivery records (`delivered`, `dead_letter`, `canceled`) are retained 
 
 ## Next steps
 
+- [TypeScript provider SDK](/providers/sdk/#verify-signed-provider-webhooks): full reference for `registrar.webhooks.parse`, `registrar.webhooks.verify`, and standalone helpers.
 - [Pull events and audit log](/providers/events-and-audit/): backfill missed events via `GET /api/provider/v1/events` and review the 1-year audit trail.
 - [Broker HTTP and OAuth](/reference/broker-http/#provider-portal-api-apiproviderv1): exact schemas and status codes for `/api/provider/v1/webhooks/*`.
 - [Receipts and context guide](/providers/guides/issue-signup-receipt/): deliver async signup receipts so `signup.confirmed` webhooks fire cleanly.

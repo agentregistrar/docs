@@ -48,6 +48,10 @@ This example passes the conformance validator with zero errors and zero warnings
 
 You may also include optional `signing_algs_supported` (a non-empty unique array of whitespace-free JWS `alg` strings, defaulting to `["EdDSA"]` when omitted) to advertise supported signing algorithms.
 
+<Aside type="tip" title="Generate discovery with @agentregistrar/provider">
+If you use TypeScript or JavaScript, [`@agentregistrar/provider`](/providers/sdk/#serve-the-discovery-document) builds and serves this identity-only document via `registrar.discoveryResponse()` (including `signingAlgsSupported`, absolute URL resolution, `Cache-Control: public, max-age=60`, and CORS headers) with zero runtime dependencies.
+</Aside>
+
 ### What stays out of discovery
 
 Do not include product catalogs, SKUs, pricing tiers, quotas, provisioning endpoints, OTP/email-signup routes, or credentials anywhere in `agent-signup.json` - including under `extensions`. The validator rejects vendor capability fields at any nesting depth.
@@ -121,6 +125,7 @@ npx @agentregistrar/discovery@2.4.0 validate https://example.com/.well-known/age
 
 ## Next steps
 
+- [TypeScript provider SDK](/providers/sdk/): build and serve `agent-signup.json` with `registrar.discoveryResponse()` and `signingAlgsSupported`.
 - [Framework examples](/providers/hosting/): serve discovery and verify assertions in Next.js, Hono, Express, or Cloudflare Workers.
 - [Verify assertions](/providers/guides/verify-assertions/): enforce all claim, terms, and replay checks.
 - [Validate and register](/providers/guides/validate-and-register/): verify attestations and submit to the registry.

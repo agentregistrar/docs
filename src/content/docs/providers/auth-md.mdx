@@ -6,7 +6,7 @@ lastUpdated: 2026-11-27
 verifiedAgainst: "spec v2.4.0, auth.md v0.6.0, 2026-12-05"
 sidebar:
   label: Already using auth.md?
-  order: 8
+  order: 9
 ---
 
 If your service already supports [auth.md](https://github.com/workos/auth.md) (RFC 9728 Protected Resource Metadata, RFC 8414 `agent_auth`, and IETF `oauth-id-jag+jwt`), you do not need to replace your auth stack or implement `/.well-known/agent-signup.json`. Add `https://agentregistrar.dev` to your service's `trusted_issuers` list so agents connected to Agent Registrar can sign up and exchange identity assertions for bearer tokens directly on your domain.

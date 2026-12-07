@@ -45,6 +45,54 @@ Do not put SKUs, provisioning URLs, credentials, or free-form resource metadata 
 
 ## Sign a receipt
 
+Use [`@agentregistrar/provider`](/providers/sdk/#issue-and-deliver-signup-receipts) (`v0.2.0`) to sign Contract E receipts and capture the exact active attestation automatically, or construct the JWS directly with `jose`:
+
+<Tabs syncKey="provider-impl">
+  <TabItem label="@agentregistrar/provider (recommended)">
+
+```ts
+import { registrar } from "./registrar";
+
+// Inside POST /api/signup/agent after verifying the assertion and persisting the account:
+const receipt = await registrar.receipts.issue({
+  identity,
+  accountId: account.id,
+  context: { url: "/docs/SKILL.md", content: skillGuide },
+});
+
+// Enqueue receipt.request ({ signup_token, rp_attestation }) in your durable outbox.
+await outbox.enqueue(receipt.jti, receipt.request);
+
+return Response.json(
+  {
+    resolution: account.created ? "created" : "resolved",
+    account_id: account.id,
+    ...(account.created ? { api_key: account.credential } : {}),
+    signup_token: receipt.jws,
+    context: receipt.context,
+  },
+  { status: account.created ? 201 : 200, headers: { "cache-control": "no-store" } },
+);
+```
+
+In your background outbox worker, call `registrar.receipts.deliver(job.request)`. It automatically discovers `signup_receipt_endpoint` from `GET <issuer>/.well-known/agent-broker.json` (with fallback to `<issuer>/api/broker/signup-receipt`) and returns `{ ok, status, retryable, deduplicated }` matching the Contract F retry matrix below:
+
+```ts
+const delivery = await registrar.receipts.deliver(job.request);
+if (delivery.ok) {
+  await outbox.complete(job);
+} else if (delivery.retryable) {
+  await outbox.retry(job, delivery);
+} else {
+  await outbox.fail(job, delivery);
+}
+```
+
+If you return a `context` pointer without issuing receipts, compute the digest with `hashDocument(skillGuide)` from `@agentregistrar/provider`.
+
+  </TabItem>
+  <TabItem label="Manual (jose)">
+
 Save as `sign-receipt.mjs` (`npm install jose`). Keep `rp-private.jwk.json` in your secret manager, and keep the exact `attestation.jws` that was active at signing time:
 
 ```js
@@ -113,6 +161,9 @@ const signupToken = await new SignJWT({
 
 console.log(signupToken);
 ```
+
+  </TabItem>
+</Tabs>
 
 ## Return and record the receipt
 
@@ -261,6 +312,7 @@ Prefix the 64-character hex digest with `sha256:`. If a guide changes while your
 
 ## Next steps
 
+- [TypeScript provider SDK](/providers/sdk/#issue-and-deliver-signup-receipts): `receipts.issue`, `receipts.deliver`, and `hashDocument` API reference.
 - [Report abuse](/providers/guides/abuse-reporting/): the other authenticated RP endpoint (Contract D.2).
 - [Receipt and context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-facts--the-context-pointer): normative claim and pointer reference.
 - [Checklist and troubleshooting](/providers/troubleshooting/): key custody, rotation, and common failures.

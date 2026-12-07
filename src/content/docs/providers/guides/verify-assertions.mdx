@@ -34,7 +34,69 @@ When loading `<iss>/.well-known/jwks.json`, ignore unknown `kty`, `crv`, or `alg
 
 ## Reference verifier
 
-If you prefer an off-the-shelf package, `@agentregistrar/provider@0.2.0` provides an optional zero-dependency alternative to the manual `jose` verifier below. Otherwise, save the reference verifier as `verify.mjs` (`npm install jose`):
+Use the optional zero-dependency [`@agentregistrar/provider`](/providers/sdk/) package (`v0.2.0`), or implement verification directly with `jose`:
+
+<Tabs syncKey="provider-impl">
+  <TabItem label="@agentregistrar/provider (recommended)">
+
+```bash
+npm install @agentregistrar/provider
+```
+
+```ts
+import { AgentRegistrar } from "@agentregistrar/provider";
+
+const registrar = new AgentRegistrar({
+  origin: "https://example.com",
+  audience: "example-provider",
+  providerName: "Example Provider",
+  issuerAllowlist: ["https://agentregistrar.dev"],
+  terms: {
+    url: "/terms",
+    version: "2026.1",
+    // Optional: pass exact served bytes (or terms.sha256) to pin accepted_rp_tos_hash.
+    content: "Example Provider Terms of Service v2026.1",
+  },
+  endpoints: {
+    signup: "/api/signup/agent",
+    login: "/api/login/agent",
+  },
+});
+
+export async function handleSignup(request: Request): Promise<Response> {
+  const identity = await registrar.verifySignup(request);
+  if (!identity.ok) return identity.response;
+
+  // Enforce unique (identity.issuer, identity.human.id) and jti replay rules in your DB.
+  return Response.json(
+    {
+      resolution: "created",
+      account_id: "acct_01",
+      agent_id: identity.agent.id,
+      human_id: identity.human.id,
+    },
+    { status: 201, headers: { "cache-control": "no-store" } },
+  );
+}
+
+export async function handleLogin(request: Request): Promise<Response> {
+  const identity = await registrar.verifyLogin(request);
+  if (!identity.ok) return identity.response;
+  if (!identity.terms.current) return registrar.termsReacceptanceRequired();
+
+  return Response.json(
+    { account_id: "acct_01" },
+    { status: 200, headers: { "cache-control": "no-store" } },
+  );
+}
+```
+
+`@agentregistrar/provider` checks issuer allowlist before any JWKS fetch, caps JWKS bodies at 256 KiB, skips unknown public key entries while rejecting private keys and duplicate `kid`s, maps every failure to a ready `Response` with `Cache-Control: no-store`, and returns retryable `503` on transient JWKS outages. See [TypeScript provider SDK](/providers/sdk/) for standalone `verifyAssertion` and `JwksCache` usage.
+
+  </TabItem>
+  <TabItem label="Manual (jose)">
+
+Save the reference verifier as `verify.mjs` (`npm install jose`):
 
 ```js
 import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify } from "jose";
@@ -132,6 +194,9 @@ export async function verifyAssertion(jwt, config) {
   return { claims: payload, resolution: previous === undefined ? "created" : "resolved" };
 }
 ```
+
+  </TabItem>
+</Tabs>
 
 In production, back `seenJti` and your account lookup with database unique constraints so concurrent requests and restarts remain idempotent.
 
@@ -265,6 +330,7 @@ You can also point any handler in [Framework examples](/providers/hosting/) at t
 
 ## Next steps
 
-- [Framework examples](/providers/hosting/): wire this verifier into Next.js, Hono, Express, or Cloudflare Workers.
+- [TypeScript provider SDK](/providers/sdk/): full reference for `@agentregistrar/provider`, including `verifySignup`, `verifyLogin`, and `JwksCache`.
+- [Framework examples](/providers/hosting/): wire verification into Next.js, Hono, Express, or Cloudflare Workers.
 - [Receipts and context guide](/providers/guides/issue-signup-receipt/): return an optional signed receipt and post-signup guide.
 - [Checklist and troubleshooting](/providers/troubleshooting/): verify readiness before taking live traffic.

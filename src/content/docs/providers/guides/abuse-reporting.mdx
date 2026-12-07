@@ -11,6 +11,31 @@ Report a compromised or abusive agent sub-identity to Agent Registrar at `POST /
 
 Reporting abuse requires an active Ed25519 signing key registered with the `abuse` purpose in the [Provider Portal Credentials tab](/providers/portal/#credentials-tab) and a **current** provider attestation. Do not use this endpoint for billing disputes, ordinary support, or routine account cancellations.
 
+## Submit with `@agentregistrar/provider`
+
+If you use the optional [`@agentregistrar/provider`](/providers/sdk/#submit-authenticated-abuse-reports) toolkit (`v0.2.0`) with `receipts.key` configured, `registrar.abuse.report` signs the 5-minute `agent-rp-abuse+jwt` payload, attaches your current attestation, and posts to the issuer's abuse endpoint:
+
+```ts
+// From a verified signup/login request:
+const report = await registrar.abuse.report({
+  identity,
+  reason: "Automated credential stuffing against customer endpoints",
+  signupTokenJti: receipt.jti,
+});
+
+// Or later from stored account records:
+const delayed = await registrar.abuse.report({
+  agentId: account.agentId,
+  broker: account.broker,
+  reason: "Repeated rate-limit evasion from provisioned workspace",
+  signupTokenJti: account.receiptJti,
+});
+
+if (!delayed.ok) {
+  console.error(delayed.code, delayed.description, delayed.retryable);
+}
+```
+
 ## Request shape
 
 `POST https://agentregistrar.dev/api/broker/report-abuse` accepts JSON up to 64 KiB containing exactly two compact JWS strings:
@@ -91,6 +116,7 @@ This endpoint is strictly for providers reporting an agent. Human developers rep
 
 ## Next steps
 
+- [TypeScript provider SDK](/providers/sdk/#submit-authenticated-abuse-reports): full `registrar.abuse.report` reference and configuration options.
 - [Receipts and context guide](/providers/guides/issue-signup-receipt/): issue signed receipts so future reports carry verified standing.
 - [Trust and limits](/start/trust-and-limits/): how revocation, protective suspension, and accountability work.
 - [Specification](https://agentidentityprotocol.dev/spec/v2.4/): normative abuse-reporting wire rules.

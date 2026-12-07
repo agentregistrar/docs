@@ -1,0 +1,446 @@
+---
+title: TypeScript provider SDK
+description: Install @agentregistrar/provider to serve discovery, verify assertions, hash terms, deliver receipts, parse webhooks, and report abuse.
+audience: both
+lastUpdated: 2026-12-07
+verifiedAgainst: "@agentregistrar/provider@0.2.0, @agentregistrar/discovery@2.4.0, spec v2.4.0, 2026-12-07"
+sidebar:
+  label: TypeScript SDK
+  order: 4
+---
+
+`@agentregistrar/provider` (`v0.2.0`, Apache-2.0) is an optional, zero-dependency TypeScript toolkit for the [Agent Identity Protocol](https://agentidentityprotocol.dev/). It wraps discovery document generation, assertion verification, terms hashing, Contract E/F signup receipts, signed provider webhooks, and authenticated abuse reporting behind one `AgentRegistrar` client built on Web Crypto.
+
+The SDK is optional. Incoming assertions verify locally against `GET <iss>/.well-known/jwks.json` with any JOSE library, and nothing in this package is required for conformance or registry listing.
+
+## Install and runtime requirements
+
+Install `@agentregistrar/provider` from npm (source on [agentregistrar/provider-js on GitHub](https://github.com/agentregistrar/provider-js)):
+
+<Tabs syncKey="pkg-manager">
+  <TabItem label="npm">
+
+```bash
+npm install @agentregistrar/provider
+```
+
+  </TabItem>
+  <TabItem label="pnpm">
+
+```bash
+pnpm add @agentregistrar/provider
+```
+
+  </TabItem>
+</Tabs>
+
+Runtime requirements:
+
+- Node.js 20 or newer, Cloudflare Workers, Deno, or Bun (uses standard Web Crypto and Fetch APIs with zero runtime dependencies).
+- No broker account and no outbound broker API calls for assertion verification: `verifySignup` and `verifyLogin` fetch only the allowlisted issuer's public JWKS.
+
+## Configure the client
+
+Create one `AgentRegistrar` instance per service and reuse it across requests so JWKS, broker metadata, and attestation caches stay warm:
+
+```ts
+// registrar.ts
+import { AgentRegistrar } from "@agentregistrar/provider";
+
+export const registrar = new AgentRegistrar({
+  origin: "https://example.com",
+  audience: "example-provider",
+  providerName: "Example Provider",
+  providerUrl: "https://example.com",
+  contact: "security@example.com",
+  issuerAllowlist: ["https://agentregistrar.dev"],
+  terms: {
+    url: "/terms",
+    version: "2026.1",
+    // Optional: pass exact served bytes or a precomputed sha256:<64 hex> digest
+    // to pin delegation.accepted_rp_tos_hash on every verification.
+    content: termsText,
+  },
+  endpoints: {
+    signup: "/api/signup/agent",
+    login: "/api/login/agent",
+  },
+  // Omit attestation until your domain is verified in the Provider Portal.
+  attestation: "broker",
+  // Omit receipts for signup-only use. Required for receipts and abuse reports.
+  receipts: {
+    key: () => process.env.RP_PRIVATE_JWK ?? "",
+    // attestation is optional here when top-level attestation is configured;
+    // the client fetches and caches it automatically.
+  },
+  // Optional: default secret(s) or resolver for registrar.webhooks.parse/verify.
+  webhookSecret: () => process.env.AGENT_REGISTRAR_WEBHOOK_SECRET ?? "",
+});
+```
+
+Configuration is validated once at construction time; an invalid origin, missing `issuerAllowlist`, or mismatched `providerUrl` throws `AgentRegistrarError` with code `invalid_config` immediately.
+
+### Lazy rotation and Cloudflare Workers caching
+
+- **Lazy resolvers:** `receipts.key`, `receipts.attestation`, and `webhookSecret` each accept either a static value or a sync/async function (`() => T | Promise<T>`). Functions run at call time so key or secret rotation works without a redeploy.
+- **Cloudflare Workers:** When `env` bindings are only available inside `fetch(request, env)`, cache constructed `AgentRegistrar` instances in a module-level `Map` keyed by the resolved configuration fields rather than calling `new AgentRegistrar(...)` per request. This preserves JWKS, broker-metadata, and attestation caches across requests in the isolate.
+
+## Serve the discovery document
+
+Return the identity-only discovery document from `GET /.well-known/agent-signup.json`:
+
+```ts
+import { registrar } from "./registrar";
+
+export function GET() {
+  return registrar.discoveryResponse();
+}
+```
+
+`discoveryResponse()` returns HTTP `200` with `Content-Type: application/json; charset=utf-8`, `Cache-Control: public, max-age=60`, and `Access-Control-Allow-Origin: *`. The builder always includes `tos:accept` in `required_scopes`, resolves root-relative URLs against `origin`, and omits capability or catalog fields by construction.
+
+For frameworks that serialize JSON directly (such as Express or Hono), call `registrar.discovery()` to get the plain `DiscoveryDocument` object. To publish localized or route-specific terms for one request without constructing a second client, pass a per-call override:
+
+```ts
+export function GET() {
+  return registrar.discoveryResponse({
+    terms: { url: "/es/terms", version: "2026.1-es" },
+  });
+}
+```
+
+## Verify signup and Day-2 login assertions
+
+Expected verification failures never throw. Both `verifySignup` and `verifyLogin` return a discriminated `VerifyResult`: either `{ ok: true, issuer, agent, human, delegation, scopes, purpose, jti, terms, claims }` or `{ ok: false, status, code, description, retryable, body, response }`.
+
+### Accept signup
+
+```ts
+import { registrar } from "./registrar";
+
+export async function POST(request: Request) {
+  const identity = await registrar.verifySignup(request);
+  if (!identity.ok) return identity.response;
+
+  // Enforce unique (identity.issuer, identity.human.id) and jti replay rules
+  // in your database. Return created: true only on first signup.
+  const account = await accounts.createOrResolve({
+    issuer: identity.issuer,
+    humanId: identity.human.id,
+    agentId: identity.agent.id,
+    jti: identity.jti,
+    terms: identity.terms,
+  });
+
+  if (account.conflict) {
+    return registrar.error("assertion_replayed", 409, {
+      error_description: "Assertion jti was already used in a different context.",
+    });
+  }
+
+  return Response.json(
+    {
+      resolution: account.created ? "created" : "resolved",
+      account_id: account.id,
+      ...(account.created ? { api_key: account.credential } : {}),
+    },
+    {
+      status: account.created ? 201 : 200,
+      headers: { "cache-control": "no-store" },
+    },
+  );
+}
+```
+
+`identity.response` already carries the stable protocol error JSON, HTTP status code, `retryable` flag, and `Cache-Control: no-store`. For non-Fetch frameworks such as Express, pass `req.headers` or `req.headers.authorization` and send `res.status(identity.status).set("Cache-Control", "no-store").json(identity.body)`.
+
+### Accept Day-2 login
+
+```ts
+import { registrar } from "./registrar";
+
+export async function POST(request: Request) {
+  const identity = await registrar.verifyLogin(request);
+  if (!identity.ok) return identity.response;
+
+  // Reject replayed jti values on login (single-use within assertion lifetime).
+  if (await jtiStore.hasSeen(identity.jti)) {
+    return registrar.error("assertion_replayed", 409, {
+      error_description: "Login assertion jti was already used.",
+    });
+  }
+
+  const account = await accounts.findByAgent(identity.issuer, identity.agent.id);
+  if (!account) {
+    return registrar.error("account_not_found", 404, {
+      error_description: "No account exists for this agent.",
+    });
+  }
+
+  if (!identity.terms.current) {
+    return registrar.termsReacceptanceRequired();
+  }
+
+  await jtiStore.record(identity.jti);
+
+  return Response.json(
+    {
+      account_id: account.id,
+      api_key: await accounts.issueSessionCredential(account.id),
+    },
+    {
+      status: 200,
+      headers: { "cache-control": "no-store" },
+    },
+  );
+}
+```
+
+`verifyLogin` rejects signup assertions and assertions that omit `purpose`. `identity.terms.current` compares `delegation.accepted_rp_tos_version` against your configured `terms.version`; check it after account lookup as required by the protocol. Pass `{ terms }` to `verifySignup`, `verifyLogin`, and `termsReacceptanceRequired(description, terms)` when validating per-request terms.
+
+## Hash terms and context documents
+
+You can verify `delegation.accepted_rp_tos_hash` automatically in two ways:
+
+1. Pass `terms.content` (`string` or `Uint8Array`) in `new AgentRegistrar(...)`. The client computes `sha256:<64 lowercase hex>` on first verification and caches the digest.
+2. Pass `terms.sha256` directly (if both `content` and `sha256` are provided, a mismatch throws `AgentRegistrarError("invalid_config")`).
+
+To compute a matching digest for a post-signup `context` guide (`SKILL.md`) without issuing receipts, call `hashDocument`:
+
+```ts
+import { hashDocument } from "@agentregistrar/provider";
+
+const context = {
+  url: "https://example.com/docs/SKILL.md",
+  sha256: await hashDocument(skillGuide),
+};
+```
+
+## Issue and deliver signup receipts
+
+When `receipts.key` is configured (with a registered Ed25519 key carrying the `receipt` purpose in your attestation), sign Contract E receipts synchronously at signup and deliver Contract F callbacks asynchronously from a durable outbox:
+
+```ts
+// Inside POST /api/signup/agent after creating or resolving the account:
+const receipt = await registrar.receipts.issue({
+  identity,
+  accountId: account.id,
+  context: { url: "/docs/SKILL.md", content: skillGuide },
+});
+
+// Persist receipt.request ({ signup_token, rp_attestation }) in your outbox.
+await outbox.enqueue(receipt.jti, receipt.request);
+
+return Response.json(
+  {
+    resolution: account.created ? "created" : "resolved",
+    account_id: account.id,
+    ...(account.created ? { api_key: account.credential } : {}),
+    signup_token: receipt.jws,
+    context: receipt.context,
+  },
+  {
+    status: account.created ? 201 : 200,
+    headers: { "cache-control": "no-store" },
+  },
+);
+```
+
+In your background outbox worker, call `registrar.receipts.deliver(job.request)`. The client automatically discovers `signup_receipt_endpoint` from `GET <issuer>/.well-known/agent-broker.json` (falling back to `<issuer>/api/broker/signup-receipt`) and classifies the response per the Contract F retry matrix:
+
+```ts
+const job = await outbox.next();
+const delivery = await registrar.receipts.deliver(job.request);
+
+if (delivery.ok) {
+  await outbox.complete(job);
+} else if (delivery.retryable) {
+  await outbox.retry(job, delivery);
+} else {
+  await outbox.fail(job, delivery);
+}
+```
+
+- `receipt.request` captures both `signup_token` and the exact `rp_attestation` active at signing time, so delayed retries succeed even after attestation renewal.
+- `receipts.deliver` treats any HTTP `2xx` response as `ok: true` and sets `deduplicated: true` when the broker reports a duplicate. Network errors, `408`, `429`, and `5xx` set `retryable: true`; `400`, `401`, `409`, and other `4xx` responses set `retryable: false`.
+
+## Verify signed provider webhooks
+
+Use `registrar.webhooks.parse` to verify HMAC-SHA256 signatures, enforce the `+/- 300` second replay window, support dual-secret rotation, and parse typed webhook events:
+
+```ts
+import { registrar } from "./registrar";
+
+export async function POST(request: Request) {
+  const result = await registrar.webhooks.parse(request);
+  if (!result.ok) return result.response;
+
+  // Forward-compatible handling for future event types.
+  if (!result.known) return new Response(null, { status: 204 });
+
+  if (await processedDeliveries.has(result.deliveryId)) {
+    return new Response(null, { status: 204 });
+  }
+
+  switch (result.event.type) {
+    case "agent.status_changed":
+      await accounts.applyAgentStatus(result.event.data);
+      break;
+    case "signup.confirmed":
+      await signups.markConfirmed(result.event.data.signup_id);
+      break;
+    case "abuse.case.updated":
+      await abuseCases.update(result.event.data);
+      break;
+  }
+
+  await processedDeliveries.add(result.deliveryId);
+  return new Response(null, { status: 204 });
+}
+```
+
+For Express or Node.js routes that read the raw body buffer (such as `express.raw({ type: "application/json" })`), pass `{ rawBody, headers }`:
+
+```ts
+const result = await registrar.webhooks.parse({
+  rawBody: req.body,
+  headers: req.headers,
+});
+```
+
+If you only need a boolean signature check on pre-extracted headers, call `registrar.webhooks.verify({ rawBody, timestamp, signature })`. Both methods accept an optional `secret` override (string or string array for rotation overlap) and fall back to `config.webhookSecret` when omitted.
+
+## Submit authenticated abuse reports
+
+Submit Contract D.2 abuse reports with `registrar.abuse.report`. Requires `receipts.key` registered with the `abuse` purpose and a current attestation:
+
+```ts
+// Immediately from a verified request:
+const report = await registrar.abuse.report({
+  identity,
+  reason: "Automated credential stuffing against customer endpoints",
+  signupTokenJti: receipt.jti,
+});
+
+if (!report.ok) {
+  console.error(report.code, report.description, report.retryable);
+}
+```
+
+When reporting later from stored account records (after the original request is gone), pass `agentId` and `broker` directly:
+
+```ts
+const report = await registrar.abuse.report({
+  agentId: account.agentId,
+  broker: account.broker,
+  reason: "Repeated rate-limit evasion from provisioned workspace",
+  signupTokenJti: account.receiptJti,
+});
+```
+
+`abuse.report` builds a 5-minute `agent-rp-abuse+jwt` statement, discovers the broker's abuse endpoint, treats any HTTP `2xx` response as `ok: true`, and returns `{ ok: true, status, caseId, reportJti, verificationStatus, deduplicated, agentSuspended, humanNotified, body }`.
+
+## Crypto-agility and forward-compatible JWKS
+
+AIP `v2.4.0` adds optional algorithm discovery and forward-compatible JWKS rules:
+
+- **`signingAlgsSupported`:** Pass `signingAlgsSupported: [...SUPPORTED_SIGNING_ALGS]` (or a custom non-empty unique array of whitespace-free JWS `alg` strings) in `new AgentRegistrar(...)` to emit `signing_algs_supported` in `/.well-known/agent-signup.json`. When omitted, the field is omitted from discovery and defaults to `["EdDSA"]` per the specification.
+- **`SUPPORTED_SIGNING_ALGS`:** Exported read-only tuple of algorithms this verifier supports (`["EdDSA"]`).
+- **Forward-compatible JWKS cache:** `JwksCache` caps JWKS responses at 256 KiB, refreshes once on an unknown `kid` (with a 30-second cooldown), tolerates unknown or unsupported public key entries in the issuer JWKS without failing the load, and rejects private key material (`d` present) and duplicate `kid` entries.
+
+```ts
+import { AgentRegistrar, SUPPORTED_SIGNING_ALGS } from "@agentregistrar/provider";
+
+const registrar = new AgentRegistrar({
+  origin: "https://example.com",
+  audience: "example-provider",
+  providerName: "Example Provider",
+  issuerAllowlist: ["https://agentregistrar.dev"],
+  signingAlgsSupported: [...SUPPORTED_SIGNING_ALGS],
+  terms: { url: "/terms", version: "2026.1" },
+  endpoints: { signup: "/api/signup/agent", login: "/api/login/agent" },
+});
+```
+
+## API reference
+
+### `AgentRegistrar` methods and properties
+
+| API | Purpose |
+| :--- | :--- |
+| `registrar.discovery(overrides?)` | Build the identity-only `DiscoveryDocument`, with optional per-call `{ terms: { url?, version? } }`. |
+| `registrar.discoveryResponse(overrides?)` | Return a `200` `Response` with JSON content type, CORS, and `Cache-Control: public, max-age=60`. |
+| `registrar.verifySignup(input, options?)` | Verify a signup assertion (`purpose: "signup"` or omitted), with optional `{ now?, terms? }`. |
+| `registrar.verifyLogin(input, options?)` | Verify a login assertion (`purpose: "login"` required), with optional `{ now?, terms? }`. |
+| `registrar.verify(input, options?)` | Shared verifier accepting `{ purpose?, now?, terms? }`. |
+| `registrar.termsReacceptanceRequired(description?, terms?)` | Build a `409 terms_reacceptance_required` `Response` with `expected_terms_version` and `terms_url`. |
+| `registrar.error(code, status?, details?)` | Build a protocol JSON error `Response` with `Cache-Control: no-store`. |
+| `registrar.receipts.issue({ identity, accountId, context?, terms?, signedUpAt?, jti? })` | Sign a Contract E receipt and capture the exact attestation in `receipt.request`. |
+| `registrar.receipts.deliver(receipt)` | Perform one Contract F delivery attempt and classify `ok` / `retryable` / `deduplicated`. |
+| `registrar.abuse.report({ identity?, agentId?, broker?, reason, assertionJti?, signupTokenJti?, jti? })` | Sign and submit a Contract D.2 abuse report. |
+| `registrar.webhooks.parse(input, options?)` | Verify and parse a webhook from a `Request` or `{ rawBody, headers }`, falling back to `config.webhookSecret`. |
+| `registrar.webhooks.verify(input)` | Signature-only verification for pre-extracted `{ rawBody, timestamp, signature }`. |
+| `registrar.terms` / `registrar.endpoints` | Read normalized terms and endpoint URLs. |
+| `registrar.clearCaches()` | Clear in-memory JWKS, broker metadata, and attestation caches. |
+
+### Standalone exports
+
+| Export | Purpose |
+| :--- | :--- |
+| `hashDocument(content)` | Compute `sha256:<64 lowercase hex>` over a string or `Uint8Array`. |
+| `SUPPORTED_SIGNING_ALGS` | Read-only tuple of signing algorithms supported by this verifier (`["EdDSA"]`). |
+| `verifyAssertion(input, config, jwksCache?)` | Standalone assertion verifier without constructing `AgentRegistrar`. |
+| `JwksCache` | Standalone per-issuer JWKS cache (256 KiB cap, 30s forced-refresh cooldown). |
+| `parseWebhook(input, options)` | Standalone webhook parser (requires explicit `options.secret`). |
+| `verifyWebhookSignature(input)` | Standalone HMAC-SHA256 webhook verifier (requires explicit `input.secret`). |
+| `parseAttestation(token)` | Parse and validate the structure of a Contract G attestation JWS. |
+| `AgentRegistrarError` / `isAgentRegistrarError` | Error class and type guard for programmer or configuration errors. |
+
+### Configuration reference (`AgentRegistrarConfig`)
+
+| Field | Required | Notes |
+| :--- | :--- | :--- |
+| `origin` | yes | Canonical provider origin (`https://...`, or `http://localhost` for local dev). No path, query, or fragment. |
+| `audience` | yes | Stable service identifier used as the assertion `aud` (no whitespace, max 256 chars). |
+| `providerName` | yes | Human-readable service name (1-128 chars). |
+| `issuerAllowlist` | yes | Non-empty array of exact broker origins. No wildcards and no default issuer. |
+| `terms.url`, `terms.version` | yes | `url` may be root-relative. Bump `version` whenever the served terms bytes change. |
+| `terms.sha256` | no | Optional pinned `sha256:<64 lowercase hex>` hash of the served terms bytes. |
+| `terms.content` | no | Optional raw terms bytes (`string` or `Uint8Array`); hashed automatically when `terms.sha256` is omitted. |
+| `endpoints.signup` | yes | Signup endpoint path or absolute URL. |
+| `endpoints.login` | no | Optional Day-2 login endpoint path or absolute URL (emits `endpoints.agent_login`). |
+| `scopes` | no | Extra required scopes beyond the automatic `tos:accept`. |
+| `signingAlgsSupported` | no | Optional non-empty unique array of supported JWS `alg` strings (emits `signing_algs_supported`). |
+| `providerUrl` | no | Canonical provider URL sharing the signup endpoint's registrable domain. |
+| `contact`, `spec`, `updatedAt`, `extensions` | no | Optional discovery metadata fields published verbatim. |
+| `attestation` | no | `"broker"`, `{ mode: "broker", broker? }`, `{ mode: "provider", uri }`, or omit/`false` for unverified. |
+| `broker` | no | Required for `attestation: "broker"` when `issuerAllowlist` has more than one entry. |
+| `receipts.key` | no | Ed25519 private JWK (object, JSON string, or resolver) enabling receipts and abuse reports. |
+| `receipts.attestation` | no | Contract G attestation JWS or resolver; optional when top-level `attestation` is configured. |
+| `webhookSecret` | no | Default webhook signing secret, array of secrets, or resolver function. |
+| `fetch`, `timeoutMs` | no | Custom `fetch` implementation and outbound timeout in milliseconds (100-60000, default `5000`). |
+
+## What stays in your application
+
+Two responsibilities depend on your database and job queue, so the SDK intentionally leaves them to your application:
+
+- **Replay and idempotency:** Back account uniqueness `(issuer, human.id)` (or `(issuer, agent.id)`) and `jti` replay protection with database constraints. On signup, reusing the same `jti` for the same account resolves idempotently (`200`, `resolution: "resolved"`, no credential); conflicting reuse returns `409 assertion_replayed`. On login, enforce single-use `jti`.
+- **Durable receipt outbox:** `receipts.deliver` executes one attempt and classifies retryability. Your queue owns persistence, exponential backoff, and at-least-once delivery.
+
+## Verify your integration
+
+Run the conformance validator against your live or local discovery endpoint to confirm the document emitted by `discoveryResponse()` passes every check:
+
+```bash
+npx @agentregistrar/discovery@2.4.0 validate https://example.com/.well-known/agent-signup.json --probe-jwks --probe-endpoints --json
+```
+
+Exit code `0` confirms your discovery document is conformant, every issuer in `issuer_allowlist` serves a valid JWKS, and your signup and optional login endpoints respond cleanly. If you configured `attestation: "broker"`, also pass `--verify-attestation --trusted-rp-broker https://agentregistrar.dev` after completing domain verification in the Provider Portal.
+
+## Next steps
+
+- [Provider quickstart](/providers/quickstart/): four-step walkthrough from discovery to domain verification.
+- [Framework examples](/providers/hosting/): complete Next.js App Router, Hono, Express, and Cloudflare Workers handlers.
+- [Receipts and context guide](/providers/guides/issue-signup-receipt/): Contract E claims, Contract F retry matrix, and `SKILL.md` context guides.
+- [Receive signed webhooks](/providers/webhooks/): webhook setup, dual-secret rotation, and retry schedule.
+- [Report abuse](/providers/guides/abuse-reporting/): verified vs. unverified standing and reporting boundaries.

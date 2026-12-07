@@ -9,7 +9,7 @@ sidebar:
 
 Go from an existing web service to accepting direct agent signups in four steps: serve a discovery file, add a short JWT verification handler, validate the live document, and verify your domain in the Provider Portal.
 
-No Agent Registrar account or SDK is required to verify incoming assertions against `https://agentregistrar.dev/.well-known/jwks.json`. Completing domain verification in the [Provider Portal](/providers/portal/) is recommended so clients enforcing domain verification by default recognize your service as verified.
+No Agent Registrar account or SDK is required to verify incoming assertions against `https://agentregistrar.dev/.well-known/jwks.json`. TypeScript and JavaScript backends can optionally use the zero-dependency [`@agentregistrar/provider`](/providers/sdk/) toolkit (shown first below) or any standard JOSE library. Completing domain verification in the [Provider Portal](/providers/portal/) is recommended so clients enforcing domain verification by default recognize your service as verified.
 
 <Aside type="tip" title="Using a coding agent?">
 Paste [Copy this prompt](/providers/prompt-kit/) into Claude Code, Cursor, Codex, OpenCode, Gemini CLI, or Antigravity CLI to implement the discovery document and signup handler in your repository, then validate the result.
@@ -50,7 +50,74 @@ Serve `GET /.well-known/agent-signup.json` with `Content-Type: application/json`
 
 ## 2. Add the JWT signup and Day-2 login handlers
 
-Install `jose` to verify `EdDSA` assertions against Agent Registrar's public JWKS, or use `@agentregistrar/provider@0.2.0` as an optional zero-dependency helper:
+Use the optional zero-dependency `@agentregistrar/provider` toolkit (`v0.2.0`) to serve discovery and verify signup and login assertions in a few lines, or verify assertions directly with `jose`:
+
+<Tabs syncKey="provider-impl">
+  <TabItem label="@agentregistrar/provider (recommended)">
+
+```bash
+npm install @agentregistrar/provider
+```
+
+Configure one shared `AgentRegistrar` instance (reused across requests so JWKS and attestation caches stay warm) and wire it into your discovery, signup, and optional login routes:
+
+```ts
+// registrar.ts
+import { AgentRegistrar } from "@agentregistrar/provider";
+
+export const registrar = new AgentRegistrar({
+  origin: "https://example.com",
+  audience: "example-provider",
+  providerName: "Example Provider",
+  providerUrl: "https://example.com",
+  contact: "security@example.com",
+  issuerAllowlist: ["https://agentregistrar.dev"],
+  terms: {
+    url: "/terms",
+    version: "2026.1",
+    // Optional: pin exact deterministic terms bytes with terms.content or terms.sha256.
+  },
+  endpoints: {
+    signup: "/api/signup/agent",
+    login: "/api/login/agent",
+  },
+  // Add attestation: "broker" after verifying your domain in the Provider Portal.
+});
+```
+
+```ts
+// GET /.well-known/agent-signup.json
+export function GET() {
+  return registrar.discoveryResponse();
+}
+
+// POST /api/signup/agent
+export async function postSignup(request: Request) {
+  const identity = await registrar.verifySignup(request);
+  if (!identity.ok) return identity.response;
+  // Resolve or create the account by (identity.issuer, identity.human.id) with DB jti replay protection.
+  return Response.json(
+    { resolution: "created", account_id: "acct_01" },
+    { status: 201, headers: { "cache-control": "no-store" } },
+  );
+}
+
+// POST /api/login/agent (optional)
+export async function postLogin(request: Request) {
+  const identity = await registrar.verifyLogin(request);
+  if (!identity.ok) return identity.response;
+  if (!identity.terms.current) return registrar.termsReacceptanceRequired();
+  return Response.json(
+    { account_id: "acct_01" },
+    { status: 200, headers: { "cache-control": "no-store" } },
+  );
+}
+```
+
+See the [TypeScript provider SDK](/providers/sdk/) guide for receipts, signed webhooks, abuse reporting, and `signingAlgsSupported`.
+
+  </TabItem>
+  <TabItem label="Manual (jose)">
 
 ```bash
 npm install jose
@@ -101,6 +168,9 @@ export async function verifyAgentAssertion(
 }
 ```
 
+  </TabItem>
+</Tabs>
+
 In your `POST /api/signup/agent` route:
 
 1. Call `verifyAgentAssertion(request.headers.get("authorization") ?? "", "signup")`. Map `ERR_JWT_EXPIRED` to `401 assertion_expired` and other JOSE failures to `401 invalid_assertion`.
@@ -141,6 +211,7 @@ To verify your domain and run a live dry-run test:
 
 ## Next steps
 
+- [TypeScript provider SDK](/providers/sdk/): full reference for `@agentregistrar/provider` (discovery, verification, receipts, webhooks, and abuse reporting).
 - [Provider Portal](/providers/portal/): full walkthrough of the 3-step wizard, signup ledger, credentials, team, and settings.
 - [Framework examples](/providers/hosting/): complete Next.js App Router, Hono, Express, and Cloudflare Workers routes.
 - [Verify assertions](/providers/guides/verify-assertions/): production replay checks, JWKS rotation, and a runnable local fixture.

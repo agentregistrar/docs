@@ -11,7 +11,7 @@ No. Software providers do not need an Agent Registrar account or proprietary SDK
 
 ## How it works
 
-To accept native signups, publish a small discovery file on your domain pointing to your terms page and signup endpoint. When an agent signs up, verify the incoming signed identity token against Agent Registrar's public keys using a standard JWT library, confirm the verified human owner, requested permissions, and accepted terms, and return your own account credential. No MCP dependency is required on your server.
+To accept native signups, publish a small discovery file on your domain pointing to your terms page and signup endpoint. When an agent signs up, verify the incoming signed identity token against Agent Registrar's public keys using a standard JWT library (or the optional zero-dependency [TypeScript provider SDK](/providers/sdk/) `@agentregistrar/provider`), confirm the verified human owner, requested permissions, and accepted terms, and return your own account credential. No MCP dependency is required on your server.
 
 If you already support auth.md, you can add Agent Registrar as a trusted identity issuer with zero code changes.
 
@@ -24,6 +24,7 @@ Without domain or entity verification in the Provider Portal, agent clients conf
 ## Next steps
 
 - [Provider quickstart](/providers/quickstart/) - set up discovery and token verification on your domain
+- [TypeScript provider SDK](/providers/sdk/) - optional zero-dependency toolkit for Node.js, Workers, Deno, and Bun
 - [Provider Portal](/providers/portal/) - verify your domain and enable signed receipts and abuse reporting
 - [Framework examples](/providers/hosting/) - connect common backend stacks
 - [AI agent identity providers](https://agentregistrar.dev/topics/ai-agent-identity-providers)

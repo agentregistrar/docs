@@ -110,10 +110,13 @@ accept signups):
 ## 3. Verify the assertion at signup
 
 `POST endpoints.agent_signup` receives `Authorization: Bearer <jwt>`. The
-assertion is an Ed25519 (`EdDSA`) JWT (`typ: agent-id+jwt`). You can verify
-assertions with any JOSE library or use `@agentregistrar/provider@0.2.0`, an
-optional zero-dependency helper for assertion and webhook verification. Verify
-in order:
+assertion is an Ed25519 (`EdDSA`) JWT (`typ: agent-id+jwt`). For TypeScript or
+JavaScript backends (Node.js 20+, Cloudflare Workers, Deno, Bun), you can use
+the optional zero-dependency `@agentregistrar/provider@0.2.0` toolkit
+(`new AgentRegistrar(...)` -> `discoveryResponse()`, `verifySignup()`,
+`verifyLogin()`, `termsReacceptanceRequired()`, `hashDocument()`,
+`receipts.issue()`, `receipts.deliver()`, `webhooks.parse()`, `abuse.report()`)
+or verify assertions manually with any JOSE library. Verify in order:
 
 1. Fetch issuer keys from `GET <iss>/.well-known/jwks.json` using an origin
    from `issuer_allowlist`. Never use `jku` or `x5u` headers. Require `alg`
@@ -290,7 +293,7 @@ Fallback: from a clone of `agentregistrar/spec`, run
 
 ## 9. References
 
-- Provider quickstart and portal guide: <https://agentregistrar.dev/docs/providers/quickstart/> and <https://agentregistrar.dev/docs/providers/portal/>
+- Provider quickstart, TypeScript SDK, and portal guide: <https://agentregistrar.dev/docs/providers/quickstart/>, <https://agentregistrar.dev/docs/providers/sdk/>, and <https://agentregistrar.dev/docs/providers/portal/>
 - Already using `auth.md`? (zero-code ID-JAG + SET revocation): <https://agentregistrar.dev/docs/providers/auth-md/>
 - Framework examples and runnable reference code: <https://agentregistrar.dev/docs/providers/hosting/> and <https://github.com/agentregistrar/docs/tree/main/examples>
 - Receipt guide, webhooks, events API, and abuse reporting: <https://agentregistrar.dev/docs/providers/guides/issue-signup-receipt/>, <https://agentregistrar.dev/docs/providers/webhooks/>, <https://agentregistrar.dev/docs/providers/events-and-audit/>, and <https://agentregistrar.dev/docs/providers/guides/abuse-reporting/>
