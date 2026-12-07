@@ -112,9 +112,9 @@ accept signups):
 `POST endpoints.agent_signup` receives `Authorization: Bearer <jwt>`. The
 assertion is an Ed25519 (`EdDSA`) JWT (`typ: agent-id+jwt`). For TypeScript or
 JavaScript backends (Node.js 20+, Cloudflare Workers, Deno, Bun), you can use
-the optional zero-dependency `@agentregistrar/provider@0.2.0` toolkit
+the optional zero-dependency `@agentregistrar/provider@0.3.0` toolkit
 (`new AgentRegistrar(...)` -> `discoveryResponse()`, `verifySignup()`,
-`verifyLogin()`, `termsReacceptanceRequired()`, `hashDocument()`,
+`verifyTerms()`, `verifyLogin()`, `termsReacceptanceRequired()`, `hashDocument()`,
 `receipts.issue()`, `receipts.deliver()`, `webhooks.parse()`, `abuse.report()`)
 or verify assertions manually with any JOSE library. Verify in order:
 
@@ -255,7 +255,7 @@ purpose) only when you want signed receipts or Contract D.2 abuse reporting.
 
 If you configure outbound webhooks in the Provider Portal or via
 `/api/provider/v1/webhooks` (`webhooks:write` scope) - either manually or via
-the optional zero-dependency `@agentregistrar/provider@0.2.0` helper:
+the optional zero-dependency `@agentregistrar/provider@0.3.0` helper:
 
 - Endpoint must be public `https://` with no redirects (`3xx` fails with
   `redirect_blocked`) and return `2xx` within `5,000` ms.

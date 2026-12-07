@@ -34,7 +34,7 @@ When loading `<iss>/.well-known/jwks.json`, ignore unknown `kty`, `crv`, or `alg
 
 ## Reference verifier
 
-Use the optional zero-dependency [`@agentregistrar/provider`](/providers/sdk/) package (`v0.2.0`), or implement verification directly with `jose`:
+Use the optional zero-dependency [`@agentregistrar/provider`](/providers/sdk/) package (`v0.3.0`), or implement verification directly with `jose`:
 
 <Tabs syncKey="provider-impl">
   <TabItem label="@agentregistrar/provider (recommended)">
@@ -91,7 +91,22 @@ export async function handleLogin(request: Request): Promise<Response> {
 }
 ```
 
-`@agentregistrar/provider` checks issuer allowlist before any JWKS fetch, caps JWKS bodies at 256 KiB, skips unknown public key entries while rejecting private keys and duplicate `kid`s, maps every failure to a ready `Response` with `Cache-Control: no-store`, and returns retryable `503` on transient JWKS outages. See [TypeScript provider SDK](/providers/sdk/) for standalone `verifyAssertion` and `JwksCache` usage.
+`@agentregistrar/provider` checks issuer allowlist before any JWKS fetch, validates a non-empty `jti` (`401 invalid_assertion`) before terms checks, caps JWKS bodies at 256 KiB, skips unknown public key entries while rejecting private keys and duplicate `kid`s, maps every failure to a ready `Response` with `Cache-Control: no-store`, and returns retryable `503` on transient JWKS outages.
+
+To run your `jti` idempotency lookup before enforcing `409 tos_hash_mismatch` (for example, so an idempotent retry resolves cleanly even if your terms updated after the initial signup), defer the terms check with `{ checkTerms: false }` and call `registrar.verifyTerms(identity)` only for new signups:
+
+```ts
+const identity = await registrar.verifySignup(request, { checkTerms: false });
+if (!identity.ok) return identity.response;
+
+const existing = await signups.findByJti(identity.jti);
+if (existing) return resolveIdempotentSignup(existing, identity);
+
+const termsCheck = await registrar.verifyTerms(identity);
+if (!termsCheck.ok) return termsCheck.response;
+```
+
+See [TypeScript provider SDK](/providers/sdk/) for standalone `verifyAssertion`, `verifySignupTerms`, and `JwksCache` usage.
 
   </TabItem>
   <TabItem label="Manual (jose)">
