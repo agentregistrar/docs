@@ -100,7 +100,7 @@ etc.) and low-contrast `#555e69` are rejected by `pnpm check:theme`.
 
 - Outer shell: `max-w-[1440px] mx-auto px-6 lg:px-8`.
 - Left sidebar (`16rem`, sticky `top-14`): `Start` and `Team MCP` open by default;
-  `Agents`, `Providers`, `Demo network`, `Reference`, and `FAQ` default to
+  `Agents`, `Providers`, `Reference`, and `FAQ` default to
   collapsed and expand automatically when viewing a page inside that group.
 - Center article column: `50rem` (`--width-docs-article`) generous reading measure
   for CLI output, JSON payloads, and SQL policy tables.

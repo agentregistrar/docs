@@ -207,7 +207,7 @@ never dilute Tier 3 protocol specs into vague prose.
 | Tier | Vocabulary and depth | Docs surfaces |
 | :--- | :--- | :--- |
 | **Tier 1: Plain & Outcome-First** | Plain English. Lead with the problem, outcome, and ease of use. Say *signed identity token*, *audit trail*, *emailed copy of the terms*, *provider* / *service*, *kill switch*. Avoid `Ed25519`, `JWS`, `Contract A-I`, `relying party`, `attestation`. | Docs home (`/`), `/start/` (`what-is-agent-registrar`, `how-it-works`), `/agents/` (`index`, `quickstart`, `install`, `portal`), `/providers/` (`index`) |
-| **Tier 2: Guided Implementation** | Practical developer steps, copy-paste code, exact config keys, CLI commands, and portal workflows. Introduce protocol identifiers (`JWKS`, `aud`, `accepted_rp_tos_hash`, `verify`/`strict`) only when the step requires them. | `/demo/`, `/agents/` (`inbox-and-verification`, `credentials-and-recovery`, `troubleshooting`), `/providers/` (`quickstart`, `portal`, `hosting`, `guides/*`, `troubleshooting`) |
+| **Tier 2: Guided Implementation** | Practical developer steps, copy-paste code, exact config keys, CLI commands, and portal workflows. Introduce protocol identifiers (`JWKS`, `aud`, `accepted_rp_tos_hash`, `verify`/`strict`) only when the step requires them. | `/mcp-gateways/*`, `/agents/` (`inbox-and-verification`, `credentials-and-recovery`, `troubleshooting`), `/providers/` (`quickstart`, `portal`, `hosting`, `guides/*`, `troubleshooting`) |
 | **Tier 3: Protocol, Reference & Trust** | Terse, unambiguous specification and lookup prose. Full normative terms (`agent-identity-protocol`, `protocol_version: "2.0"`, `Ed25519`, `JWS`, `Contract A-I`, `relying party (RP)`), complete error tables, explicit threat models and known limits. | `/start/trust-and-limits/`, `/reference/*`, and the external pages at `https://agentidentityprotocol.dev` |
 | **Tier 4: Machine-Readable Agent Instructions** | Terse, deterministic checklists, exact MCP tool names, exact schemas, explicit do/do-not rules, and verification commands. Zero narrative fluff. | `skills/*/SKILL.md`, `/llms.txt`, `/<slug>/index.md` |
 
@@ -221,9 +221,8 @@ never dilute Tier 3 protocol specs into vague prose.
 - Code fences declare a language. Shell blocks contain the command only, with
   no `$ ` prompt, so a reader can copy-paste them; the
   `nimbus/code-block-prompt-prefix` rule flags a prefix. Comments start with `#`.
-- Every sample must be copy-paste runnable against the deployed demo,
-  `localhost`, or a public URL, with the expected output shown. If the output
-  is illustrative, say so.
+- Every sample must be copy-paste runnable against `localhost` or a public URL,
+  with the expected output shown. If the output is illustrative, say so.
 - Use the Nimbus components registered in `src/components.ts` (`Aside`, `Card`,
   `CardGrid`, `Steps`, `Tabs`, `CodeGroup`, ...) instead of raw HTML or one-off
   widgets. No icons except the external-link marker on off-site nav links, no
@@ -238,8 +237,8 @@ The build emits, for every discoverable page:
 - `/llms.txt` - site index with one hop to each section.
 - `/llms-full.txt` - all discoverable pages in one document.
 - `/<section>/llms.txt` - per-section index, emitted when a section has more
-  than one page. Multi-page sections are `agents`, `providers`, `reference`,
-  and `start`; single-page sections (`demo`) have no per-section index.
+  than one page. Multi-page sections are `agents`, `faq`, `mcp-gateways`,
+  `providers`, `reference`, and `start`.
 - `/<slug>/index.md` - clean Markdown of the page, components flattened.
 - `/<slug>/index.mdx` - authored source, including imports and JSX.
 - JSON-LD in every page `<head>`, plus `sitemap.xml`, `robots.txt`.

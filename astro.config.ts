@@ -60,11 +60,6 @@ const nimbusConfig = defineNimbusConfig({
         collapsed: true,
       },
       {
-        label: "Demo network",
-        autogenerate: { directory: "demo" },
-        collapsed: true,
-      },
-      {
         label: "Reference",
         autogenerate: { directory: "reference" },
         collapsed: true,
@@ -246,7 +241,10 @@ export default defineConfig({
     "/providers/hosting/nextjs": "/providers/hosting/",
     "/providers/hosting/cloudflare-worker": "/providers/hosting/",
     "/providers/hosting/generic-http": "/providers/hosting/",
-    "/providers/reference-vaporcloud": "/demo/",
+    "/providers/reference-vaporcloud": "https://agentregistrar.dev/playground",
+
+    // Retired Demo Network section. Interactive testing lives on /playground.
+    "/demo": "https://agentregistrar.dev/playground",
 
     // Retired Contribute section.
     "/contribute": "/",

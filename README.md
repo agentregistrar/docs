@@ -11,8 +11,8 @@ output.
 - Protocol site: <https://agentidentityprotocol.dev>
 - Specification repository: <https://github.com/agentregistrar/spec>
 
-The site ships the Start Here overview, the live Demo walkthrough, the Agents
-and Providers guides, and the Reference catalog (4 MCP tools, HTTP/OAuth, error
+The site ships the Start Here overview, Team MCP guides, the Agents
+and Providers guides, and the Reference catalog (8 MCP tools, HTTP/OAuth, error
 codes, glossary). The content source is `src/content/docs/`. The canonical JSON
 Schemas are served by the protocol site; this site does not host or sync them,
 and the protocol pages are not mirrored here.
@@ -96,7 +96,7 @@ Current docs sections and external links:
 
 - `/` - docs home
 - `/start/` - overview, how it works, trust and limits
-- `/demo/` - interactive 7-host Demo Network walkthrough, Live Runner, and Provider Workbench
+- `/mcp-gateways/` - customer-side MCP router, policy packs, SQL and argument rules, approvals
 - `/agents/` - agent quickstart, harness install, Developer Portal, inbox and
   verification, credentials and recovery, troubleshooting
 - `/providers/` - provider quickstart, Provider Portal, hosting recipes,
@@ -139,9 +139,8 @@ Markdown for agents. The surface is:
 - `/llms.txt` and `/llms-full.txt` - the index and the whole site in one
   document.
 - `/<section>/llms.txt` - per-section index; each multi-page section
-  (`/agents/`, `/providers/`, `/reference/`, `/start/`) emits one alongside the
-  root `/llms.txt`. Single-page sections (`/demo/`) do not emit a per-section
-  index.
+  (`/agents/`, `/faq/`, `/mcp-gateways/`, `/providers/`, `/reference/`, `/start/`)
+  emits one alongside the root `/llms.txt`.
 - `/<slug>/index.md` - the page as clean Markdown; `/<slug>/index.mdx` - the
   authored source.
 - `/.well-known/ard.json` and `/.well-known/ai-catalog.json` - discovery

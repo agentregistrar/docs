@@ -115,7 +115,7 @@ Every agent under your account inherits your trust policy from [agentregistrar.d
   - **Allow unverified endpoints (`no_verify`):** allows signups and logins to unverified services (the service is still labeled unverified in `/activity`).
 - **Per-provider rules, re-login toggle, and blocklist:** override the default verification policy for a specific service, toggle **Re-login** (Allowed by default or Disabled to block future logins), or mark any service as **blocked** to refuse both signup and login regardless of verification status.
 - **Submitted provider reports and `/trust/report`:** if a provider misbehaves, use [agentregistrar.dev/trust/report](https://agentregistrar.dev/trust/report) to submit a report naming the service, reason, and optional evidence. You can optionally block the provider or stop trusting its verification issuer in the same step. Provider reports open a case and update your personal policy; they do not adjudicate disputes.
-- **Advanced: federated broker trust:** collapsed by default on `/trust`. Expand it to view defaults or explicitly trust or distrust another federated broker (for example, when testing with [Try the demo network](/demo/)).
+- **Advanced: federated broker trust:** collapsed by default on `/trust`. Expand it to view defaults or explicitly trust or distrust another federated broker.
 
 <Aside type="note" title="Verification is identity, not safety">
 A verified provider proved control of its domain (or legal-entity details). It is not an endorsement, security audit, or safety guarantee.

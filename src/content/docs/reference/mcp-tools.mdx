@@ -308,11 +308,11 @@ See [Already using auth.md?](/providers/auth-md/) for the full ID-JAG claim cont
 
 ### `identity_signup` example
 
-Against the Demo Network Reference Provider (`https://reference.agentregistrardemorp.com`, used with Sandbox Broker Alpha; pass any provider origin in production):
+Pass any provider origin or discovery URL:
 
 ```json
 {
-  "service": "https://reference.agentregistrardemorp.com",
+  "service": "https://provider.example",
   "terms_version": "2026-11-24"
 }
 ```
@@ -398,7 +398,7 @@ Returned as both JSON text and `structuredContent`:
 
 ```json
 {
-  "service": "https://reference.agentregistrardemorp.com",
+  "service": "https://provider.example",
   "reaccept_terms": false
 }
 ```

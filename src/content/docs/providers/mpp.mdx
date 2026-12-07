@@ -154,30 +154,9 @@ Agent Registrar signs MPP attestations with its active Ed25519 key published at 
 - **Abuse reporting:** Extract `iss` and `sub` (`agt_...`) from a verified attestation and report abuse through `POST /api/broker/report-abuse`. See [Report abuse](/providers/guides/abuse-reporting/).
 - **Accountability scope:** Identity attestations prove verified-owner binding and Master Agreement acceptance, not payment solvency or product endorsement. See [Trust and limits](/start/trust-and-limits/).
 
-## Try without an account (Demo Network)
-
-To test MPP request identity, multi-issuer allowlists, or agent revocation without creating an Agent Registrar account, use the isolated [Demo network](/demo/) (`alpha` and `beta` sandbox brokers). Both hosts publish `/.well-known/jwks.json` and `POST /api/broker/attest` using disposable 2-hour sandbox tokens:
-
-```bash
-# Mint a disposable sandbox token on Alpha (repeat on beta.agentregistrardemobroker.com for multi-issuer tests)
-curl -sS -X POST https://alpha.agentregistrardemobroker.com/api/sandbox/mcp-token \
-  -H 'Content-Type: application/json' \
-  -d '{}' | jq '{token, agent_id, expires_at}'
-```
-
-Point your server verifier and client prover at `https://alpha.agentregistrardemobroker.com` (and optionally `https://beta.agentregistrardemobroker.com` for multi-issuer testing), then test kill-switch revocation by revoking the disposable agent:
-
-```bash
-curl -sS -X POST "https://alpha.agentregistrardemobroker.com/api/sandbox/agents/<agent_id>/status" \
-  -H 'Content-Type: application/json' \
-  -d '{"status":"revoked"}'
-```
-
-Subsequent `POST /api/broker/attest` calls with that agent's sandbox token fail closed with `403 agent_revoked`.
-
 ## Verify your integration
 
-Confirm that the public JWKS publishes an `EdDSA` key and that `POST /api/broker/attest` rejects unauthenticated requests with `401` and `Cache-Control: no-store`:
+Check supported runtimes on the [compatibility matrix](https://agentregistrar.dev/compatibility) or test policies in the [Policy Playground](https://agentregistrar.dev/playground). Confirm that the public JWKS publishes an `EdDSA` key and that `POST /api/broker/attest` rejects unauthenticated requests with `401` and `Cache-Control: no-store`:
 
 ```bash
 curl -sS https://agentregistrar.dev/.well-known/jwks.json | jq '.keys[] | select(.alg == "EdDSA") | {kid, alg, crv}'

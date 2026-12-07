@@ -146,7 +146,7 @@ section 7):
   English; say signed identity token, audit trail, emailed copy of the terms,
   provider/service, and kill switch. Link down a tier instead of leading with
   cryptographic or contract jargon.
-- **Tier 2 (Guided Implementation):** `/demo/`, `/agents/` operational guides,
+- **Tier 2 (Guided Implementation):** `/mcp-gateways/`, `/agents/` operational guides,
   `/providers/` quickstart/portal/guides/hosting/troubleshooting. Concrete
   steps, copy-paste code, and exact tool or field names explained in context.
 - **Tier 3 (Protocol, Reference & Trust):** `/start/trust-and-limits/`,
@@ -173,8 +173,8 @@ Core style rules across every tier:
 
 ## 6. Code samples
 
-- Every sample is copy-paste runnable against the deployed demo, `localhost`, or
-  a public URL, with the expected output shown. Say when output is illustrative.
+- Every sample is copy-paste runnable against `localhost` or a public URL,
+  with the expected output shown. Say when output is illustrative.
 - Pin a version where a dependency matters. Keep samples synthetic: no secrets,
   tokens, real credentials, or private URLs.
 - Code fences declare a language. Shell blocks contain the command only, with no

@@ -115,12 +115,15 @@ To prevent unintended collateral lockouts:
 | Kill-switch notification | Optional signed HMAC-SHA256 `agent.status_changed` webhook | Optional RFC 8935 `secevent+jwt` push (with multi-agent `sub` guard) |
 | Best fit | New agent signup endpoints or providers wanting mandatory hashed ToS receipts | Services already running `auth.md` or WorkOS AuthKit |
 
-## 7. Try it on the Demo Network
+## 7. Verify JWKS and check compatibility
 
-Test the full `auth.md` interoperability flow without touching production accounts on the isolated 8-host [Demo network](/demo/):
+Confirm that Agent Registrar publishes an active `ES256` (`P-256`) key for `oauth-id-jag+jwt` and `secevent+jwt` verification:
 
-- **Live `auth.md` test provider:** `https://authmd.agentregistrardemorp.com` (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/auth.md`, `/agent/identity`, `/oauth2/token`, `/agent/event/notify`).
-- **Interactive Scenario 6 (`auth-md-interop`):** Run the step-by-step live trace in the [Demo Network Hub](https://agentregistrardemobroker.com) with the Wire Inspector and Virtual Inbox drawer.
+```bash
+curl -sS https://agentregistrar.dev/.well-known/jwks.json | jq '.keys[] | select(.alg == "ES256") | {kid, alg, crv}'
+```
+
+To inspect MCP policy evaluation in your browser with zero login, open the [Policy Playground](https://agentregistrar.dev/playground). To check supported client and protocol capabilities, see the [compatibility matrix](https://agentregistrar.dev/compatibility).
 
 ## Next steps
 

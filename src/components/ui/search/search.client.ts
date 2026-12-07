@@ -75,7 +75,6 @@ export function initSearch(config: SearchConfig): SearchInstance {
       providers: "Providers",
       reference: "Reference",
       faq: "FAQ",
-      demo: "Demo network",
     };
     return (segment && names[segment]) || segment || "Docs";
   }
