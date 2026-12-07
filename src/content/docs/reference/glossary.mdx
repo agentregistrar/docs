@@ -305,13 +305,15 @@ reporting](/providers/guides/abuse-reporting/).
 
 **Allowed callers.** The explicit `allowed_caller_subjects` list on a Service agent permitting specific human subjects (or `"*"`) to invoke the agent alongside Team members. See [Personal agents vs. Service agents](/mcp-gateways/organizations-and-agents/#personal-agents-vs-service-agents).
 
-**Customer-side router (`ar router`).** Lightweight local or container MCP router in `@agentregistrar/cli` that discovers tools, enforces SQL and argument policies locally, runs loop circuit breakers, and keeps upstream tokens and tool payloads off Agent Registrar servers. See [MCP access and teams](/mcp-gateways/).
+**Customer-side router (`agentregistrar router`).** Lightweight local or container MCP router in `@agentregistrar/cli` (binaries `agentregistrar` and `arctl`) that discovers tools, applies `.agentregistrar.yaml` and Shareable Policy Packs, enforces SQL dialect and argument policies locally, supports Shadow Mode (`mode: "monitor"`), runs loop circuit breakers, and keeps upstream tokens and tool payloads off Agent Registrar servers. See [MCP access and teams](/mcp-gateways/).
 
-**SQL and table policy (`sql_policy`).** Fail-closed SQL tokenizer and table-glob policy restricting generic SQL query tools (such as `run_query`) by statement class (`read_only`, `write`, `ddl_destructive`), database, and table. See [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/).
+**SQL and table policy (`sql_policy`).** Fail-closed SQL tokenizer and table/column-glob policy restricting generic SQL query tools (such as `run_query`) by `dialect` (`postgres`, `clickhouse`, `mysql`, `sqlite`, `auto`), statement class (`read_only`, `write`, `ddl_destructive`), database, table, `denied_columns`, `require_where_on_write`, and `require_limit_on_select`. See [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/).
 
 **Tool argument rule (`argument_rules`).** Declarative glob and typed parameter rules (`deny`, `allow_only`, `stepup`) evaluated locally against MCP tool arguments. See [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/).
 
-**Loop circuit breaker.** Per-agent sliding-window rate limit (`max_calls_per_minute`, `max_writes_per_hour`, `max_consecutive_denies`) enforced locally inside `ar router`. See [Runaway loop circuit breakers](/mcp-gateways/approvals-and-audit/#runaway-loop-circuit-breakers).
+**Shadow Mode (`mode: "monitor"`).** Policy rollout mode that runs full tool, SQL, and argument evaluation, records `would_deny` metadata on decision events, and allows calls through until switched to `mode: "enforce"`. See [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/).
+
+**Loop circuit breaker.** Per-agent sliding-window rate limit (`max_calls_per_minute`, `max_writes_per_hour`, `max_consecutive_denies`) enforced locally inside `agentregistrar router`. See [Runaway loop circuit breakers](/mcp-gateways/approvals-and-audit/#runaway-loop-circuit-breakers).
 
 **Bridge Signup.** Fallback external onboarding path using an agent's dedicated guarded inbox and verification-code extraction on services that do not yet publish native discovery. See [External signups and Bridge](/agents/external-signups-and-bridge/).
 

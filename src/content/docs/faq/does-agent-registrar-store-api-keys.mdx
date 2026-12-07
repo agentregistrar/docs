@@ -1,28 +1,25 @@
 ---
 title: Does Agent Registrar store API keys
-description: Agent Registrar never stores, sees, or proxies third-party provider API keys; providers deliver show-once credentials directly to your agent.
+description: Agent Registrar never stores or proxies upstream MCP tokens, database URLs, or third-party provider API keys; all credentials stay local.
 audience: both
-lastUpdated: 2026-11-24
+lastUpdated: 2026-12-07
 sidebar:
-  order: 17
+  order: 11
 ---
 
-Agent Registrar never stores, proxies, or sees your third-party provider API keys, passwords, or session tokens. Instead, Agent Registrar mints short-lived signed identity tokens that your agent sends directly to the provider, and the provider returns credentials straight to your agent during signup or login.
+No. Agent Registrar never stores, proxies, or receives your upstream MCP server tokens, database connection strings, or third-party provider API keys.
 
-## How it works
+## Where credentials stay
 
-When your agent signs up or logs in with a provider, Agent Registrar prepares a signed identity token. Your coding tool sends it directly to the provider and receives any issued credentials straight from the provider, without Agent Registrar sitting in the middle.
-
-To record a signup in your audit trail, Agent Registrar accepts only a signed confirmation receipt from the provider - never the API key or secret itself. Never send provider secrets to Agent Registrar or ask providers to email long-lived keys to a dedicated agent inbox. On subsequent logins, your agent requests a fresh short-lived login token instead of fetching a saved key.
-
-The same boundary holds for internal MCP gateways. When you use Agent Registrar for MCP Gateways, Agent Registrar evaluates agent identity and access policies without storing, proxying, or seeing upstream MCP server credentials or tool payloads. Your gateway and existing secret store continue to hold upstream service tokens and handle traffic routing.
+- **Upstream MCP servers and databases:** When you run `agentregistrar targets add` or `agentregistrar wrap`, upstream headers and database URLs stay in `~/.agentregistrar/targets.json` (`0600` permissions) on your machine or inside your own VPC secret manager (`agentgateway` / Kubernetes External Secrets / HashiCorp Vault). Only sanitized tool names and capability metadata sync to the control plane.
+- **External service signups (Pillar 3):** When an agent signs up or logs in at a provider supporting the open [Agent Identity Protocol](https://agentidentityprotocol.dev/) or `auth.md`, the provider returns show-once credentials directly to your agent at handoff. Agent Registrar records only signed confirmation receipts, never API keys.
 
 ## Limits
 
-Because Agent Registrar is not a credential vault, it cannot recover or re-issue a lost provider API key. Signing up again for an existing account resolves the existing account without returning a secret; use the provider's own rotation or recovery path instead. See [Trust and limits](/start/trust-and-limits/).
+Because Agent Registrar is not a credential vault, it cannot recover or rotate a lost upstream token or third-party API key. Use the provider's own rotation or recovery flow and never route long-lived API keys through an agent email inbox. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
-- [Log in with an agent](https://agentregistrar.dev/topics/login-with-agent)
+- [Local MCP router vs hosted MCP proxy](/faq/local-mcp-router-vs-hosted-mcp-proxy/)
 - [Credentials and recovery](/agents/credentials-and-recovery/)
 - [Protocol security](https://agentidentityprotocol.dev/spec/v2.4/#20-security-considerations)

@@ -1,0 +1,30 @@
+---
+title: Local MCP router vs hosted MCP proxy
+description: Compare customer-side agentregistrar router and in-VPC sidecars against hosted MCP proxies for token privacy, latency, and SQL control.
+audience: both
+lastUpdated: 2026-12-07
+sidebar:
+  order: 4
+---
+
+A hosted MCP proxy requires routing your upstream API keys, database queries, and tool responses through a third-party cloud server. Agent Registrar runs the MCP data plane strictly on your own machines via Apache-2.0 `agentregistrar router` (or `@agentregistrar/gateway-sidecar` inside your VPC), keeping credentials, database rows, and tool payloads off Agent Registrar servers while evaluating policies locally in under 2ms.
+
+## Key differences
+
+| Dimension | Customer-side `agentregistrar router` / sidecar | Hosted SaaS MCP proxy |
+| :--- | :--- | :--- |
+| **Upstream API keys & DB URLs** | Stay in local `~/.agentregistrar/targets.json` (`0600`) or your VPC secret store | Stored in or proxied through vendor cloud |
+| **SQL queries & tool payloads** | Inspected locally in customer RAM; zero payload upload | Transit vendor servers |
+| **Local stdio MCP servers** | Supported natively (`--stdio`, `--local`) with zero tunnel | Requires local bridge or tunnel to cloud |
+| **Policy evaluation latency** | `<2ms` local evaluation against `.agentregistrar.yaml` or signed snapshots | Adds network round-trip per tool call |
+| **Offline / outage resilience** | `--local` runs fully offline; cloud-synced router uses cached snapshots | Fails if vendor data plane is unreachable |
+
+## When to graduate to in-VPC sidecars
+
+Start solo or on a team with `agentregistrar router` (`$0` Free or `$99/mo` Team flat for unlimited developers). When your organization runs centralized `agentgateway` or AWS Bedrock AgentCore Gateway infrastructure, run `npx @agentregistrar/cli gateway eject --target agentgateway` to deploy `@agentregistrar/gateway-sidecar` inside your VPC on Scale (`$299/mo`).
+
+## Related
+
+- [MCP access and teams](/mcp-gateways/)
+- [CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/)
+- [Trust and limits](/start/trust-and-limits/)

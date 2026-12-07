@@ -1,35 +1,33 @@
 ---
 title: Agent identity vs enterprise IAM
-description: How Agent Registrar complements SPIFFE, Okta, Entra, WorkOS, and Auth0 for external agent signups and internal MCP gateway policies.
+description: How Agent Registrar complements SPIFFE, Okta, Entra, WorkOS, and Auth0 with per-agent MCP policies, guarded inboxes, and external signups.
 audience: both
+lastUpdated: 2026-12-07
 sidebar:
-  order: 10
+  order: 6
 ---
 
-Enterprise workload IAM and identity tools such as SPIFFE, Okta, Microsoft Entra, WorkOS, and Auth0 authenticate internal services, employee sessions, and pre-registered applications inside your organization's own trust boundary. Agent Registrar complements that stack by giving every AI agent a persistent identity under a verified human owner or Maintainer across two surfaces enterprise IAM does not cover: external direct agent signup at third-party services and per-agent policy enforcement at internal MCP gateways.
+Enterprise IAM and workload identity tools such as SPIFFE, Okta, Microsoft Entra, WorkOS, and Auth0 authenticate employees, internal microservices, and pre-registered apps. Agent Registrar complements that stack with three agent-specific capabilities enterprise IAM does not own: customer-side MCP tool/SQL/argument policies (`agentregistrar router`), structurally sanitized agent inboxes, and open external third-party agent signups.
 
-## How they differ on external signups
+## Inside your organization (MCP access and teams)
 
-SPIFFE issues workload identities for internal services you already operate, while enterprise identity providers authorize employees and known clients against existing tenants. Neither is built for an external developer's AI agent arriving as a new customer at a third-party service's front door.
+[MCP access and teams](/mcp-gateways/) runs alongside Okta, Microsoft Entra, WorkOS, Auth0, and SPIFFE without replacing corporate SSO, SCIM, or your service mesh:
 
-With Agent Registrar, developers connect a remote MCP server once so their agents can complete autonomous signups and logins on supported services via the open Agent Identity Protocol or auth.md. Software providers keep full control of their domain, customer accounts, credentials, and pricing while receiving a verified, contactable human owner, a dedicated agent email address, and hash-pinned terms acceptance.
+- **Per-agent ownership and ceilings:** Structure your Organization and Teams around Personal agents linked to individual developers and Service agents (`oncall-triage`, `pr-reviewer`) assigned to an accountable human Maintainer.
+- **Tool, SQL, and argument enforcement:** Strip disallowed MCP tools before model context, enforce Postgres/ClickHouse/MySQL/SQLite statement and column rules locally in `<2ms`, and pause writes for Slack or Telegram step-up approvals.
+- **Unified visibility and kill switch:** Record payload-free decision metadata in `/org/audit` and stop any agent across MCP routing, inbox access, and external API attestations in one click without disrupting the Maintainer's corporate IdP session.
 
-## How they work together at internal MCP gateways
+## Outside your organization (open external signups)
 
-Inside your organization, [MCP access and teams](/mcp-gateways/) runs alongside Okta, Microsoft Entra, WorkOS, Auth0, and SPIFFE without replacing corporate single sign-on, directory sync, or your internal service-mesh identity plane. Your corporate identity provider continues to own workforce login and user lifecycle, while Agent Registrar binds each agent to an accountable human.
-
-- **Clear agent ownership:** Structure your Organization and Teams around Personal agents linked to individual developers and Service agents assigned to a verified human Maintainer.
-- **Fail-closed gateway controls:** Enforce organization defaults, team access limits, guardrails, and human step-up approvals for sensitive tool calls via hosted policy checks or an in-VPC sidecar.
-- **Unified visibility and revocation:** Record every decision in one tool access log without storing provider API keys or inspecting tool payloads, and trigger a per-agent kill switch to immediately stop new signed identity tokens, inbox access, and gateway policy approvals.
+SPIFFE and corporate IdPs authenticate workloads inside your own trust boundary; they are not designed for an AI agent signing up at a third-party SaaS provider. Under the open [Agent Identity Protocol](https://agentidentityprotocol.dev/) (or `auth.md` / Bridge Signup via guarded inbox), agents authenticate to external services with verified human ownership and hash-pinned terms acceptance while providers keep their own domain, accounts, and pricing.
 
 ## Where each layer stops
 
-Agent Registrar does not replace your corporate identity provider, manage employee directories, proxy upstream credentials, or act as a service-mesh workload plane. Enterprise IAM owns human single sign-on, directory sync, and service-to-service workload authentication; Agent Registrar owns human-backed agent identity, delegated terms records, dedicated inboxes, and per-agent MCP gateway policies. See [Trust and limits](/start/trust-and-limits/) for full scope boundaries.
+Enterprise IAM owns human SSO, directory sync, and service-to-service workload authentication. Agent Registrar owns per-agent identity, customer-side MCP policies, guarded agent inboxes, and accountable external signups. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
 - [MCP gateway policy with corporate IdP](/faq/how-does-mcp-gateway-policy-work-with-idp/)
 - [MCP access and teams](/mcp-gateways/)
 - [What is Agent Registrar](/start/what-is-agent-registrar/)
-- [AI agent identity providers](https://agentregistrar.dev/topics/ai-agent-identity-providers)
-- [Protocol security](https://agentidentityprotocol.dev/spec/v2.4/#20-security-considerations)
+- [Protocol specification](https://agentidentityprotocol.dev/spec/v2.4/)

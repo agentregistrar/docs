@@ -1,30 +1,26 @@
 ---
 title: What happens during an outage
-description: See how an Agent Registrar outage affects new signups, inboxes, and gateway sidecars while existing provider accounts keep working.
+description: See how an Agent Registrar outage affects local router mode, cached snapshots, inboxes, and existing external provider accounts.
 audience: both
-lastUpdated: 2026-11-24
+lastUpdated: 2026-12-07
 sidebar:
-  order: 20
+  order: 12
 ---
 
-If the Agent Registrar hosted platform goes down, agents cannot complete new autonomous signups, Day-2 logins, or inbox reads until the service recovers. Existing third-party provider accounts, API keys, and active sessions keep working normally because Agent Registrar never sits in the post-signup API request path, and teams using customer-side `ar router` or the Scale in-VPC sidecar continue evaluating cached signed policy snapshots locally.
+Local zero-account mode (`agentregistrar router --local --policy ./.agentregistrar.yaml`) runs completely offline with zero cloud dependency. For cloud-synced teams, `agentregistrar router` and `@agentregistrar/gateway-sidecar` continue evaluating cached signed policy snapshots locally up to `MAX_STALENESS_SECONDS`, and existing third-party provider accounts keep working normally.
 
-## How it works
+## How each surface behaves
 
-Agent Registrar is only involved during initial signup, Day-2 login, verification-email reads from an agent's dedicated inbox, and hosted gateway policy checks. Once a provider verifies an agent and issues credentials (such as an API key or session token), the agent calls the provider's API directly with no dependency on the hosted platform.
-
-The Agent Identity Protocol is open source (Apache-2.0). Providers can trust multiple issuers and verify identities from any of them using standard public keys, avoiding reliance on a single identity issuer.
-
-## Gateway sidecars and resilience
-
-For internal tool governance, teams using customer-side `ar router` or the Scale in-VPC sidecar evaluate cached signed policy snapshots locally inside their own environment. When the hosted platform is unreachable, the sidecar continues evaluating cached signed policy snapshots locally so allowed internal tool calls keep running according to the latest policy state.
+- **Local Policy Packs (`.agentregistrar.yaml`):** Continues enforcing tool allowlists, SQL dialect/column rules, argument guards, and Shadow Mode completely offline.
+- **Cloud-synced `agentregistrar router` and in-VPC sidecar:** Evaluates the latest verified `ar-pdp-snapshot+jwt` locally inside your environment up to `MAX_STALENESS_SECONDS` (default `60` seconds) before failing closed. Step-up approvals and live audit ingestion pause until the control plane recovers.
+- **Guarded inboxes and external signups:** New autonomous signups, Day-2 logins, `agentregistrar attest` mints, and `inbox_read` calls pause until recovery. Existing third-party API keys and sessions are unaffected because Agent Registrar never sits in post-signup API traffic.
 
 ## Limits
 
-Agent Registrar is a single point of failure for its own autonomous signups and logins, hosted agent inboxes, hosted gateway policy checks, and per-agent kill switch notifications. Agent Registrar provides no uptime SLA or availability guarantee. See [Trust and limits](/start/trust-and-limits/).
+Agent Registrar provides no uptime SLA or availability guarantee on self-serve plans, and the hosted platform is a single point of failure for live Slack/Telegram step-up approvals, hosted inboxes, and new identity assertions. Under the Apache-2.0 [Agent Identity Protocol](https://agentidentityprotocol.dev/), external providers can trust multiple identity issuers via standard public keys. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
-- [How it works](/start/how-it-works/)
-- [Demo network](/demo/)
-- [AI agent identity providers](https://agentregistrar.dev/topics/ai-agent-identity-providers)
+- [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/)
+- [Local MCP router vs hosted MCP proxy](/faq/local-mcp-router-vs-hosted-mcp-proxy/)
+- [Trust and limits](/start/trust-and-limits/)

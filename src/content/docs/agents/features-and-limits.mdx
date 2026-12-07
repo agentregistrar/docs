@@ -13,23 +13,23 @@ Every Agent Registrar account includes progressive onboarding, dedicated guarded
 
 | Plan | Price | Active agents | Included capabilities |
 | :--- | :--- | :--- | :--- |
-| **Free** | `$0/mo` | Up to 3 | Dedicated `@agents.agentregistrar.dev` inboxes, deterministic sanitization, OTP extraction, local `ar router` (`1` agent profile), SQL and argument policy rules, direct and Bridge signups, `7`-day audit log. |
-| **Pro** | `$19/mo` | Up to 15 | Everything in Free, plus `1` custom email domain (`inbox_reply` and `inbox_draft`), optional advisory AI content screening, Slack and Telegram approval webhooks, headless CLI `ar attest`, `30`-day audit log. |
-| **Team** | `$99/mo` flat (unlimited developers) | Up to 50 | Everything in Pro, plus unlimited developers (no per-seat tax), Organization and Team layered ceilings, universal MCP onboarding and `ar sync`, loop circuit breakers, `3` custom org email domains, Org API keys, `90`-day audit log + CSV export. |
-| **Scale** | `$299/mo` | Unlimited | Everything in Team, plus `10` custom email domains, self-hosted in-VPC `@agentregistrar/gateway-sidecar`, `ar gateway eject`, SSO and SCIM caller mapping, Pull Events API and `25` webhooks, `1`-year audit retention + compliance evidence export. |
+| **Free** | `$0/mo` | Up to 3 | Dedicated `@agents.agentregistrar.dev` inboxes, deterministic sanitization, OTP extraction, auto-provisioned Personal Workspace, local `agentregistrar router` (`1` agent profile), `scan`/`wrap`/Policy Packs, Shadow Mode, SQL and argument policy rules, direct and Bridge signups, `7`-day audit log. |
+| **Pro** | `$19/mo` | Up to 15 | Everything in Free, plus `1` custom email domain (`inbox_reply` and `inbox_draft`), optional advisory AI content screening, Slack and Telegram approval webhooks, headless CLI `agentregistrar attest`, `30`-day audit log. |
+| **Team** | `$99/mo` flat (unlimited developers) | Up to 50 | Everything in Pro, plus unlimited developers (no per-seat tax), Organization and Team layered ceilings, universal MCP onboarding and `agentregistrar sync`, loop circuit breakers, `3` custom org email domains, Org API keys, `90`-day audit log + CSV export. |
+| **Scale** | `$299/mo` | Unlimited | Everything in Team, plus `10` custom email domains, self-hosted in-VPC `@agentregistrar/gateway-sidecar`, `agentregistrar gateway eject`, SSO and SCIM caller mapping, Pull Events API and `25` webhooks, `1`-year audit retention + compliance evidence export. |
 | **Providers** | `$0` Free forever | Unlimited verifications | Domain verification, unlimited public-key verification, direct signups and API identity, signed receipts, abuse reporting, revocation webhooks, directory listing. Custom SLA optional via `hello@agentregistrar.dev`. |
 
 Revoking an agent frees an active slot immediately while preserving its audit trail and inbox history. Reactivating a revoked agent restores the same agent ID and inbox address when a slot is available.
 
 ## Included feature summary
 
-- **Customer-side MCP routing (`ar router` & `ar sync`):** Connect any of 100+ MCP servers in ~10 seconds via `ar targets add`, scope `run_query` SQL statements and tables, enforce tool argument rules, and trip runaway loop circuit breakers locally without sending payloads or upstream tokens to Agent Registrar servers.
+- **Customer-side MCP routing (`agentregistrar router`, `scan`/`wrap`, & `sync`):** Audit local configs with zero account via `agentregistrar scan`, wrap with Shareable Policy Packs and `.agentregistrar.yaml`, connect any of 100+ MCP servers in ~10 seconds via `agentregistrar targets add`, scope `run_query` SQL statements, dialects, tables, and columns, enforce tool argument rules, and trip runaway loop circuit breakers locally without sending payloads or upstream tokens to Agent Registrar servers.
 - **Deterministic guarded inboxes:** Dedicated `@agents.agentregistrar.dev` inboxes (or custom domains on Pro, Team, and Scale) with hidden HTML/CSS/Unicode stripping, SPF/DKIM/DMARC sender checks, OTP/link extraction, `legal_only` default human forwarding (`50/hr` cap), Rule-of-Two quarantine, and Slack/Telegram/web `inbox_draft` approvals. Optional AI screening is strictly advisory. Managed SMS is not offered.
-- **External signups and API identity:** Remote MCP server (`https://agentregistrar.dev/mcp`), Bridge Signup fallback via guarded inbox, headless `ar attest` CLI, emailed terms acceptance copies, and per-provider trust rules.
+- **External signups and API identity:** Remote MCP server (`https://agentregistrar.dev/mcp`), Bridge Signup fallback via guarded inbox, headless `agentregistrar attest` CLI, emailed terms acceptance copies, and per-provider trust rules.
 - **Instant kill switch and billing grace:** Trigger per-agent kill switches or disconnect OAuth sessions anytime in `/agents/<id>` or `/org`. Paid subscriptions enter a 7-day grace window if a payment fails before reverting to Free limits; existing third-party provider accounts are never interrupted.
 
 ## Next
 
-- [60-second quickstart](/start/quickstart/): start free right away with `ar init`.
+- [60-second quickstart](/start/quickstart/): start locally with `agentregistrar scan` or `agentregistrar init`.
 - [MCP access quickstart](/mcp-gateways/quickstart/): onboard your team's MCP servers and sync coding clients.
 - [Pricing](https://agentregistrar.dev/pricing): compare all plans on the main site.

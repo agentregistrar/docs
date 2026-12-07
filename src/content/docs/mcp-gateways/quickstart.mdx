@@ -1,33 +1,47 @@
 ---
 title: MCP access quickstart
-description: Onboard any remote or local MCP server in 10 seconds with ar targets add, customer-side ar router, and ar sync.
+description: Scan local MCP configs with wrap or onboard any MCP server in 10 seconds with targets add, router, and sync.
 audience: both
-verifiedAgainst: "cli 0.1.0, gateway-sidecar 0.1.0, 2026-12-06"
+verifiedAgainst: "cli 0.2.0, gateway-sidecar 0.1.0, 2026-12-07"
 sidebar:
   order: 2
 ---
 
-Connect any of your remote or local MCP servers in about 10 seconds with zero custom adapters and zero cloud payload proxying. `@agentregistrar/cli` (`ar`) discovers tools locally, classifies reads vs. writes fail-closed, detects SQL tools automatically, and enforces policies inside customer-side `ar router`.
+Connect any remote or local MCP server in seconds with zero custom adapters and zero cloud payload proxying. `@agentregistrar/cli` (`agentregistrar`, short alias `arctl`) audits local editor configs with zero account (`scan` and `wrap`), discovers tools locally, classifies reads vs. writes fail-closed, detects SQL tools automatically, and enforces policies inside customer-side `agentregistrar router`.
 
 ## Prerequisites
 
-- Node.js `22.12.0` or newer with `npx` (to run `@agentregistrar/cli` / `ar`).
-- An Agent Registrar account and active agent (create one in 60 seconds with `npx @agentregistrar/cli init` or at [agentregistrar.dev/login](https://agentregistrar.dev/login)).
-- Any MCP server (for example Linear, Notion, GitHub, Postgres, Slack, Sentry, or an internal Streamable HTTP or stdio MCP server).
+- Node.js `20.0.0` or newer with `npx` (to run `@agentregistrar/cli`, binaries `agentregistrar` and `arctl`).
+- Any MCP server (for example Postgres, ClickHouse, Linear, Notion, GitHub, Slack, Sentry, Stripe, or an internal Streamable HTTP or stdio MCP server).
+- Optional: an Agent Registrar account (create one in 60 seconds with `npx @agentregistrar/cli init` or at [agentregistrar.dev/login](https://agentregistrar.dev/login)) when you want cloud policy sync, team ceilings, or Slack/Telegram approvals.
 
-## Setup steps
+## Fast track: zero-account local wrap
+
+If your MCP servers are already configured in Cursor, Claude Code, Codex, or VS Code, start without creating an account:
+
+```bash
+# Audit tool counts, context tokens, blast radius, and recommended Policy Packs
+npx @agentregistrar/cli scan
+
+# Wrap your local MCP config in Shadow Mode (writes .agentregistrar.yaml and backs up your config)
+npx @agentregistrar/cli wrap --mode monitor
+```
+
+Run `npx @agentregistrar/cli unwrap` anytime to restore your editor MCP config byte-for-byte. See [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/) for `--pack` options and `.agentregistrar.yaml` syntax.
+
+## Team and cloud-synced setup
 
 <Steps>
 <Step title="Onboard any MCP server in ~10 seconds">
 
-Point `ar targets add` at a remote Streamable HTTP MCP server or a local stdio MCP server:
+Point `agentregistrar targets add` at a remote Streamable HTTP MCP server or a local stdio MCP server:
 
 ```bash
 # Remote Streamable HTTP MCP (Linear, Notion, GitHub, internal SaaS MCP)
 npx @agentregistrar/cli targets add linear https://mcp.linear.app/mcp \
   --header "Authorization: Bearer <LINEAR_API_KEY>"
 
-# Local stdio MCP (Postgres, Git, custom internal tools)
+# Local stdio MCP (Postgres, ClickHouse, Git, custom internal tools)
 npx @agentregistrar/cli targets add postgres \
   --stdio "npx -y @modelcontextprotocol/server-postgres <DATABASE_URL>"
 ```
@@ -35,26 +49,26 @@ npx @agentregistrar/cli targets add postgres \
 During `targets add`, `@agentregistrar/cli` runs `initialize` and `tools/list` locally on your machine:
 
 - **Fail-closed read vs. write classification:** Tools marked read-only (and not destructive) classify as `read`; all other tools default fail-closed to `write`.
-- **Automatic SQL tool detection:** Generic database tools such as `run_query`, `query`, or `execute_sql` are tagged automatically so SQL statement and table policies can inspect queries locally while keeping the tool usable in read-only mode.
+- **Automatic SQL tool detection:** Generic database tools such as `run_query`, `query`, or `execute_sql` are tagged automatically so SQL dialect, table, and column policies can inspect queries locally while keeping the tool usable in read-only mode.
 - **Zero secrets uploaded:** Your upstream headers and database URLs stay in `~/.agentregistrar/targets.json` (`0600` permissions) on your machine. Only sanitized tool names and capability metadata sync to Agent Registrar.
 
 </Step>
 
-<Step title="Review safe defaults, SQL rules, and argument guards">
+<Step title="Review safe defaults, SQL guards, and Shadow Mode">
 
-Every newly registered server immediately inherits your Organization or personal baseline (read-only defaults, denied databases/tables, SQL statement limits, and tool argument rules). Open [agentregistrar.dev/org](https://agentregistrar.dev/org) (or [agentregistrar.dev/agents](https://agentregistrar.dev/agents) for personal agents) to configure `sql_policy`, `argument_rules`, or Slack and Telegram `stepup` approvals.
+Every newly registered server immediately inherits your Personal Workspace or Organization baseline (read-only defaults, SQL dialect guards, denied databases/tables/columns, and tool argument rules). Open [agentregistrar.dev/org](https://agentregistrar.dev/org) to edit rules inline, test payloads in the portal Policy Simulator, toggle Shadow Mode (`mode: "monitor"` vs `"enforce"`), or wire Slack and Telegram `stepup` approvals.
 
 </Step>
 
-<Step title="Sync your coding tool or launch ar router">
+<Step title="Sync your coding tool or launch agentregistrar router">
 
-Run `ar sync` to configure Cursor, Claude Code, Codex, or OpenClaw cleanly without exposing upstream tokens in dotfiles:
+Run `agentregistrar sync` to configure Cursor, Claude Code, Codex, or OpenClaw cleanly without exposing upstream tokens in dotfiles:
 
 ```bash
 npx @agentregistrar/cli sync --client cursor --agent agt_your_agent_id
 ```
 
-For shared team bots or Docker containers, run customer-side `ar router` directly over `--stdio` or Streamable HTTP `--port 4310`:
+For shared team bots or Docker containers, run customer-side `agentregistrar router` directly over `--stdio` or Streamable HTTP `--port 4310`:
 
 ```bash
 npx @agentregistrar/cli router --agent agt_your_agent_id --port 4310
@@ -68,13 +82,13 @@ When you graduate to Scale (`$299/mo`) in-VPC gateways (`agentgateway` or AWS Be
 ## Verify
 
 1. Open your MCP client and list available tools. Confirm disallowed write tools are stripped from the model context to cut token bloat, and scoped SQL tools remain visible with their read-only scope note.
-2. Run a read call (such as a `SELECT` on `analytics.events` or listing Linear issues) and confirm `ar router` completes it locally in milliseconds.
-3. Attempt a blocked call (such as `DROP TABLE` or a `DELETE`) and confirm `ar router` denies it fail-closed, then check `/org/audit` or run `npx @agentregistrar/cli audit decisions --json` to confirm only sanitized metadata was logged.
-4. Toggle the agent's kill switch in the portal (or run `ar agents revoke <id>`) and confirm subsequent calls fail immediately.
+2. Run a read call (such as a `SELECT` with `LIMIT` on `analytics.events` or listing Linear issues) and confirm `agentregistrar router` completes it locally in milliseconds.
+3. Attempt a blocked call (such as `DROP TABLE` or a `DELETE` without `WHERE`) and confirm `agentregistrar router` denies it fail-closed (or logs `would_deny` in Shadow Mode), then check `/org/audit` or run `npx @agentregistrar/cli audit decisions --follow` to confirm only sanitized metadata was logged.
+4. Toggle the agent's kill switch in the portal (or run `npx @agentregistrar/cli agents revoke <id>`) and confirm subsequent calls fail immediately.
 
 ## Next
 
-- [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/): restrict `run_query` by statement and table, and add GitHub, Linear, Notion, or Slack argument guards.
-- [Organizations, teams, and agents](/mcp-gateways/organizations-and-agents/): manage Team ceilings, Service agent Maintainers, and Org API keys.
-- [Approvals, breakers, and audit](/mcp-gateways/approvals-and-audit/): wire Slack or Telegram interactive approval cards and inspect loop circuit breakers.
+- [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/): use `scan`, `wrap`/`unwrap`, built-in Policy Packs, `.agentregistrar.yaml`, and Shadow Mode.
+- [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/): restrict `run_query` by dialect, statement, table, and column, and add GitHub, Linear, Stripe, Notion, or Slack argument guards.
+- [Policy Playground](https://agentregistrar.dev/playground) and [Compatibility Matrix](https://agentregistrar.dev/compatibility): test policies live in your browser and inspect tested MCP servers.
 - [CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/): explore all `@agentregistrar/cli` commands, `gateway eject`, and sidecar deployment.

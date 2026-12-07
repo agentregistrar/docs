@@ -28,13 +28,13 @@ string, and no example contains a real token.
 | `POST /api/oauth/register` | MCP client | None (RFC 7591 dynamic client registration) |
 | `POST /api/oauth/token` | MCP client | One-time PKCE `S256` code or rotating refresh token |
 | `GET /api/broker/provider-verification` | Anyone | None (public, read-only; `origin` and `audience` only) |
-| `GET /api/cli/v1/session` | CLI (`ar init`) | `Authorization: Bearer mca_...` OAuth 2.1 access token |
+| `GET /api/cli/v1/session` | CLI (`agentregistrar init`) | `Authorization: Bearer mca_...` OAuth 2.1 access token |
 | `POST /api/broker/attest` | Agent harness | `Authorization: Bearer mca_...` OAuth 2.1 access token (active agent, verified human, current Master Agreement) |
 | `POST /api/broker/report-abuse` | Relying party | RP attestation + signed 5-minute report JWS |
 | `POST /api/broker/report-provider` | Human owner | Human login session |
 | `POST /api/broker/signup-receipt` | Relying party server | Exact historical RP attestation + RP-signed `signup_token` |
 | `/api/provider/v1/*` | Provider portal or automation | Provider session or scoped provider API key (`Authorization: Bearer`) |
-| `/api/pdp/v1/*` | Gateway, in-VPC sidecar, or solo `ar router` | `Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key` (`GET /api/pdp/v1/sync/snapshot` also accepts personal `Authorization: Bearer mca_...`) |
+| `/api/pdp/v1/*` | Gateway, in-VPC sidecar, or solo `agentregistrar router` | `Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key` (`GET /api/pdp/v1/sync/snapshot` also accepts personal `Authorization: Bearer mca_...`) |
 | `POST /api/webhooks/nightmail` | Mail provider only | Provider webhook signature (operator surface) |
 
 ## Discovery and metadata
@@ -418,7 +418,7 @@ for `mppx` server and client setup.
 
 ### GET /api/cli/v1/session
 
-CLI bootstrap endpoint used by `ar init` to resolve the signed-in human owner, bound active agent, and organization memberships from an agent-bound OAuth 2.1 Bearer token (`Authorization: Bearer mca_...`). Always sets `Cache-Control: no-store`.
+CLI bootstrap endpoint used by `agentregistrar init` to resolve the signed-in human owner, bound active agent, and organization memberships from an agent-bound OAuth 2.1 Bearer token (`Authorization: Bearer mca_...`). Always sets `Cache-Control: no-store`.
 
 Success is `200` JSON:
 
@@ -683,7 +683,7 @@ never stored or returned.
 
 ## MCP gateway policy API
 
-Endpoints under `/api/pdp/v1/*` enforce Organization Access policies, Team Access limits, Personal agent and Service agent identities, and Guardrails for [Agent Registrar for MCP Gateways](/mcp-gateways/). Organization Gateways and in-VPC sidecars authenticate using `Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key`; `GET /api/pdp/v1/sync/snapshot` also accepts a personal `Authorization: Bearer mca_...` token for solo `ar router` profiles. All responses set `Cache-Control: no-store` except `GET /api/pdp/v1/sync/snapshot`, and HTTP errors return `{ error, code, message }`. See [MCP gateway policy reason codes and errors](/reference/error-codes/#mcp-gateway-policy-reason-codes-and-errors) for every decision reason and error code.
+Endpoints under `/api/pdp/v1/*` enforce Organization Access policies, Team Access limits, Personal agent and Service agent identities, and Guardrails for [Agent Registrar for MCP Gateways](/mcp-gateways/). Organization Gateways and in-VPC sidecars authenticate using `Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key`; `GET /api/pdp/v1/sync/snapshot` also accepts a personal `Authorization: Bearer mca_...` token for solo `agentregistrar router` profiles. All responses set `Cache-Control: no-store` except `GET /api/pdp/v1/sync/snapshot`, and HTTP errors return `{ error, code, message }`. See [MCP gateway policy reason codes and errors](/reference/error-codes/#mcp-gateway-policy-reason-codes-and-errors) for every decision reason and error code.
 
 ### ALL /api/pdp/v1/ext-authz/check
 
@@ -790,7 +790,7 @@ Response `200` JSON:
 
 ### GET /api/pdp/v1/sync/snapshot
 
-Accepts either `Authorization: Bearer ar_gw_...` / `X-Ar-Gateway-Key` (organization gateway or in-VPC sidecar) or a personal `Authorization: Bearer mca_...` token (solo `ar router` profile). Returns `200` JSON `{ snapshot_jwt, policy_version, etag, generated_at }`, where `snapshot_jwt` is an `ES256`-signed `ar-pdp-snapshot+jwt` JWS containing the policy snapshot.
+Accepts either `Authorization: Bearer ar_gw_...` / `X-Ar-Gateway-Key` (organization gateway or in-VPC sidecar) or a personal `Authorization: Bearer mca_...` token (solo `agentregistrar router` profile). Returns `200` JSON `{ snapshot_jwt, policy_version, etag, generated_at }`, where `snapshot_jwt` is an `ES256`-signed `ar-pdp-snapshot+jwt` JWS containing the policy snapshot.
 
 - Sets `ETag: W/"org-<org_id>-v<policy_version>"` and `Cache-Control: private, max-age=0, must-revalidate`.
 - Supports `If-None-Match` conditional polling and returns `304 Not Modified` when the policy version is unchanged.

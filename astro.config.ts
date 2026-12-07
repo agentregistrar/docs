@@ -253,5 +253,21 @@ export default defineConfig({
     "/contribute/docs": "/",
     "/contribute/local-development": "/",
     "/contribute/spec": "/",
+
+    // Consolidated legacy v2 brokered-signup FAQ pages -> v3.0 destinations.
+    "/faq/stripe-projects-vs-agent-identity-protocol": "/providers/",
+    "/faq/claimable-resources-vs-brokered-signup": "/providers/",
+    "/faq/agent-signup-json-vs-a2a-agent-card": "/providers/guides/publish-discovery/",
+    "/faq/what-is-well-known-agent-signup-json": "/providers/guides/publish-discovery/",
+    "/faq/do-i-need-account-or-sdk-for-agent-signups": "/providers/quickstart/",
+    "/faq/let-ai-agents-sign-up-without-removing-captcha": "/providers/",
+    "/faq/prevent-ai-agent-abuse-on-free-tier": "/providers/guides/abuse-reporting/",
+    "/faq/what-happens-if-an-ai-agent-abuses-my-service": "/providers/guides/abuse-reporting/",
+    "/faq/let-claude-code-sign-up-for-services": "/agents/install/",
+    "/faq/let-cursor-or-codex-sign-up-for-apis": "/agents/install/",
+    "/faq/how-can-an-ai-agent-pass-email-verification": "/faq/dedicated-email-inbox-for-ai-agent/",
+    "/faq/what-does-verified-provider-mean": "/start/trust-and-limits/",
+    "/faq/is-human-verified-kyc": "/start/trust-and-limits/",
+    "/faq/brokered-signup-vs-oauth-and-mcp": "/start/how-it-works/",
   }),
 });

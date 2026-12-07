@@ -342,10 +342,10 @@ When an agent uses the `auth.md` ID-JAG fallback ([Already using auth.md?](/prov
 
 ### Customer-side MCP router and gateway limits
 
-1. **Customer-enforced boundaries.** `ar router`, `ar targets add` policies, and gateway integrations (`agentgateway` or AWS Bedrock AgentCore Gateway) run in the customer's environment, not on Agent Registrar servers. If an upstream MCP server is exposed directly without routing through `ar router` or a fail-closed Gateway, Agent Registrar cannot block direct calls.
-2. **Snapshot staleness window.** Customer-side `ar router` and the in-VPC sidecar evaluate signed policy snapshots locally up to `MAX_STALENESS_SECONDS` (default `60` seconds) before failing closed. Policy updates and revocations propagate via polling or push invalidation within that window.
-3. **Short-lived token windows and non-retroactive kill switch.** `X-Agent-Token` (`60`-`3600` seconds) and `X-Stepup-Token` (`60`-`300` seconds) remain valid until expiry unless paired with live Policy checks; flipping the kill switch stops future Policy checks and does not undo already-executed upstream tool calls.
-4. **Local-only argument/SQL inspection and zero hosted payload custody.** `ar router` and the in-VPC sidecar inspect SQL statements, table references, and tool arguments locally in customer memory. Agent Registrar's hosted control plane never receives or stores raw SQL text, raw tool arguments, tool responses, or upstream credentials.
+1. **Customer-enforced boundaries.** `agentregistrar router`, `agentregistrar targets add` policies, `.agentregistrar.yaml`, and gateway integrations (`agentgateway` or AWS Bedrock AgentCore Gateway) run in the customer's environment, not on Agent Registrar servers. If an upstream MCP server is exposed directly without routing through `agentregistrar router` or a fail-closed Gateway, Agent Registrar cannot block direct calls.
+2. **Snapshot staleness window.** Customer-side `agentregistrar router` and the in-VPC sidecar evaluate signed policy snapshots locally up to `MAX_STALENESS_SECONDS` (default `60` seconds) before failing closed. Policy updates and revocations propagate via polling or push invalidation within that window.
+3. **Short-lived token windows and non-retroactive kill switch.** `X-Agent-Token` (`60`-`3600` seconds) and `X-Stepup-Token` (`60`-`300` seconds, bound to SHA-256 `args_hash`) remain valid until expiry unless paired with live Policy checks; flipping the kill switch stops future Policy checks and does not undo already-executed upstream tool calls.
+4. **Local-only argument/SQL inspection and zero hosted payload custody.** `agentregistrar router` and the in-VPC sidecar inspect SQL statements, table and column references, and tool arguments locally in customer memory. Agent Registrar's hosted control plane never receives or stores raw SQL text, raw tool arguments, tool responses, or upstream credentials.
 
 ### Guarded Agent Inbox limits
 

@@ -1,46 +1,34 @@
 ---
 title: Frequently asked questions
-description: Answers for developers, software providers, platform and security teams, and reviewers on Agent Registrar, agent signup, and MCP gateway policy.
+description: Direct answers on customer-side MCP routing, SQL policies, Slack approvals, Policy Packs, guarded inboxes, and open external signups.
 audience: both
+lastUpdated: 2026-12-07
 sidebar:
   order: 0
 ---
 
-Direct answers to common questions from developers, software providers, platform and security teams, and reviewers evaluating Agent Registrar, the Agent Identity Protocol, and MCP gateway policy.
+Direct answers for engineering leads, developers, security reviewers, and software providers evaluating Agent Registrar's customer-side MCP router, SQL and argument policies, guarded agent inboxes, and open external signups.
 
-## For providers
+## MCP routing, SQL policies, and approvals
 
-- [Let AI agents sign up without removing CAPTCHA](/faq/let-ai-agents-sign-up-without-removing-captcha/) - Publish an opt-in agent signup endpoint backed by verified human owners instead of weakening browser CAPTCHAs.
-- [Prevent AI agent abuse on your free tier](/faq/prevent-ai-agent-abuse-on-free-tier/) - Require verified human owners, hash-pinned terms, per-agent inboxes, and authenticated abuse reports while keeping local risk checks.
-- [Can an AI agent legally accept terms](/faq/can-an-ai-agent-legally-accept-terms/) - A verified human signs one master delegation agreement up front and receives hash-pinned copies of each service's terms.
-- [Does Agent Registrar sit in the request path](/faq/does-agent-registrar-sit-in-request-path/) - No; providers verify signed tokens on their own domain and serve all post-signup API traffic directly.
-- [Do I need an account or SDK for agent signups](/faq/do-i-need-account-or-sdk-for-agent-signups/) - Standard token verification is permissionless with no SDK required, while a free portal account unlocks domain verification and abuse reporting.
-- [What is well-known agent-signup.json](/faq/what-is-well-known-agent-signup-json/) - An identity-only discovery document telling agents your terms URL, signup and login endpoints, and trusted identity issuers.
-- [What happens if an AI agent abuses my service](/faq/what-happens-if-an-ai-agent-abuses-my-service/) - Providers with a registered signing key file signed abuse reports to open cases and trigger protective suspensions.
+- [Restrict MCP SQL to read-only queries](/faq/restrict-postgres-clickhouse-mcp-to-read-only-sql/) - Enforce Postgres, ClickHouse, MySQL, and SQLite statement, table, column, `WHERE`, and `LIMIT` guards locally in under 2ms.
+- [Require Slack approval for MCP tools](/faq/require-slack-or-telegram-approval-for-mcp-tools/) - Pause sensitive writes for one-click Slack or Telegram approval with `args_hash`-bound step-up tokens and fail-closed timeouts.
+- [Cut MCP context bloat with policy packs](/faq/cut-mcp-context-token-bloat-with-policy-packs/) - Audit local configs with `agentregistrar scan`, strip disallowed tools using Shareable Policy Packs, and test in Shadow Mode.
+- [Local MCP router vs hosted MCP proxy](/faq/local-mcp-router-vs-hosted-mcp-proxy/) - Keep upstream API keys, database rows, and tool payloads on your own machines instead of routing through a third-party cloud proxy.
+- [MCP gateway policy with corporate IdP](/faq/how-does-mcp-gateway-policy-work-with-idp/) - Pair Okta, Microsoft Entra, WorkOS, or Auth0 human SSO with per-agent ceilings, Maintainer ownership, and step-up approvals.
+- [Agent identity vs enterprise IAM](/faq/brokered-identity-vs-enterprise-workload-iam/) - How Agent Registrar complements SPIFFE, Okta, Entra, WorkOS, and Auth0 across internal MCP routers and external signups.
 
-## For developers and agents
+## Guarded inbox, access isolation, and revocation
 
-- [How AI agents pass email verification](/faq/how-can-an-ai-agent-pass-email-verification/) - Every agent gets a dedicated email inbox to receive verification mail, verification codes, and links automatically.
-- [Let Claude Code sign up for services](/faq/let-claude-code-sign-up-for-services/) - Connect the remote MCP server to Claude Code over OAuth for autonomous signup and Day-2 login.
-- [Let Cursor or Codex sign up for APIs](/faq/let-cursor-or-codex-sign-up-for-apis/) - Connect Cursor or Codex CLI to the remote MCP server with automatic OAuth registration and zero static keys.
-- [Should an AI agent use my passwords](/faq/should-i-give-my-ai-agent-my-password-manager/) - Avoid sharing personal password managers or cookies; give each agent an isolated identity and per-agent kill switch.
-- [How to revoke an AI agent's access](/faq/how-to-revoke-an-ai-agent-access/) - Flip the portal kill switch or disconnect an OAuth session to block new tokens immediately, then rotate provider keys.
-- [Get a dedicated email inbox for agents](/faq/dedicated-email-inbox-for-ai-agent/) - Progressive onboarding automatically provisions a dedicated sanitized inbox per agent, with optional custom-domain outbound email on Pro, Team, and Scale.
+- [Get a dedicated email inbox for agents](/faq/dedicated-email-inbox-for-ai-agent/) - Provision a structurally sanitized `@agents.agentregistrar.dev` inbox (or custom domain) with OTP extraction and human-approved drafts.
+- [Should an AI agent use my passwords](/faq/should-i-give-my-ai-agent-my-password-manager/) - Replace shared personal password managers and admin keys with scoped per-agent MCP policies, isolated inboxes, and one kill switch.
+- [How to revoke an AI agent's access](/faq/how-to-revoke-an-ai-agent-access/) - Flip the per-agent kill switch or run `agentregistrar agents revoke` to block MCP routing, inbox access, and attestations immediately.
 
-## Comparisons
+## Architecture, trust, and external signups
 
-- [Claimable resources vs direct signup](/faq/claimable-resources-vs-brokered-signup/) - Compare anonymous claim links against verified human delegation, terms hashing, and Day-2 agent login.
-- [Stripe Projects vs direct agent signup](/faq/stripe-projects-vs-agent-identity-protocol/) - Compare billing and provisioning platforms against an open identity-only protocol that leaves payments with the provider.
-- [Agent signup JSON vs A2A Agent Card](/faq/agent-signup-json-vs-a2a-agent-card/) - An A2A Agent Card describes an agent, while a discovery document advertises a service's signup terms and endpoints.
-- [Agent identity vs enterprise IAM](/faq/brokered-identity-vs-enterprise-workload-iam/) - Enterprise IAM governs internal workloads, whereas Agent Registrar solves external third-party self-serve signups.
-- [Direct agent signup vs OAuth and MCP](/faq/brokered-signup-vs-oauth-and-mcp/) - MCP gives an agent tools and OAuth authorizes a known account, whereas direct agent signup creates the customer relationship and pins accepted terms.
-- [MCP gateway policy with corporate IdP](/faq/how-does-mcp-gateway-policy-work-with-idp/) - Corporate IdPs authenticate human callers while Agent Registrar enforces per-agent access limits, Maintainer ownership, and step-up approvals at your Gateway.
+- [Is Agent Registrar in my request path](/faq/does-agent-registrar-sit-in-request-path/) - No; `agentregistrar router` and in-VPC sidecars run in your environment, and external providers serve post-signup API traffic directly.
+- [Does Agent Registrar store API keys](/faq/does-agent-registrar-store-api-keys/) - No; upstream MCP tokens stay in local `~/.agentregistrar/targets.json` (`0600`) or your VPC secret store, and external providers issue credentials directly.
+- [What happens during an outage](/faq/what-happens-if-the-broker-goes-down/) - Local `.agentregistrar.yaml` mode runs offline, cloud-synced routers evaluate cached signed snapshots locally, and existing external accounts keep working.
+- [Can an AI agent accept terms of service](/faq/can-an-ai-agent-legally-accept-terms/) - External provider signups chain a human-signed delegation agreement, SHA-256 terms hashes, and emailed receipts under the open [Agent Identity Protocol](https://agentidentityprotocol.dev/).
 
-## Trust, security, and limits
-
-- [Does Agent Registrar store API keys](/faq/does-agent-registrar-store-api-keys/) - No; providers return credentials directly to your agent at handoff, and recovery stays with the provider.
-- [Is human.verified the same as KYC](/faq/is-human-verified-kyc/) - No; owner verification confirms email ownership for the human account, not government-ID proofing.
-- [What does verified provider mean](/faq/what-does-verified-provider-mean/) - It confirms Agent Registrar verified origin control or legal-entity evidence, never product safety or endorsement.
-- [What happens during an outage](/faq/what-happens-if-the-broker-goes-down/) - New token minting and inbox reads pause until recovery, while existing provider accounts and API keys keep working.
-
-For long-form architectural guides and deep dives, read the [Agent Registrar topic guides](https://agentregistrar.dev/topics).
+Test MCP policies live with zero login in the [Policy Playground](https://agentregistrar.dev/playground), compare tested servers in the [Compatibility Matrix](https://agentregistrar.dev/compatibility), or read long-form guides in [Agent Registrar topics](https://agentregistrar.dev/topics).

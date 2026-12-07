@@ -32,9 +32,14 @@ Start solo in 60 seconds with GitHub or Google sign-in, roll out read-only-by-de
     href="/providers/"
   />
   <LinkCard
-    title="Try the live demo"
-    description="Run discovery, multi-issuer, unverified, Day-2 login, and auth.md interop scenarios across the 8-host Demo Network."
-    href="/demo/"
+    title="Policy Playground"
+    description="Test GitHub, Linear, Stripe, Slack, Postgres, ClickHouse, and guarded inbox policies live in your browser with zero login."
+    href="https://agentregistrar.dev/playground"
+  />
+  <LinkCard
+    title="Compatibility matrix"
+    description="Inspect tested MCP servers, measured context token savings, local router latency, and copy-paste policy packs."
+    href="https://agentregistrar.dev/compatibility"
   />
   <LinkCard
     title="Protocol and reference"
@@ -45,15 +50,17 @@ Start solo in 60 seconds with GitHub or Google sign-in, roll out read-only-by-de
 
 ## How teams adopt Agent Registrar
 
-1. **Start solo in 60 seconds.** Sign in with GitHub or Google (or run `ar init`) and get your first personal agent immediately - with a dedicated inbox, verification code capture, and local guardrails for Claude Code, Cursor, Codex, OpenClaw, or Hermes. Email verification and delegation terms are requested only when your agent takes an external action.
-2. **Roll out safely to your team.** Register named team agents like `oncall-triage` or `pr-reviewer` under accountable maintainers. Point `ar targets add` at Linear, GitHub, Notion, Slack, Sentry, Postgres, or internal MCP servers to auto-discover tools in ~10 seconds, restrict `run_query` to read-only SQL, guard sensitive arguments, and route writes to Slack or Telegram approvals through customer-side `ar router`.
-3. **Extend to external services and open standards.** Let agents sign up for supported developer tools or authenticate API requests under verified human accountability, or use their guarded inbox through Bridge Signup on any other service. Free for software providers to accept.
+1. **Scan and wrap locally with zero account.** Run `npx @agentregistrar/cli scan` to audit your local Cursor, Claude Code, Codex, or VS Code MCP configs, then run `agentregistrar wrap --mode monitor` (or short alias `arctl`) to apply a starter Policy Pack in Shadow Mode without proxying data through Agent Registrar servers.
+2. **Start solo in 60 seconds.** Sign in with GitHub or Google (or run `agentregistrar init`) and get your first personal agent immediately - with a dedicated inbox, verification code capture, and local guardrails for Claude Code, Cursor, Codex, OpenClaw, or Hermes. Email verification and delegation terms are requested only when your agent takes an external action.
+3. **Roll out safely to your team.** Register named team agents like `oncall-triage` or `pr-reviewer` under accountable maintainers. Point `agentregistrar targets add` at Linear, GitHub, Notion, Slack, Sentry, Postgres, ClickHouse, or internal MCP servers to auto-discover tools in ~10 seconds, commit `.agentregistrar.yaml` in git, restrict `run_query` with SQL dialect guards, and route writes to Slack or Telegram approvals through customer-side `agentregistrar router`.
+4. **Extend to external services and open standards.** Let agents sign up for supported developer tools or authenticate API requests under verified human accountability, or use their guarded inbox through Bridge Signup on any other service. Free for software providers to accept.
 
 ## Start reading
 
 - [Start here](/start/): how the control plane, customer-side router, guarded inbox, and external providers fit together.
-- [MCP access quickstart](/mcp-gateways/quickstart/): connect any MCP server in ~10 seconds and sync Cursor, Claude Code, or Codex.
-- [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/): scope `run_query`, block sensitive tables, and guard branch or workspace arguments.
+- [MCP access quickstart](/mcp-gateways/quickstart/): scan, wrap, or onboard any MCP server in seconds and sync Cursor, Claude Code, or Codex.
+- [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/): run zero-account `scan`, `wrap`, `.agentregistrar.yaml`, and Shadow Mode.
+- [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/): scope `run_query` across Postgres, ClickHouse, MySQL, and SQLite, and guard branch or workspace arguments.
 - [Trust and limits](/start/trust-and-limits/): exact privacy guarantees, accountability chain, and known limits.
 
 <Aside type="caution" title="Trust and limits">

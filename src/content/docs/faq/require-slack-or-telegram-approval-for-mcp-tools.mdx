@@ -1,0 +1,27 @@
+---
+title: Require Slack approval for MCP tools
+description: Pause sensitive MCP tool writes for one-click Slack or Telegram approval with args-bound step-up tokens and fail-closed timeouts.
+audience: both
+lastUpdated: 2026-12-07
+sidebar:
+  order: 2
+---
+
+Mark high-risk MCP tools, SQL tables, or argument patterns with `stepup` so `agentregistrar router` pauses the tool call, posts an interactive Slack or Telegram card with **Approve**, **Deny**, and **Kill agent** buttons, and forwards the request only after an authorized human approves it.
+
+## How step-up approvals work
+
+1. **Connect Slack or Telegram:** Add a Slack Bot Token (`xoxb-...`) and Channel ID (`C0...`) or Telegram bot in [agentregistrar.dev/org](https://agentregistrar.dev/org) (available on Pro, Team, and Scale) and verify delivery with the test notification button.
+2. **Tag sensitive actions as `stepup`:** Gate specific tools (`linear_delete_*`), SQL tables (`public.audit_exports`), or argument thresholds (for example Stripe refunds over `$100` or Slack posts outside `#eng-*`).
+3. **Non-hanging IDE short wait:** When triggered, `agentregistrar router` waits up to `--stepup-wait 25` seconds by default. If approved in time, it receives a short-lived `X-Stepup-Token` bound to the exact SHA-256 `args_hash` of that call so the approval cannot be replayed with different arguments. If still pending, the router returns a structured `pending_approval` status and deduplicates retries cleanly.
+4. **Immediate card resolution:** Clicking **Approve** or **Deny** disables the Slack or Telegram buttons immediately and logs the real approver identity.
+
+## Limits
+
+Only Organization `owner`/`admin` accounts, the Service agent Maintainer, or the Personal agent owner can resolve an approval (`403 not_authorized` otherwise). No raw upstream secrets or full payloads are sent to Slack or Telegram.
+
+## Related
+
+- [Approvals, breakers, and audit](/mcp-gateways/approvals-and-audit/)
+- [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/)
+- [Policy Playground](https://agentregistrar.dev/playground)

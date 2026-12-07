@@ -1,0 +1,50 @@
+---
+title: Restrict MCP SQL to read-only queries
+description: Enforce read-only SQL policies on Postgres, ClickHouse, MySQL, and SQLite MCP servers locally with dialect, table, and column guards.
+audience: both
+lastUpdated: 2026-12-07
+sidebar:
+  order: 1
+---
+
+Wrap your Postgres, ClickHouse, MySQL, or SQLite MCP server with `agentregistrar wrap --pack postgres-readonly` (or `clickhouse-readonly`) so `agentregistrar router` inspects every SQL statement locally in under 2ms before it reaches the database. Only read-only `SELECT` queries matching your table, column, and `LIMIT` rules pass; destructive DDL, stacked queries, and dialect smuggling fail closed.
+
+## How SQL inspection works locally
+
+Database MCP servers usually expose one broad tool such as `run_query(sql)`. Instead of disabling the tool or relying solely on database roles, `agentregistrar router` tokenizes the full query string in local memory and evaluates:
+
+- **Dialect profile (`dialect`):** Supports `postgres` (dollar-quoting and writable CTE blocking), `clickhouse` (`PREWHERE`/`FORMAT` parsing while blocking `url()`, `s3()`, `file()`, `remote()`, `remoteSecure()`, `hdfs()`, and `INSERT INTO FUNCTION`), `mysql` (inspecting `/*!50000 ... */` executable comments), and `sqlite` (blocking `PRAGMA` and `ATTACH`).
+- **Statement classes:** Allows `read_only` (`SELECT`, `WITH ... SELECT`, `SHOW`, `EXPLAIN`) while denying `write`, `ddl_destructive`, and `multi_statement` (`; DROP TABLE ...`).
+- **Safety guards:** `require_limit_on_select: true` prevents unbounded dumps into context, `require_where_on_write: true` blocks bare `UPDATE`/`DELETE`, and `denied_columns` blocks sensitive columns (failing closed on `SELECT *`).
+
+```yaml
+version: 1
+mode: enforce
+packs:
+  - postgres-readonly
+targets:
+  postgres:
+    command: npx
+    args: ["-y", "@modelcontextprotocol/server-postgres", "$DATABASE_URL"]
+policy_rules:
+  - id: postgres-readonly-guard
+    target_slug: postgres
+    max_access: read
+    sql_policy:
+      dialect: postgres
+      allowed_statement_classes: ["read_only"]
+      denied_tables: ["billing.*", "pii.*"]
+      denied_columns: ["password_hash", "ssn", "api_key"]
+      require_limit_on_select: true
+      require_where_on_write: true
+```
+
+## Privacy boundary
+
+Raw SQL text, query parameters, database credentials, and returned rows never leave your machine or VPC. Audit logs record only the matched rule ID, SQL statement class, and normalized table names.
+
+## Related
+
+- [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/)
+- [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/)
+- [Policy Playground](https://agentregistrar.dev/playground)

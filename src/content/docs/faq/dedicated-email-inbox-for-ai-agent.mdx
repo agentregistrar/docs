@@ -1,30 +1,28 @@
 ---
 title: Get a dedicated email inbox for agents
-description: Each agent receives a dedicated inbox with verification code extraction, a unified inbox, forwarding controls, and prompt-injection screening.
+description: Provision a sanitized agent email inbox with hidden-HTML stripping, OTP extraction, legal-only forwarding, and Slack-approved drafts.
 audience: both
-lastUpdated: 2026-12-05
+lastUpdated: 2026-12-07
 sidebar:
-  order: 21
+  order: 7
 ---
 
-Connect your coding tool to Agent Registrar and create an agent during sign-in to automatically provision a dedicated, receive-only email inbox for that agent. Each agent gets a fixed email address that stays the same for its lifetime and is readable by your agent over MCP or webhooks, and by you in the Developer Portal.
+Run `npx @agentregistrar/cli init` or sign in at [agentregistrar.dev/login](https://agentregistrar.dev/login) to provision a dedicated, structurally sanitized `@agents.agentregistrar.dev` email inbox for your agent immediately. Every inbound message is stripped of hidden HTML/CSS and invisible Unicode, checked against SPF/DKIM/DMARC, parsed for verification codes and confirmation links, and readable by your agent over MCP (`inbox_read`), cursor polling, or signed webhooks.
 
 ## How it works
 
-When you create an agent, Agent Registrar assigns it a unique receive-only email address under your verified human ownership. When your agent signs up for or logs into a service, providers receive that address so they can send welcome messages, verification codes, confirmation links, and legal updates there.
+1. **Deterministic sanitization first:** Inbound messages strip `<script>`, `<style>`, `display:none`, zero-font-size text, HTML comments, and zero-width/bidi Unicode before your model ever sees them.
+2. **Automatic OTP and link extraction:** Verification codes (`detected_otp`) and confirmation links (`extracted_links`) are extracted cleanly so agents can complete email verification during native or Bridge Signups without touching your personal email.
+3. **Quarantine and forwarding controls:** Configure per-agent or org sender allowlists, blocklists, and Rule-of-Two quarantine in `/inbox`. Forwarding defaults to `legal_only` (legal, billing, and security notices, `50/hr` cap) or `off`. Optional AI screening on paid plans is strictly advisory.
 
-Agent Registrar automatically extracts verification codes and confirmation links so your agent can read incoming messages over MCP or webhooks and complete email verification on its own. Every inbound email passes through deterministic hidden-HTML/CSS/Unicode sanitization and sender alignment checks. In the Developer Portal, you can inspect threads in one unified inbox, set sender allow, block, and quarantine rules, enable optional advisory content screening on paid plans, and configure forwarding (`legal_only` default or `off`).
+## Governed outbound and data ownership
 
-## Limits and data ownership
+Default `@agents.agentregistrar.dev` addresses are strictly receive-only. On Pro (`$19/mo`), Team (`$99/mo`), and Scale (`$299/mo`), you can DNS-verify custom email domains to enable thread-scoped replies (`inbox_reply`) and human-approved outbound drafts (`inbox_draft`) routed through the same Slack, Telegram, and web approval stream used for MCP tool writes.
 
-Default agent addresses are strictly receive-only, so agents cannot send outbound email from them. Accounts on Pro (`$19/mo`), Team (`$99/mo`), and Scale (`$299/mo`) plans can verify custom email domains in the portal to enable governed outbound replies and Slack/Telegram/web-approved drafts.
-
-As the human owner, you can read every message in the unified inbox, and flipping the per-agent kill switch immediately blocks the agent from reading or using its inbox. Never route long-lived provider API keys through email. See [Trust and limits](/start/trust-and-limits/).
-
-You retain ownership of all messages delivered to your agent inboxes. Agent Registrar processes messages only to operate the inbox, verification code and link extraction, forwarding, and prompt-injection screening features and to enforce security and abuse policies, and never uses customer or inbox data to train AI models.
+You retain ownership of all messages delivered to your agent inboxes; Agent Registrar never trains AI models on customer or inbox data and does not offer managed SMS. Flipping the per-agent kill switch blocks inbox access immediately. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
 - [Inbox and verification](/agents/inbox-and-verification/)
-- [Agent quickstart](/agents/quickstart/)
-- [How to give your agent an identity](https://agentregistrar.dev/topics/how-do-i-give-my-agent-an-identity)
+- [Policy Playground](https://agentregistrar.dev/playground)
+- [Personal agent quickstart](/agents/quickstart/)

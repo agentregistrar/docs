@@ -8,20 +8,21 @@ sidebar:
 
 import HandshakeDiagram from "../../../components/diagrams/HandshakeDiagram.astro";
 
-Agent Registrar pairs a hosted control plane and guarded inbox with a customer-side MCP router (`ar router`) and open external signup standards. Your upstream tokens, database rows, and tool payloads stay on your own machines while signed policies, inbox rules, and one kill switch govern every agent.
+Agent Registrar pairs a hosted control plane and guarded inbox with a customer-side MCP router (`agentregistrar router`, short alias `arctl`) and open external signup standards. Your upstream tokens, database rows, and tool payloads stay on your own machines while signed policies (or repo-committed `.agentregistrar.yaml`), inbox rules, and one kill switch govern every agent.
 
-## 1. Customer-side MCP routing (`ar router`)
+## 1. Customer-side MCP routing (`agentregistrar router`)
 
-When an engineer or team bot calls an MCP server such as Postgres, GitHub, Linear, Notion, or Slack, the request never proxies through Agent Registrar servers:
+When an engineer or team bot calls an MCP server such as Postgres, ClickHouse, GitHub, Linear, Notion, or Slack, the request never proxies through Agent Registrar servers:
 
 ```text
 Coding client or team bot (Cursor, Claude Code, Codex, OpenClaw)
-  -> Customer-side ar router (local stdio or self-hosted container)
+  -> Customer-side agentregistrar router (local stdio or self-hosted container)
      1. Filters tool list so disallowed tools never enter context
-     2. Checks signed org / team / agent policy snapshot locally (<2ms)
-     3. Inspects SQL statements/tables and tool arguments locally
-     4. Trips loop circuit breakers if an agent repeats or loops
-     5. Pauses sensitive writes for Slack or Telegram approval
+     2. Checks local .agentregistrar.yaml and signed org / team / agent policy snapshot (<2ms)
+     3. Inspects SQL statements, dialects, tables, columns, and tool arguments locally
+     4. Supports Shadow Mode (mode: "monitor") to log would-deny events before enforcing
+     5. Trips loop circuit breakers if an agent repeats or loops
+     6. Pauses sensitive writes for Slack or Telegram approval
   -> Upstream MCP server (with your local credentials)
 ```
 
@@ -46,7 +47,7 @@ For external services supporting the open Agent Identity Protocol or `auth.md`, 
 The dashed lines mark three trust boundaries: human consent after step 1, token minting after step 3, and provider verification after step 5.
 
 1. **Verify once (Human).** Sign in at [agentregistrar.dev/login](https://agentregistrar.dev/login), verify your email address with a six-digit code, and sign the Master Agent Delegation Agreement. Progressive onboarding requests this just in time when an agent first takes an external action.
-2. **Bind an agent (Agent and Human).** Connect the remote MCP server or run `ar init` and bind your session to a persistent agent identity and dedicated inbox.
+2. **Bind an agent (Agent and Human).** Connect the remote MCP server or run `agentregistrar init` and bind your session to a persistent agent identity and dedicated inbox.
 3. **Fetch terms and mint a token (Agent Registrar).** Agent Registrar fetches the provider's discovery document and terms page, hashes the exact bytes received, emails a copy of the terms to your verified email, and issues a short-lived signed identity token.
 4. **Sign up directly (Agent).** The agent sends that prepared request straight to the provider's signup endpoint. Agent Registrar never proxies this request or stores any API key the provider returns.
 5. **Verify and create or resolve the account (Provider).** The provider verifies the signed token against public keys, checks the accepted terms URL and human verification state, and returns its own credential.
@@ -56,6 +57,6 @@ For services without native agent discovery yet, agents use Bridge Signup throug
 
 ## Next
 
-- [60-second quickstart](/start/quickstart/): get your first agent and local `ar router` running now.
+- [60-second quickstart](/start/quickstart/): get your first agent and local `agentregistrar router` running now.
 - [Team MCP quickstart](/mcp-gateways/quickstart/): onboard any MCP server in ~10 seconds and enable SQL and argument rules.
 - [Trust and limits](/start/trust-and-limits/): read the complete accountability chain and system boundaries.

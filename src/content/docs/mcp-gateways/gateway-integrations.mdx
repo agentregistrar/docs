@@ -1,23 +1,23 @@
 ---
 title: Gateway integration kits
-description: Graduate to Scale in-VPC gateways with ar gateway eject for agentgateway and AWS Bedrock AgentCore Gateway.
+description: Graduate to Scale in-VPC gateways with agentregistrar gateway eject for agentgateway and AWS Bedrock AgentCore Gateway.
 audience: both
-verifiedAgainst: "cli 0.1.0, gateway-sidecar 0.1.0, 2026-12-06"
+verifiedAgainst: "cli 0.2.0, gateway-sidecar 0.1.0, 2026-12-07"
 sidebar:
-  order: 7
+  order: 8
 ---
 
-Most solo developers and engineering teams start with customer-side `ar router` (`$0` Free or `$99/mo` Team). When your organization grows into centralized VPC gateways on Scale (`$299/mo`), use `ar gateway eject` or the Bedrock AgentCore configuration kit to run the exact same unified policy, SQL inspector, and argument rules behind `agentgateway` or AWS Bedrock AgentCore Gateway.
+Most solo developers and engineering teams start with customer-side `agentregistrar router` (`$0` Free or `$99/mo` Team). When your organization grows into centralized VPC gateways on Scale (`$299/mo`), use `agentregistrar gateway eject` or the Bedrock AgentCore configuration kit to run the exact same unified policy, SQL inspector, Shadow Mode, and argument rules behind `agentgateway` or AWS Bedrock AgentCore Gateway.
 
 ## Before you start
 
 - An Organization on Scale (`$299/mo`) at [agentregistrar.dev/org](https://agentregistrar.dev/org) with a registered Gateway key (`ar_gw_...`) from `/org/gateways`.
-- At least one onboarded MCP target via `ar targets add` or `ar gateway sync-catalog`.
+- At least one onboarded MCP target via `agentregistrar targets add` or `agentregistrar gateway sync-catalog`.
 - Team, Maintainer, SQL, and argument policies configured in `/org`.
 
 ## Eject to `agentgateway` + in-VPC sidecar
 
-Export ready-to-run `agentgateway.yaml` and `docker-compose.sidecar.yml` files wired to `@agentregistrar/gateway-sidecar` (`127.0.0.1:4101`):
+Export ready-to-run `agentgateway.yaml`, `docker-compose.sidecar.yml`, and `k8s-secrets.example.yaml` (Kubernetes External Secrets Operator / HashiCorp Vault templates) wired to `@agentregistrar/gateway-sidecar` (`127.0.0.1:4101`) using `GATEWAY_SHARED_KEY`:
 
 ```bash
 npx @agentregistrar/cli gateway eject --target agentgateway --out ./deploy
@@ -27,7 +27,7 @@ The generated bundle:
 
 - Routes MCP traffic through `agentgateway` with `failureMode: deny` so requests fail closed if policy checks are unreachable.
 - Strips upstream `Authorization` headers before calling the policy check so upstream tokens stay inside your VPC.
-- Evaluates `allowed_tools`, SQL statement and table boundaries, argument rules, and step-up approval headers locally inside `@agentregistrar/gateway-sidecar`.
+- Evaluates `allowed_tools`, SQL dialect/column/table boundaries, Shadow Mode, argument rules, and step-up approval headers locally inside `@agentregistrar/gateway-sidecar`.
 
 ## Configure AWS Bedrock AgentCore Gateway
 

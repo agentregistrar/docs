@@ -10,12 +10,29 @@
   "assets": {
     "directory": "./.cf-dist",
     "binding": "ASSETS",
-    // Keep not_found_handling as "none" so unknown paths under /docs/* fall
-    // through to worker.js, which serves /docs/404.html or Markdown 404.
-    // Nimbus emits per-page directories, so auto-trailing-slash keeps
-    // `/docs/start/` canonical and 307s `/docs/start` to it.
+    // Run worker.js first for HTML/doc routes so we can serve Accept: text/markdown
+    // and AI-bot UAs the clean per-page Markdown directly, upgrade Cloudflare's
+    // 307 trailing-slash normalization to permanent 308, and serve Markdown 404s.
+    // Static build assets bypass the Worker directly.
     "not_found_handling": "none",
-    "html_handling": "auto-trailing-slash"
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": [
+      "/docs",
+      "/docs/*",
+      "!/docs/_astro/*",
+      "!/docs/fonts/*",
+      "!/docs/pagefind/*",
+      "!/docs/og/*",
+      "!/docs/brand/*",
+      "!/docs/llms.txt",
+      "!/docs/llms-full.txt",
+      "!/docs/robots.txt",
+      "!/docs/*.xml",
+      "!/docs/.well-known/*",
+      "!/docs/apple-touch-icon.png",
+      "!/docs/site.webmanifest",
+      "!/docs/favicon.ico"
+    ]
   },
   "routes": [
     { "pattern": "agentregistrar.dev/docs", "zone_name": "agentregistrar.dev" },

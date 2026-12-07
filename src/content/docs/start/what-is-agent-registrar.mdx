@@ -14,7 +14,7 @@ Teams and solo builders run coding and background agents across Postgres, GitHub
 
 | Pillar | What it solves | Where it runs |
 | :--- | :--- | :--- |
-| **Scoped MCP access & team agents** | Replaces shared admin tokens with per-agent identity, read-only defaults, SQL statement and table rules, tool argument guards, Slack or Telegram approvals, and loop circuit breakers across any MCP server. | Policy rules on `agentregistrar.dev`; MCP routing and payload inspection on your own machines (`ar router` or in-VPC sidecar). |
+| **Scoped MCP access & team agents** | Replaces shared admin tokens with per-agent identity, read-only defaults, Shareable Policy Packs, SQL dialect and column guards, tool argument rules, Shadow Mode, Slack or Telegram approvals, and loop circuit breakers across any MCP server. | Policy rules on `agentregistrar.dev` or repo-committed `.agentregistrar.yaml`; MCP routing and payload inspection on your own machines (`agentregistrar router` or in-VPC sidecar). |
 | **Deterministic guarded agent inbox** | Gives every personal or team agent a dedicated or custom-domain email address that strips hidden formatting, checks sender alignment, extracts verification codes, forwards legal notices to the owner, and holds outbound drafts for approval. | Hosted inbox service at `agentregistrar.dev`, connected to the same Slack/Telegram approval stream and kill switch. |
 | **Open external signups & API identity** | Lets agents sign up for supported services directly with hash-pinned terms acceptance or use Bridge Signup via their guarded inbox. `$0` free forever for software providers. | Open Apache-2.0 Agent Identity Protocol (`agentidentityprotocol.dev`) and hosted identity issuer (`agentregistrar.dev`). |
 
@@ -22,7 +22,7 @@ Teams and solo builders run coding and background agents across Postgres, GitHub
 
 ### Engineering leads and platform teams
 
-Roll out Cursor, Claude Code, Codex, and shared team agents (`oncall-triage`, `pr-reviewer`, `analytics-bot`) safely without a per-seat tax (`$99/mo` flat for unlimited developers). Connect any of 100+ MCP servers in ~10 seconds with `ar targets add`, scope generic SQL tools like `run_query` to read-only `SELECT`s off sensitive tables, route destructive writes to Slack or Telegram, and revoke any agent in one click.
+Roll out Cursor, Claude Code, Codex, and shared team agents (`oncall-triage`, `pr-reviewer`, `analytics-bot`) safely without a per-seat tax (`$99/mo` flat for unlimited developers). Audit local setups with `agentregistrar scan`, connect any of 100+ MCP servers in ~10 seconds with `agentregistrar targets add`, commit `.agentregistrar.yaml` in git, scope generic SQL tools like `run_query` to read-only `SELECT`s off sensitive tables and columns, roll out safely in Shadow Mode, route destructive writes to Slack or Telegram, and revoke any agent in one click.
 
 ### Solo builders
 
@@ -34,13 +34,15 @@ Accept accountable agent signups and API identity on your own domain for `$0` fr
 
 ## Architectural boundaries
 
-- **Customer credentials and payloads stay in your environment:** `ar router` runs on developer laptops or inside your own container/VPC, and in-VPC gateway sidecars run in your own network. Agent Registrar never proxies or stores upstream MCP tokens, database rows, or tool arguments.
+- **Customer credentials and payloads stay in your environment:** `agentregistrar router` runs on developer laptops or inside your own container/VPC, and in-VPC gateway sidecars run in your own network. Agent Registrar never proxies or stores upstream MCP tokens, database rows, or tool arguments.
 - **Human identity stays with your login provider:** Works alongside Okta, Google Workspace, Microsoft Entra, WorkOS, GitHub, and existing gateways. Effective permissions are always the narrowest overlap of the human caller, organization ceiling, team limit, and agent policy.
 - **Customers own their data:** You retain ownership of your inboxes, emails, signup records, and provider records. Agent Registrar never trains AI models on customer or inbox data.
 - **Exact verification scope:** Email verification confirms control of an email address (it is not government-ID KYC), and provider verification confirms domain or legal-entity control (not a safety endorsement).
 
 ## Next
 
-- [60-second quickstart](/start/quickstart/): create your first agent and wrap local MCP tools in under a minute.
+- [60-second quickstart](/start/quickstart/): scan and wrap local MCP tools or create your first agent in under a minute.
+- [Policy Playground](https://agentregistrar.dev/playground): test MCP tool, SQL, argument, and inbox guardrails live in your browser.
+- [Compatibility Matrix](https://agentregistrar.dev/compatibility): inspect tested MCP servers, measured context token savings, and starter packs.
 - [How it works](/start/how-it-works/): see how the control plane, customer-side router, and external signups interact.
 - [Trust and limits](/start/trust-and-limits/): review every architectural boundary and known gap.

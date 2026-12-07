@@ -2,9 +2,9 @@
 title: Organizations, teams, and agents
 description: Manage organizations, teams, personal and service agents, maintainers, Org API keys, and four-layer permission intersections.
 audience: both
-verifiedAgainst: "cli 0.1.0, gateway-sidecar 0.1.0, 2026-12-06"
+verifiedAgainst: "cli 0.2.0, gateway-sidecar 0.1.0, 2026-12-07"
 sidebar:
-  order: 4
+  order: 5
 ---
 
 Manage Organization membership, verified-domain OAuth auto-join, Team boundaries, Personal agent and Service agent ownership, Org API keys, four-layer monotonic access, SQL, and argument policies, and the single-agent kill switch.
@@ -12,12 +12,12 @@ Manage Organization membership, verified-domain OAuth auto-join, Team boundaries
 ## Before you start
 
 - Sign in to Agent Registrar with a verified email address.
-- Create or join an Organization on **Team (`$99/mo` flat for unlimited developers, up to 50 agents)** or **Scale (`$299/mo`, unlimited agents)** at [agentregistrar.dev/org](https://agentregistrar.dev/org) (`/org`).
+- Create or use your auto-provisioned Personal Workspace on Free (`$0/mo`), or upgrade to **Team (`$99/mo` flat for unlimited developers, up to 50 agents)** or **Scale (`$299/mo`, unlimited agents)** at [agentregistrar.dev/org](https://agentregistrar.dev/org) (`/org`).
 - Have DNS management access for your corporate domain if you plan to enable OAuth auto-join or custom email domains.
 
 ## Organizations and roles
 
-Manage Organization settings, membership, and teams at `/org` or via `@agentregistrar/cli` (`ar org`, `ar teams`, `ar agents`). Every member holds one of three roles:
+Manage Organization settings, membership, and teams at `/org` or via `@agentregistrar/cli` (`agentregistrar org`, `agentregistrar teams`, `agentregistrar agents`). Every member holds one of three roles:
 
 | Role | Capabilities |
 | :--- | :--- |
@@ -40,7 +40,7 @@ To configure a custom organization email domain on `/org` for governed outbound 
 
 ## Teams and team access limits
 
-Group shared workflows and callers in the teams panel on `/org` (or via `ar teams`):
+Group shared workflows and callers in the teams panel on `/org` (or via `agentregistrar teams`):
 
 - Each Team member holds either `lead` or `member`.
 - Set a Team access limit (`none`, `read`, or `write`), Team-level `denied_tools`, `sql_policy`, and `argument_rules` globally or per MCP server.
@@ -68,18 +68,19 @@ effective_access = min(Allowed callers (caller_scopes), Organization ceiling, Te
 
 Monotonic narrowing applies across every rule dimension:
 
-- **Denied and step-up lists (`denied_tools`, `denied_databases`, `denied_tables`, `stepup_tools`, `stepup_tables`, `stepup_statement_classes`):** Union across all matching layers.
+- **Denied and step-up lists (`denied_tools`, `denied_databases`, `denied_tables`, `denied_columns`, `stepup_tools`, `stepup_tables`, `stepup_statement_classes`):** Union across all matching layers (including any repo-committed `.agentregistrar.yaml`).
 - **Allowlists (`allowed_tools`, `allowed_databases`, `allowed_tables`, `allowed_statement_classes`):** Intersect across all matching layers.
+- **SQL safety guards (`require_where_on_write`, `require_limit_on_select`):** Logical OR across layers (once enabled at any layer, lower layers cannot disable it).
 - **Argument rules (`argument_rules`):** `deny` and `stepup` rules union across layers, while `allow_only` rules intersect (all matching `allow_only` rules must pass; missing argument paths fail closed).
 - **Ambiguous SQL handling (`sql_policy.on_ambiguous`):** Strictest setting wins (`"deny"` overrides `"stepup"`).
 
 ## Agent identification methods
 
-Both customer-side `ar router` and Scale in-VPC gateways identify the calling agent consistently, rejecting conflicting signals fail-closed (`agent_identity_mismatch`):
+Both customer-side `agentregistrar router` and Scale in-VPC gateways identify the calling agent consistently, rejecting conflicting signals fail-closed (`agent_identity_mismatch`):
 
 | Method | Signal | Typical use |
 | :--- | :--- | :--- |
-| **Client route / Router profile** | `--agent <id>` in `ar router` or path prefix `/a/<agent_id>/<server>` | Interactive coding tools (`cursor`, `claude-code`, `codex`, `openclaw`) |
+| **Client route / Router profile** | `--agent <id>` in `agentregistrar router` or path prefix `/a/<agent_id>/<server>` | Interactive coding tools (`cursor`, `claude-code`, `codex`, `openclaw`) |
 | **JWT actor claim** | Actor claim inside your corporate IdP token | Enterprise IdP token exchange |
 | **Signed agent token** | Short-lived signed agent header + `X-Agent-Id` | Headless runners, CI jobs, and shared gateway routes |
 
@@ -87,13 +88,13 @@ For exact JWT headers, claims (`act.sub`, `X-Agent-Token`), and RFC references, 
 
 ## Single-agent kill switch
 
-Suspend or revoke a single agent from `/agents/<id>`, `/org`, or `ar agents revoke <id>` to shut down its access immediately across `ar router`, gateways, guarded inbox access, and external signups without disrupting the Maintainer's IdP session or other agents.
+Suspend or revoke a single agent from `/agents/<id>`, `/org`, or `agentregistrar agents revoke <id>` to shut down its access immediately across `agentregistrar router`, gateways, guarded inbox access, and external signups without disrupting the Maintainer's IdP session or other agents.
 
 ## Verify
 
-1. Confirm in `/org` (or `ar agents list --json`) that every Service agent has an active Maintainer and valid allowed callers.
+1. Confirm in `/org` (or `agentregistrar agents list --json`) that every Service agent has an active Maintainer and valid allowed callers.
 2. Open `/agents/<id>` or run `npx @agentregistrar/cli policies explain --agent <id> --target <slug> --tool <tool> --json` to inspect effective limits, SQL policies, and argument rules.
-3. Run `npx @agentregistrar/cli gateway doctor` (for gateways) or confirm decisions appear in `/org/audit` or via `ar audit decisions --json`.
+3. Run `npx @agentregistrar/cli gateway doctor` (for gateways) or confirm decisions appear in `/org/audit` or via `agentregistrar audit decisions --json`.
 
 ## Troubleshooting
 

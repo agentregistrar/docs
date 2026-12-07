@@ -1,17 +1,17 @@
 ---
 title: Can an AI agent accept terms of service
-description: How Agent Registrar chains a human-signed master delegation agreement, SHA-256 terms hashes, and emailed receipts for accountable signups.
+description: How external provider signups chain a human-signed delegation agreement, SHA-256 terms hashes, and emailed receipts under AIP.
 audience: both
-lastUpdated: 2026-11-24
+lastUpdated: 2026-12-07
 sidebar:
-  order: 3
+  order: 13
 ---
 
-An AI agent cannot independently bind a human without prior authorization, and Agent Registrar does not give legal advice. Instead, the Agent Identity Protocol chains each signup to a verified human owner who signed a Master Agent Delegation Agreement up front, backed by a SHA-256 hash of the exact provider terms.
+An AI agent cannot independently bind a human without prior authorization, and Agent Registrar does not give legal advice. For Pillar 3 external provider signups, the open [Agent Identity Protocol](https://agentidentityprotocol.dev/) chains each signup to a verified human owner who signed a Master Agent Delegation Agreement up front, backed by a SHA-256 hash of the exact provider terms.
 
 ## How it works
 
-Before an agent can use Agent Registrar, its human owner signs one delegation agreement. When the agent signs up with a provider, Agent Registrar fetches the provider's terms page, hashes the exact text, emails a receipt to the owner's verified address, records the event in the audit trail, and embeds the terms URL, version, and hash in the signed identity token.
+Before an agent completes an external signup, its human owner verifies a contactable email address and signs one delegation agreement (requested just-in-time under progressive onboarding). When the agent signs up with a provider, Agent Registrar fetches the provider's terms page, hashes the exact bytes, emails a copy to the owner's verified address, records the acceptance in `/activity`, and embeds the terms URL, version, and hash inside the signed identity token.
 
 ## Limits
 
@@ -19,6 +19,6 @@ Recording delegation and terms hashes establishes an auditable technical trail, 
 
 ## Related
 
-- [AI agents accepting terms of service](https://agentregistrar.dev/topics/ai-agents-accept-terms-of-service)
-- [How it works](/start/how-it-works/)
+- [Providers overview](/providers/)
+- [External signups and Bridge](/agents/external-signups-and-bridge/)
 - [Protocol specification](https://agentidentityprotocol.dev/spec/v2.4/)

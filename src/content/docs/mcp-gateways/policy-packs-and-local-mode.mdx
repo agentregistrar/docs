@@ -1,0 +1,148 @@
+---
+title: Policy packs and local mode
+description: Audit local MCP configs with scan and wrap, apply Shareable Policy Packs, commit .agentregistrar.yaml, and roll out safely in Shadow Mode.
+audience: both
+verifiedAgainst: "cli 0.2.0, 2026-12-07"
+lastUpdated: 2026-12-07
+sidebar:
+  order: 3
+---
+
+Start enforcing local MCP guardrails in 30 seconds with zero Agent Registrar account using `agentregistrar scan`, `agentregistrar wrap` (short alias `arctl`), Shareable Policy Packs, repo-committed `.agentregistrar.yaml`, and Shadow Mode (`mode: "monitor"`).
+
+## 1. Zero-account local scan (`agentregistrar scan`)
+
+Run `scan` to inspect existing MCP configurations across Cursor (`.cursor/mcp.json`, `~/.cursor/mcp.json`), Claude Code (`~/.claude.json`, `.mcp.json`), Codex (`~/.codex/config.toml`), and VS Code without sending data over the network:
+
+```bash
+# Live local introspection of configured MCP servers
+npx @agentregistrar/cli scan
+
+# Offline static scan without launching local MCP servers
+npx @agentregistrar/cli scan --no-introspect
+
+# Machine-readable JSON output for CI or security audits
+npx @agentregistrar/cli scan --json
+```
+
+`scan` prints four concrete diagnostics:
+
+1. **Tool inventory and context token cost:** Total exposed tools and estimated context tokens (`~4` chars per token) loaded into every coding session.
+2. **Blast radius:** Write, destructive, and generic SQL tools, plus any plaintext secrets detected directly in editor dotfiles.
+3. **Projected token savings:** Estimated percentage of context tokens saved by stripping disallowed tools using recommended Policy Packs.
+4. **Next-step command:** An exact `agentregistrar wrap` command tailored to your detected servers.
+
+## 2. Wrap and unwrap local MCP configs
+
+`agentregistrar wrap` backs up your editor MCP configuration cleanly (so `agentregistrar unwrap` restores it byte-for-byte in one second), writes a starter `.agentregistrar.yaml`, and rewrites the editor config to route through `agentregistrar router --local --policy ./.agentregistrar.yaml`:
+
+```bash
+# Start in Shadow Mode (logs would-deny decisions without blocking)
+npx @agentregistrar/cli wrap --mode monitor
+
+# Or apply a specific Policy Pack in enforcement mode
+npx @agentregistrar/cli wrap --pack postgres-readonly --mode enforce
+
+# Restore original editor MCP configs byte-for-byte
+npx @agentregistrar/cli unwrap
+```
+
+Your upstream credentials, database rows, and tool arguments stay exclusively in local process memory.
+
+## 3. Shareable Policy Packs
+
+Policy Packs bundle tested tool allowlists, SQL dialect guards, and argument rules for popular MCP servers. List all 8 built-in packs or pass any pack by name, local file path, or HTTPS URL via `--pack <name|path|url>`:
+
+```bash
+# List all built-in starter packs
+npx @agentregistrar/cli packs list
+
+# Apply a built-in pack, local file, or remote HTTPS pack
+npx @agentregistrar/cli wrap --pack github-dev
+npx @agentregistrar/cli wrap --pack ./team-packs/custom-postgres.yaml
+npx @agentregistrar/cli wrap --pack https://example.com/packs/linear-triage.yaml
+```
+
+| Pack | Target MCP servers | What it enforces |
+| :--- | :--- | :--- |
+| `github-dev` | GitHub MCP | Keeps read operations, PR comments, and draft PRs; hides repository deletion, org admin, and billing tools; blocks direct pushes to `main`, `master`, `production`, and `release/*`. |
+| `postgres-readonly` | Postgres MCP | Restricts SQL to `read_only` (`dialect: "postgres"`), enables `require_limit_on_select`, and blocks sensitive `denied_columns`. |
+| `clickhouse-readonly` | ClickHouse MCP | Restricts SQL to `read_only` (`dialect: "clickhouse"`), blocks `url()`/`s3()`/`file()`/`remote()`/`INSERT INTO FUNCTION`, and blocks sensitive tables. |
+| `linear-triage` | Linear MCP (`mcp.linear.app`) | Allowlists safe reads plus `save_issue` and `save_comment` (cutting ~74.7% of 66-tool schema tokens), blocks deletes/shares/project and doc writes, and guards `team` and `teamId`. |
+| `notion-docs` | Notion MCP (`@notionhq/notion-mcp-server` & `mcp.notion.com`) | Allows doc reads, `API-post-search`, `API-query-data-source`, comments, and safe appends while blocking block deletes, page moves, schema edits, user email scraping, `in_trash: true`/`archived: true`, and `replace_content` wipes. |
+| `slack-alerts` | Slack MCP (`server-slack` & `slack-mcp-server`) | Covers both `slack_post_message`/`slack_reply_to_thread` and `conversations_add_message`, guards `channel_id` (and `channel`), blocks `<!channel>`/`<!here>`/`<!everyone>` broadcasts and destructive admin tools. |
+| `stripe-support` | Stripe MCP | Allows read lookups, caps autonomous refunds, and requires step-up approval for higher-value refunds. |
+| `filesystem-scoped` | Filesystem MCP | Restricts file reads and writes to explicitly allowed project paths and blocks credential dotfiles. |
+
+### Contribute a Policy Pack via PR
+
+Built-in Policy Packs live in the Apache-2.0 `@agentregistrar/cli` repository at [github.com/agentregistrar/agentregistrar-cli](https://github.com/agentregistrar/agentregistrar-cli) under `packages/cli/src/policy-packs/`. To contribute a pack for another MCP server, open a pull request with a YAML/JSON pack defining `name`, `description`, `target_servers`, and `rules` alongside benign and blocked verification cases.
+
+## 4. Repo-committed `.agentregistrar.yaml`
+
+Commit `.agentregistrar.yaml` at your repository root so every developer and coding agent shares the same baseline guardrails automatically. Both `agentregistrar sync` and `agentregistrar router` discover `.agentregistrar.yaml` in the project root.
+
+Place target connection details and pack references under `targets:`, and place custom enforcement rules under top-level `policy_rules:`. Nesting policy fields (`max_access`, `allowed_tools`, `denied_tools`, `stepup_tools`, `sql_policy`, `argument_rules`, or `rate_limits`) inside `targets.<slug>:` fails closed with a validation error so misconfigured files never fall back silently to a default preset:
+
+```yaml
+version: 1
+mode: monitor # switch to "enforce" after verifying Shadow Mode logs
+packs:
+  - github-dev
+  - postgres-readonly
+targets:
+  postgres:
+    command: npx
+    args: ["-y", "@modelcontextprotocol/server-postgres", "$DATABASE_URL"]
+  github:
+    url: https://api.githubcopilot.com/mcp/
+    headers:
+      Authorization: "Bearer $GITHUB_TOKEN"
+policy_rules:
+  - id: postgres-readonly-guard
+    target_slug: postgres
+    max_access: read
+    sql_policy:
+      dialect: postgres
+      allowed_statement_classes: ["read_only"]
+      require_limit_on_select: true
+      require_where_on_write: true
+      denied_tables: ["billing.*", "pii.*"]
+      denied_columns: ["password_hash", "ssn", "api_key"]
+  - id: github-branch-guard
+    target_slug: github
+    max_access: write
+    denied_tools: ["delete_*", "*_org_member"]
+    argument_rules:
+      - id: protect-main-branch
+        tool_pattern: "git_push|push_files|create_or_update_file"
+        when:
+          - path: "branch"
+            op: "glob"
+            value: ["main", "master", "release/*"]
+        action: deny
+        reason: "Direct pushes to protected branches are blocked"
+```
+
+`allowed_tools`, `denied_tools`, and `stepup_tools` support glob patterns (`*env*`, `delete_*`, `API-*`), and `argument_rules[].tool_pattern` supports pipe (`|`) alternation (`"API-patch-page|API-update-a-block"`). Explicitly naming a tool in `allowed_tools` also overrides mis-annotated read tools (such as Notion's `API-post-search`) even when `max_access: read`, while still enforcing `denied_tools`, `stepup_tools`, `sql_policy`, and `argument_rules`.
+
+When connected to an Agent Registrar Organization, local `.agentregistrar.yaml` rules merge monotonically with signed cloud policy snapshots (`ar-pdp-snapshot+jwt`): local rules can tighten organization ceilings further, never widen them.
+
+## 5. Shadow Mode (`mode: "monitor"`)
+
+Roll out policies across active coding workflows without breaking builds by setting `mode: "monitor"` (in `.agentregistrar.yaml`, CLI flags `--mode monitor`, or the portal rule editor):
+
+- **Full evaluation:** The router and in-VPC sidecar evaluate tool lists, SQL statements, dialect rules, and argument conditions identically to `enforce` mode.
+- **Structured `would_deny` logging:** Any call that would have been blocked emits a `would_deny` (or `monitor_would_deny`) metadata flag on its decision event while allowing execution through.
+- **Clean cutover:** Review `would_deny` decisions in `agentregistrar audit decisions --follow` or `/org/audit`, tune rules if needed, and switch `mode: "enforce"`.
+
+## Verify
+
+1. Run `npx @agentregistrar/cli scan` in a repository with configured MCP servers and confirm tool counts and token savings print cleanly.
+2. Run `npx @agentregistrar/cli packs list` to inspect available Policy Packs.
+3. Test policies interactively with zero setup in the [Policy Playground](https://agentregistrar.dev/playground) or compare tested servers in the [Compatibility Matrix](https://agentregistrar.dev/compatibility).
+
+## Next
+
+- [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/): dive into dialect profiles (`postgres`, `clickhouse`, `mysql`, `sqlite`), `require_where_on_write`, `require_limit_on_select`, and `denied_columns`.
+- [CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/): configure `agentregistrar secrets` (`keychain://`, `op://`, `bw://`, `bws://`), `agentregistrar hook` shell guards (`PreToolUse` / `beforeShellExecution`), upstream MCP OAuth 2.1 (`targets add --oauth`), local Elicitation/OS approvals (`--local-approve`), and sidecar deployment.

@@ -1,0 +1,24 @@
+---
+title: Cut MCP context bloat with policy packs
+description: Audit local MCP configs with scan, strip disallowed tools before model context with Shareable Policy Packs, and test in Shadow Mode.
+audience: both
+lastUpdated: 2026-12-07
+sidebar:
+  order: 3
+---
+
+Run `npx @agentregistrar/cli scan` to see how many tools and context tokens your local MCP servers load into Cursor, Claude Code, Codex, or VS Code, then apply a Shareable Policy Pack with `agentregistrar wrap`. `agentregistrar router` filters disallowed tools out of `tools/list` before they ever reach the model, cutting context bloat and stopping permission-denied retry loops.
+
+## How it works
+
+Connecting Linear (66 tools, ~28,166 raw tokens), Notion (24 tools, ~19,057 raw tokens), GitHub, Postgres, and Slack MCP servers exposes dozens of write, delete, and admin tool schemas on every prompt even when an agent only needs read and triage access. In live benchmarks, scoped filtering cut router tokens by 74.7% on Linear, 52.0% on Notion, and 52.4% on `slack-mcp-server`.
+
+1. **Measure first with zero account:** `npx @agentregistrar/cli scan` introspects your configured MCP servers locally and prints total tool counts, estimated context tokens, destructive blast radius, plaintext secrets in dotfiles, and projected token savings.
+2. **Apply a Shareable Policy Pack:** Run `npx @agentregistrar/cli packs list` to see all 8 built-in starter packs (`github-dev`, `postgres-readonly`, `clickhouse-readonly`, `linear-triage`, `notion-docs`, `slack-alerts`, `stripe-support`, `filesystem-scoped`), or pass any local file or HTTPS URL via `--pack`.
+3. **Roll out safely in Shadow Mode:** Run `npx @agentregistrar/cli wrap --mode monitor` to write a repo-committable `.agentregistrar.yaml`, back up your editor config, and log `would_deny` events before switching to `--mode enforce`. Run `npx @agentregistrar/cli unwrap` anytime to restore your config byte-for-byte.
+
+## Related
+
+- [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/)
+- [MCP Compatibility Matrix](https://agentregistrar.dev/compatibility)
+- [Policy Playground](https://agentregistrar.dev/playground)

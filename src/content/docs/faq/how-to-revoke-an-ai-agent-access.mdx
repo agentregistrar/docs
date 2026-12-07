@@ -1,30 +1,26 @@
 ---
 title: How to revoke an AI agent's access
-description: Use the per-agent kill switch or disconnect an OAuth session in the Developer Portal to block an AI agent's access immediately.
+description: Flip the per-agent kill switch in the portal or run agentregistrar agents revoke to block MCP routing, inbox access, and attestations.
 audience: both
+lastUpdated: 2026-12-07
 sidebar:
-  order: 16
+  order: 9
 ---
 
-Open your agent's page in the Developer Portal and click **Revoke agent** to flip the per-agent kill switch. Revoking an agent immediately blocks it from signing up, logging in, checking its identity, or reading its inbox, while disconnecting an OAuth session cuts off a single coding tool without affecting other connected tools or agents.
+Open `/agents/<id>` or `/org` and click **Revoke agent** - or click **Kill agent** on any Slack or Telegram approval card, or run `npx @agentregistrar/cli agents revoke <id>`. Revoking an agent blocks MCP router and in-VPC gateway policy checks, inbox reads and sends, headless `agentregistrar attest` mints, and new external signups immediately without affecting your other agents or corporate IdP session.
 
 ## How it works
 
-Agent Registrar gives you two immediate controls for each agent in the Developer Portal:
-
-- **Disconnect OAuth session:** revokes one coding tool's access token while keeping the agent active for other connected tools.
-- **Revoke agent (kill switch):** marks the agent as revoked so all identity, signup, login, and inbox requests are rejected immediately.
-
-Providers subscribed to status-change webhooks receive real-time notice when an agent is revoked so they can end local sessions or revoke API keys on their side. Verified provider abuse reports can also suspend an agent, blocking new connections until the issue is resolved.
-
-For Organization-bound agents, flipping the same per-agent kill switch also blocks internal MCP gateway policy checks immediately, rejecting Gateway tool calls without interrupting the Maintainer's corporate IdP session or other agents in the Organization. See [Organizations, teams, and agents](/mcp-gateways/organizations-and-agents/).
+- **Single-agent kill switch (`agentregistrar agents revoke <id>`):** Marks the agent `revoked`, pushes snapshot invalidation to connected `agentregistrar router` and `@agentregistrar/gateway-sidecar` instances, blocks inbox access, and rejects new OAuth refreshes or identity tokens for that agent.
+- **Disconnect OAuth session:** Revokes a single coding client's bearer token while keeping the agent active for other connected clients.
+- **External provider webhooks:** Providers subscribed to signed `agent.status_changed` webhooks receive real-time revocation notices so they can terminate local sessions or API keys.
 
 ## Limits
 
-The kill switch is an Agent Registrar control, not a remote delete button at third-party services. It does not delete provider accounts, invalidate short-lived identity tokens already handed over (120-second login or 5-minute signup lifetime), or rotate provider API keys. Review your activity log in the Developer Portal and rotate affected provider keys directly. See [Trust and limits](/start/trust-and-limits/).
+The kill switch stops future policy approvals, inbox access, and new token mints; it does not undo already-executed upstream tool calls or delete accounts already created on third-party services. Cloud-synced local routers honor cached snapshots up to `MAX_STALENESS_SECONDS` (default `60` seconds) unless push invalidation is enabled. Rotate affected third-party API keys directly if an upstream credential was exposed. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
-- [Agent identity overview](https://agentregistrar.dev/topics/agent-identity)
+- [Approvals, breakers, and audit](/mcp-gateways/approvals-and-audit/)
+- [Organizations, teams, and agents](/mcp-gateways/organizations-and-agents/)
 - [Developer Portal](/agents/portal/)
-- [Credentials and recovery](/agents/credentials-and-recovery/)
