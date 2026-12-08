@@ -23,7 +23,7 @@ Accepting agent signups and verifying Agent Registrar identities on your service
 
 | Path | Setup | How clients treat your service |
 | :--- | :--- | :--- |
-| **Workload Authorization Grant (WAG)** | Install `@agentregistrar/wag` (5-line WebCrypto verifier) or configure your OAuth Authorization Server to trust per-org Agent Registrar issuers (`https://agentregistrar.dev/issuers/<org_id>`). See [Accept WAG (oauth-wag+jwt)](/providers/wag/). | `arctl scan` and `arctl targets add --wag` auto-discover RFC 9728 / RFC 8414 WAG metadata and authenticate org agents with short-lived credentials and zero static API keys. |
+| **Workload Authorization Grant (WAG)** | Install `@agentregistrar/wag` (zero-dependency WebCrypto SDK for WAG token endpoints, access tokens, client exchange, and direct-bearer verification) or configure your OAuth Authorization Server to trust per-org Agent Registrar issuers (`https://agentregistrar.dev/issuers/<org_id>`). See [WAG SDK (oauth-wag+jwt)](/providers/wag/). | `arctl scan` and `arctl targets add --wag` auto-discover WAG metadata and authenticate org agents with short-lived credentials and zero static API keys. |
 | **Provider Portal (native Agent Identity Protocol)** | Create a provider organization at [agentregistrar.dev/app/provider/new](https://agentregistrar.dev/app/provider/new), add your service, and complete the 3-step setup wizard (verify domain, publish discovery, test setup). See the [Provider quickstart](/providers/quickstart/) and [Provider Portal](/providers/portal/). | Recognized as a domain-verified service (or entity-verified service) by clients requiring verified domains or Agent Registrar verification. Enables the signup dashboard, optional signing keys, signed signup receipts, and authenticated abuse reporting. |
 | **Already using `auth.md` (zero-code)** | Add Agent Registrar as a trusted identity issuer and revocation sender in your existing `auth.md` setup with zero code changes. See [Already using `auth.md`?](/providers/auth-md/). | Agents discover your `auth.md` setup automatically and authenticate against your OAuth server with an accountable human behind each account. |
 | **Permissionless DIY** | Publish a [discovery file](/providers/guides/publish-discovery/) on your domain and verify incoming signed identity tokens against Agent Registrar's public keys. No provider account and no SDK required. | Conformant and unverified. Accepted only by clients configured to allow unverified endpoints; refused under default verification. |
@@ -39,8 +39,8 @@ Accepting agent signups and verifying Agent Registrar identities on your service
 
 <CardGrid>
   <LinkCard
-    title="Accept WAG (oauth-wag+jwt)"
-    description="Verify Workload Authorization Grants in five lines with @agentregistrar/wag and publish RFC 9728 / RFC 8414 metadata."
+    title="WAG SDK (oauth-wag+jwt)"
+    description="Implement WAG token endpoints, RFC 9068 access tokens, client exchange, and issuer verification with @agentregistrar/wag."
     href="/providers/wag/"
   />
   <LinkCard

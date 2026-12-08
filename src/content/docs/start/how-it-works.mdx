@@ -36,7 +36,7 @@ Agent Registrar acts as an Agent Identity Provider on both sides of Workload Aut
 - **Inbound + Mode D guardrails:** Register external platforms such as Claude Managed Agents or Claude Tag in `/app/org/workload-identity` and enforce your exact MCP, SQL, argument, and approval policies inside `arctl router` or `@agentregistrar/gateway-sidecar`.
 - **Opt-in Transitive Federation (`Claude -> Agent Registrar -> Datadog`):** Enable `allow_outbound_wag` with explicit audience and scope allowlists on a trusted issuer so federated cloud agents can exchange into your organization's outbound WAG in one step.
 
-See [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/) for operator setup and [Accept WAG (oauth-wag+jwt)](/providers/wag/) for `@agentregistrar/wag` server verification.
+See [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/) for operator setup and [Workload Authorization Grant (WAG) SDK](/providers/wag/) for `@agentregistrar/wag` implementation guides.
 
 ## 3. Deterministic agent inbox
 
