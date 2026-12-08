@@ -98,10 +98,10 @@ Remember: `resolution: "resolved"` with no API key is a **success**, not an erro
 | Email exists in portal, but `inbox_read` missed it | `from_contains` or `subject_contains` did not match the raw header | Match against the actual sender email address or a short subject keyword, or list without filters |
 | `message_not_found` | UUID belongs to another agent or does not exist | Call `inbox_read` without `message_id` and copy an ID from the returned list |
 | `detected_otp` is `null` | Email had no extractable verification code (for example a link-only confirmation) | Check `extracted_links`, `extracted_text`, or `text_body` from the returned message (pass `include_raw_html: true` if `html_body` is needed) |
-| `outbound_domain_required` | Agent lacks a verified custom Organization email domain (`email_enabled` and `email_sending_status = "verified"`) | Ask an Organization owner or admin to verify a custom email domain and assign an address in the [Organization portal](https://agentregistrar.dev/org) |
+| `outbound_domain_required` | Agent lacks a verified custom Organization email domain (`email_enabled` and `email_sending_status = "verified"`) | Ask an Organization owner or admin to verify a custom email domain and assign an address in the [Organization portal](https://agentregistrar.dev/app/org) |
 | `outbound_rate_limited` (`retryable: true`) | Agent reached its rolling hourly `outbound_hourly_cap` on `inbox_reply` | Wait for the rolling 1-hour window to advance, or ask an Organization admin to adjust `outbound_hourly_cap` |
 | `invalid_reply_target` | `reply_to_message_id` does not match an accepted inbound message owned by this agent (or lacks a valid sender address) | Call `inbox_read` to copy a valid accepted inbound message ID, or omit `reply_to_message_id` in `inbox_draft` |
-| `draft_not_found` | Requested outbound email draft does not exist or is not accessible | Verify the draft ID in the [unified inbox](https://agentregistrar.dev/inbox) before retrying |
+| `draft_not_found` | Requested outbound email draft does not exist or is not accessible | Verify the draft ID in the [unified inbox](https://agentregistrar.dev/app/inbox) before retrying |
 
 ## Revoked vs. suspended agents
 

@@ -131,7 +131,7 @@ When scoping sensitive Notion pages by ID, guard `page_id`, `block_id`, and `par
 
 ## Audit privacy boundary
 
-Only sanitized metadata is emitted to `/org/audit`: the matched rule ID, `mode` (`enforce` or `monitor`), `would_deny` flag in Shadow Mode, SQL statement class (`read_only`, `write`, `ddl_destructive`), and normalized table names. Raw SQL text, literal values, and tool arguments remain exclusively inside your local `agentregistrar router` memory.
+Only sanitized metadata is emitted to `/app/org/audit`: the matched rule ID, `mode` (`enforce` or `monitor`), `would_deny` flag in Shadow Mode, SQL statement class (`read_only`, `write`, `ddl_destructive`), and normalized table names. Raw SQL text, literal values, and tool arguments remain exclusively inside your local `agentregistrar router` memory.
 
 ## Verify and test interactively
 

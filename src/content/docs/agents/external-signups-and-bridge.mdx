@@ -17,7 +17,7 @@ When a provider supports the open Agent Identity Protocol (`/.well-known/agent-s
 1. Your agent calls `identity_signup` with the target service origin.
 2. If you haven't yet verified your contactable email or accepted the Master Agent Delegation Agreement (under progressive onboarding), you complete that quick step once.
 3. Agent Registrar fetches and SHA-256 hashes the provider's terms, emails a copy to you, and returns a ready-to-send signed signup request.
-4. Your agent sends the request straight to the provider's endpoint and stores the returned credential locally; if the provider issues a signed receipt, `identity_record_signup` attaches it to `/activity`.
+4. Your agent sends the request straight to the provider's endpoint and stores the returned credential locally; if the provider issues a signed receipt, `identity_record_signup` attaches it to `/app/activity`.
 
 For Day-2 logins, `identity_login` re-authenticates cleanly against `endpoints.agent_login` or `auth.md`.
 
@@ -26,7 +26,7 @@ For Day-2 logins, `identity_login` re-authenticates cleanly against `endpoints.a
 Most web services do not publish native agent discovery yet. When `identity_signup` finds no native discovery file on a public HTTPS origin:
 
 - **Guarded inbox OTP fallback:** Your agent can use its dedicated `@agents.agentregistrar.dev` address (or custom domain address) for the signup form, read the extracted verification code or confirmation link cleanly via `inbox_read`, and avoid exposing your personal inbox or getting tricked by unescaped HTML emails.
-- **Unsupported-service demand tracking (`/requested`):** Authenticated discovery lookups on unsupported public HTTPS domains (and manual submissions at [agentregistrar.dev/requested](https://agentregistrar.dev/requested)) contribute anonymized, aggregate-only demand counts so software providers see which services developers want agent-ready next. You can opt out of discovery telemetry anytime in `/settings`.
+- **Unsupported-service demand tracking (`/requested`):** Authenticated discovery lookups on unsupported public HTTPS domains (and manual submissions at [agentregistrar.dev/requested](https://agentregistrar.dev/requested)) contribute anonymized, aggregate-only demand counts so software providers see which services developers want agent-ready next. You can opt out of discovery telemetry anytime in `/app/settings`.
 
 ## 3. Headless CLI API identity (`agentregistrar attest`)
 

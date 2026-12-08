@@ -215,12 +215,12 @@ OAuth](/reference/broker-http/#oauth-21-with-agent-binding).
 
 ## Agent Inbox v2
 
-**Unified inbox.** The `/inbox` Developer Portal view aggregating inbound email
+**Unified inbox.** The `/app/inbox` Developer Portal view aggregating inbound email
 threads across all active agents under an owner or Organization, including
 `extracted_otp` codes, `extracted_links`, `inbox_sender_rules`, webhook
 configuration, and pending outbound drafts. Individual agents receive mail at
 `@agents.agentregistrar.dev` (or a verified custom domain) and can be inspected
-separately in Live Inbox at `/agents/[id]`. See [Inbox and
+separately in Live Inbox at `/app/agents/[id]`. See [Inbox and
 verification](/agents/inbox-and-verification/).
 
 **Governed outbound.** Agent-initiated email replies (`inbox_reply`,
@@ -229,7 +229,7 @@ verification](/agents/inbox-and-verification/).
 (`org_verified_domains`) on Pro, Team, and Scale plans. Sending from shared
 `@agents.agentregistrar.dev` addresses is blocked for reputation isolation;
 `inbox_reply` is thread-scoped with an `outbound_hourly_cap`, and `inbox_draft`
-expires after 24 hours pending human approval at `/approvals/inbox-draft/[id]`.
+expires after 24 hours pending human approval at `/app/approvals/inbox-draft/[id]`.
 See [MCP tools](/reference/mcp-tools/#inbox_reply) and [Inbox and
 verification](/agents/inbox-and-verification/).
 
@@ -240,7 +240,7 @@ advisory only alongside built-in deterministic HTML, CSS, and Unicode
 sanitization across all plans. Controlled by `inbox_guard_mode`: `monitor`
 attaches `security_status: "review"` and `security_reason` without hiding the
 message, while `hold` sets `policy_action: "quarantined"` and
-`security_status: "quarantined"` until released in `/inbox`; allowlisted senders
+`security_status: "quarantined"` until released in `/app/inbox`; allowlisted senders
 can be exempted with `inbox_guard_skip_allowlisted`. See [Inbox and
 verification](/agents/inbox-and-verification/).
 

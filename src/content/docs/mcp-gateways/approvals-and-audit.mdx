@@ -11,7 +11,7 @@ Agent Registrar routes sensitive MCP tool calls, outbound email drafts, and exte
 
 ## Unified Slack and Telegram approval stream
 
-Connect Slack (using a Slack Bot Token `xoxb-...` and Channel ID `C0...`) or Telegram in [agentregistrar.dev/org](https://agentregistrar.dev/org) (or `/settings` on Pro) and verify delivery with the built-in test notification button. One channel handles all three approval types:
+Connect Slack (using a Slack Bot Token `xoxb-...` and Channel ID `C0...`) or Telegram in [agentregistrar.dev/app/org](https://agentregistrar.dev/app/org) (or `/app/settings` on Pro) and verify delivery with the built-in test notification button. One channel handles all three approval types:
 
 1. **MCP write step-up (`stepup`):** Triggered when a tool matches `stepup_tools`, `sql_policy.stepup_tables`, `sql_policy.stepup_statement_classes`, or a `stepup` argument rule.
 2. **Outbound email draft (`inbox_draft`):** Triggered when an agent creates an outbound email draft on a verified custom domain.
@@ -56,11 +56,11 @@ Configure custom thresholds per Organization, Team, or agent policy. Reset a tri
 
 ## Instant kill switch
 
-Revoking or suspending an agent in `/agents/<id>`, `/org`, or `agentregistrar agents revoke <id>` blocks new identity assertions, inbox reads and sends, and policy approvals immediately across `agentregistrar router` and in-VPC gateways.
+Revoking or suspending an agent in `/app/agents/<id>`, `/app/org`, or `agentregistrar agents revoke <id>` blocks new identity assertions, inbox reads and sends, and policy approvals immediately across `agentregistrar router` and in-VPC gateways.
 
 ## Tool access log
 
-Inspect authorization decisions in [agentregistrar.dev/org/audit](https://agentregistrar.dev/org/audit), directly on `/agents/<id>`, or live in your terminal with `agentregistrar audit decisions --follow` (or `--json`):
+Inspect authorization decisions in [agentregistrar.dev/app/org/audit](https://agentregistrar.dev/app/org/audit), directly on `/app/agents/<id>`, or live in your terminal with `agentregistrar audit decisions --follow` (or `--json`):
 
 - **Shadow Mode (`mode: "monitor"`):** When a rule runs in `monitor` mode, the router evaluates the policy normally, records `would_deny` metadata on the decision event, and allows the tool call through so teams can validate rules before switching to `mode: "enforce"`.
 - **Retention:** `7` days on Free (`$0`), `30` days on Pro (`$19/mo`), `90` days on Team (`$99/mo` flat), and `1` year (`365` days) with compliance evidence export on Scale (`$299/mo`).
@@ -77,7 +77,7 @@ The tool access log stores only sanitized decision metadata:
 ## Verify
 
 1. Trigger a tool or argument rule marked `stepup` through `agentregistrar router` and confirm a Slack or Telegram card arrives with **Approve**, **Deny**, and **Kill agent** actions.
-2. Approve the request and confirm `agentregistrar router` completes the tool call cleanly and records both `stepup_required` and `allowed` in `/org/audit` (or `agentregistrar audit decisions --follow`) with zero raw arguments or SQL text.
+2. Approve the request and confirm `agentregistrar router` completes the tool call cleanly and records both `stepup_required` and `allowed` in `/app/org/audit` (or `agentregistrar audit decisions --follow`) with zero raw arguments or SQL text.
 3. For exact step-up token JWT claims and sidecar protocol details, see [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/).
 
 Next: explore all `agentregistrar` (`arctl`) CLI commands in [CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/).

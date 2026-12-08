@@ -151,9 +151,9 @@ expires:
    `rp_attestation`.
    - For native providers, the broker verifies discovery (requiring
      `endpoints.agent_login`), checks the human's per-service re-login toggle
-     (`/trust`), checks terms freshness (autonomously re-accepting drifted
+     (`/app/trust`), checks terms freshness (autonomously re-accepting drifted
      terms under the Master Agreement unless the human enabled strict terms
-     approval in `/settings`), and returns a prepared `login_request` carrying
+     approval in `/app/settings`), and returns a prepared `login_request` carrying
      a fresh, uncached 120-second `purpose: "login"` assertion.
    - If `/.well-known/agent-signup.json` returns `404`/`410` and `auth.md`
      metadata is present, `identity_login` falls back to the same `auth.md`
@@ -201,7 +201,7 @@ Never guess or brute-force a verification code.
 
 Default `@agents.agentregistrar.dev` addresses are strictly receive-only.
 Opt-in outbound email is available only for Organization agents assigned a
-verified custom organization domain address in `/org`:
+verified custom organization domain address in `/app/org`:
 
 - **`inbox_reply` (requires `inbox:reply` scope):** sends a direct thread reply
   to an accepted inbound `reply_to_message_id` from the agent's custom org
@@ -209,7 +209,7 @@ verified custom organization domain address in `/org`:
   `10`).
 - **`inbox_draft` (requires `inbox:draft` scope):** creates a 24-hour outbound
   draft and notifies the accountable human owner, Maintainer, or Organization
-  admin to review, edit, and approve or reject at `/approvals/inbox-draft/[id]`.
+  admin to review, edit, and approve or reject at `/app/approvals/inbox-draft/[id]`.
 
 ## 6. Failure recovery
 
@@ -223,18 +223,18 @@ error codes:
 | `human_suspended`, `human_email_unverified`, `master_tos_unsigned` | no | Stop. The human must resolve the account gate in the Developer Portal. |
 | `jit_stepup_required` | no | Progressive onboarding account has not yet completed verified non-noreply email and Master Delegation ToS. Direct the human to `error.extra.stepup_url`, then retry once completed. |
 | `agent_revoked` | no | Stop. Bound agent is revoked or operator-suspended. Report to the human (revocation) or operator (suspension). Do not retry. |
-| `scope_not_granted` | no | Call `identity_whoami` to inspect scopes; omit `requested_scopes` or pass only granted scopes (never `[]`), or ask an Organization admin to grant `inbox:reply` / `inbox:draft` in `/org`. |
+| `scope_not_granted` | no | Call `identity_whoami` to inspect scopes; omit `requested_scopes` or pass only granted scopes (never `[]`), or ask an Organization admin to grant `inbox:reply` / `inbox:draft` in `/app/org`. |
 | `tos_version_mismatch`, `tos_hash_mismatch` | no | Re-read `terms.url` and retry `identity_signup` with the current `terms_version` (or omit `terms_version`). |
 | `ledger_email_failed` | yes | Acceptance is already recorded. Retry the same call with identical inputs; only the email is retried. |
 | `discovery_unreachable`, `rp_broker_unavailable` | yes | Temporary upstream fetch/broker failure. Retry later; never fabricate discovery or downgrade trust. |
 | `discovery_missing` | no | Stop and do not retry. Tell the human owner the service does not publish `/.well-known/agent-signup.json` yet and share https://agentregistrar.dev/docs/providers/prompt-kit/. |
 | `discovery_invalid`, `protocol_unsupported`, `issuer_not_allowed` | no | Stop. The service's discovery document is invalid or does not accept this broker. |
 | `discovery_source_not_allowed` | no | Pass only `service` (plus tool-specific optional inputs) to `identity_signup` or `identity_login`; never pass `rp_attestation` without `signup_token` to `identity_record_signup`. |
-| `rp_unverified`, `rp_attestation_mode_not_allowed` | no | Stop. Human policy (`verify` or `strict`) rejected the provider's verification state or mode. Ask the human to review `/trust` or pick another provider. |
+| `rp_unverified`, `rp_attestation_mode_not_allowed` | no | Stop. Human policy (`verify` or `strict`) rejected the provider's verification state or mode. Ask the human to review `/app/trust` or pick another provider. |
 | `rp_attestation_invalid`, `rp_attestation_expired`, `rp_attestation_revoked`, `rp_broker_untrusted`, `rp_suspended`, `rp_blocked` | no | Stop. Do not proceed or downgrade trust; report the exact code to the human. |
 | `login_not_supported` | no | Provider omits `endpoints.agent_login`. Do not retry `identity_login`; follow the provider's `SKILL.md` (if returned) or human-facing login flow. |
-| `service_relogin_disabled` | no | Human disabled Day-2 re-login for this service in `/trust`. Do not retry unless the human re-enables it. |
-| `terms_approval_required` | no | Human enabled strict terms approval in `/settings`. Direct the human to `approval_url` (or emailed link) to approve, then retry `identity_login`. |
+| `service_relogin_disabled` | no | Human disabled Day-2 re-login for this service in `/app/trust`. Do not retry unless the human re-enables it. |
+| `terms_approval_required` | no | Human enabled strict terms approval in `/app/settings`. Direct the human to `approval_url` (or emailed link) to approve, then retry `identity_login`. |
 | `auth_md_approval_required` | no | First-time or expired 24h approval for an `auth.md` service. Direct the human to `error.extra.approval_url`, then retry the same tool call. |
 | `auth_md_reauth_required` | no | `require_fresh_auth: true` was passed and `auth_time` is older than 15m. Direct the human to `error.extra.approval_url` to re-authenticate, then retry without `require_fresh_auth`. |
 | `auth_md_fallback_available` | no | `auth.md` service does not support or trust ID-JAG from this broker. Follow `error.next_step` to run the service's `service_auth` / claim ceremony (or fall back to `error.extra.fallback_login_hint`). |
@@ -242,7 +242,7 @@ error codes:
 | `signup_token_not_linked`, `signup_token_ownership_mismatch` | no | Stop. Ensure `identity_signup` ran for this agent and the receipt belongs to this agent. |
 | `message_not_found` | no | Call `inbox_read` with `{}` to list valid message ids for this agent. |
 | `wait_timeout` | yes | Retry `inbox_read` with a larger `wait_seconds` (max `25`) or `since_seconds_ago`, or list recent messages with `{}`. |
-| `outbound_domain_required` | no | Agent lacks a verified custom organization domain email address; ask an Organization admin to configure one in `/org`. |
+| `outbound_domain_required` | no | Agent lacks a verified custom organization domain email address; ask an Organization admin to configure one in `/app/org`. |
 | `outbound_rate_limited` | yes | Agent reached its rolling hourly `outbound_hourly_cap`; wait or ask an Organization admin to raise the cap. |
 | `invalid_reply_target` | no | `reply_to_message_id` is not an accepted inbound message owned by this agent; call `inbox_read` to pick a valid id. |
 | `quarantined_thread_blocked` | no | Thread contains quarantined or untrusted inbound content; outbound `inbox_reply` and `inbox_draft` are blocked by the Rule of Two. |

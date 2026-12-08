@@ -75,9 +75,9 @@ await evaluate(`(() => {
   const b=[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Quick demo login"));
   if(!b) return false; b.click(); return true;
 })()`);
-await waitFor(`location.pathname === "/dashboard"`);
+await waitFor(`location.pathname === "/app"`);
 await sleep(1000);
-await send("Page.navigate", { url: `${BASE}/agents/${seed.activeAgentId}` });
+await send("Page.navigate", { url: `${BASE}/app/agents/${seed.activeAgentId}` });
 await waitFor(`document.readyState === "complete"`);
 await sleep(800);
 console.log(

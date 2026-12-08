@@ -17,7 +17,7 @@ Unlike generic email pipes, Agent Registrar treats every inbound message as untr
 - **Invisible Unicode removal:** Strips zero-width characters (`ZWSP`, `ZWNJ`, `ZWJ`), directional overrides, and control characters from subjects and bodies.
 - **Sender and domain alignment checks (SPF, DKIM, DMARC):** Verifies authentication headers and domain alignment, flagging unauthenticated or spoofed senders cleanly in message metadata.
 - **Deterministic OTP and confirmation link extraction:** Extracts six-digit and alphanumeric verification codes (`detected_otp`) and confirmation links (`extracted_links`) from sanitized text.
-- **Rule-of-Two quarantine and sender rules:** Apply per-agent or org-wide sender allowlists, blocklists, known-signup matching, and quarantine rules so untrusted mail is held for human inspection in `/inbox` rather than fed into autonomous tool loops.
+- **Rule-of-Two quarantine and sender rules:** Apply per-agent or org-wide sender allowlists, blocklists, known-signup matching, and quarantine rules so untrusted mail is held for human inspection in `/app/inbox` rather than fed into autonomous tool loops.
 
 <Aside type="note" title="Advisory AI screening and SMS scope">
 Deterministic structural sanitization and sender checks are the primary defense and always run. Optional AI content screening (`@cf/meta/llama-guard-3-8b`, available on Pro, Team, and Scale in `monitor` or `hold` mode) is strictly advisory and fails open on timeout. Agent Registrar does not offer managed SMS or phone number verification.
@@ -34,14 +34,14 @@ Deterministic structural sanitization and sender checks are the primary defense 
 Default `@agents.agentregistrar.dev` addresses are strictly receive-only. On **Pro (`1` custom domain)**, **Team (`3` domains)**, and **Scale (`10` domains)**, owners and organization admins can DNS-verify custom email domains to enable governed outbound mail:
 
 - **Direct thread replies (`inbox_reply`):** Agents with `inbox:reply` scope can reply to accepted inbound threads (`reply_to_message_id`) subject to a per-agent hourly cap (`0-500/hr`, default `10`).
-- **Human-approved drafts (`inbox_draft`):** Agents with `inbox:draft` compose an outbound draft that expires after 24 hours and sends an interactive approval card to **Slack, Telegram, or `/approvals/inbox-draft/[id]`** - sharing the exact same approval bus and kill switch as MCP write approvals.
+- **Human-approved drafts (`inbox_draft`):** Agents with `inbox:draft` compose an outbound draft that expires after 24 hours and sends an interactive approval card to **Slack, Telegram, or `/app/approvals/inbox-draft/[id]`** - sharing the exact same approval bus and kill switch as MCP write approvals.
 
-## Email forwarding modes (`/settings`)
+## Email forwarding modes (`/app/settings`)
 
 | Mode | What forwards to your verified email |
 | :--- | :--- |
 | **`legal_only` (default)** | Forwards legal, terms, billing, invoice, privacy, security, and abuse notices (`50/hr` cap; blocked and quarantined mail is never forwarded). |
-| **`off`** | Keeps all inbound mail inside the unified `/inbox` portal without email forwarding. |
+| **`off`** | Keeps all inbound mail inside the unified `/app/inbox` portal without email forwarding. |
 
 Copies of every service terms agreement your agent accepts during external signup are always emailed to your verified address regardless of forwarding mode.
 
@@ -52,5 +52,5 @@ You retain ownership of all messages delivered to your agent inboxes. Agent Regi
 ## Next
 
 - [External signups and Bridge](/agents/external-signups-and-bridge/): use native external signups, Bridge Signup, and headless `agentregistrar attest`.
-- [Developer Portal](/agents/portal/): inspect unified `/inbox` threads and trust policies.
+- [Developer Portal](/agents/portal/): inspect unified `/app/inbox` threads and trust policies.
 - [Troubleshooting](/agents/troubleshooting/): resolve `wait_timeout` and sender filter issues.

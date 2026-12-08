@@ -56,7 +56,7 @@ During `targets add`, `@agentregistrar/cli` runs `initialize` and `tools/list` l
 
 <Step title="Review safe defaults, SQL guards, and Shadow Mode">
 
-Every newly registered server immediately inherits your Personal Workspace or Organization baseline (read-only defaults, SQL dialect guards, denied databases/tables/columns, and tool argument rules). Open [agentregistrar.dev/org](https://agentregistrar.dev/org) to edit rules inline, test payloads in the portal Policy Simulator, toggle Shadow Mode (`mode: "monitor"` vs `"enforce"`), or wire Slack and Telegram `stepup` approvals.
+Every newly registered server immediately inherits your Personal Workspace or Organization baseline (read-only defaults, SQL dialect guards, denied databases/tables/columns, and tool argument rules). Open [agentregistrar.dev/app/org](https://agentregistrar.dev/app/org) to edit rules inline, test payloads in the portal Policy Simulator, toggle Shadow Mode (`mode: "monitor"` vs `"enforce"`), or wire Slack and Telegram `stepup` approvals.
 
 </Step>
 
@@ -83,7 +83,7 @@ When you graduate to Scale (`$299/mo`) in-VPC gateways (`agentgateway` or AWS Be
 
 1. Open your MCP client and list available tools. Confirm disallowed write tools are stripped from the model context to cut token bloat, and scoped SQL tools remain visible with their read-only scope note.
 2. Run a read call (such as a `SELECT` with `LIMIT` on `analytics.events` or listing Linear issues) and confirm `agentregistrar router` completes it locally in milliseconds.
-3. Attempt a blocked call (such as `DROP TABLE` or a `DELETE` without `WHERE`) and confirm `agentregistrar router` denies it fail-closed (or logs `would_deny` in Shadow Mode), then check `/org/audit` or run `npx @agentregistrar/cli audit decisions --follow` to confirm only sanitized metadata was logged.
+3. Attempt a blocked call (such as `DROP TABLE` or a `DELETE` without `WHERE`) and confirm `agentregistrar router` denies it fail-closed (or logs `would_deny` in Shadow Mode), then check `/app/org/audit` or run `npx @agentregistrar/cli audit decisions --follow` to confirm only sanitized metadata was logged.
 4. Toggle the agent's kill switch in the portal (or run `npx @agentregistrar/cli agents revoke <id>`) and confirm subsequent calls fail immediately.
 
 ## Next

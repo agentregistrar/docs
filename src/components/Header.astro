@@ -4,7 +4,7 @@
  *
  * Left lockup: `agentregistrar_` (`/` link) + quiet `/ docs` (`/docs/` link).
  * Primary nav: Start, Team MCP, Agents, Providers, Reference, Protocol ->.
- * Right actions: Search (Ctrl K), GitHub (sm+), Portal (accent button -> /dashboard).
+ * Right actions: Search (Ctrl K), GitHub (sm+), Portal (accent button -> /app).
  * Mobile (< lg): menu trigger opening full navigation + docs sidebar drawer.
  */
 import { config } from "virtual:nimbus/config";
@@ -42,7 +42,7 @@ const isActive = (href: string): boolean => {
   return currentSlug === path || currentSlug.startsWith(`${path}/`);
 };
 
-const portalHref = `${SITE_ORIGIN}/dashboard`;
+const portalHref = `${SITE_ORIGIN}/app`;
 const siteHomeHref = `${SITE_ORIGIN}/`;
 ---
 
@@ -219,7 +219,7 @@ const siteHomeHref = `${SITE_ORIGIN}/`;
         el.href = targetUrl;
         el.title = `Signed in as ${ctx.human.display_name} - Open Agent Registrar Portal`;
       } else {
-        el.href = "https://agentregistrar.dev/dashboard";
+        el.href = "https://agentregistrar.dev/app";
         el.removeAttribute("title");
       }
     };

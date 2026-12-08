@@ -7,29 +7,29 @@ sidebar:
   order: 5
 ---
 
-The Developer Portal at [agentregistrar.dev/dashboard](https://agentregistrar.dev/dashboard) is your control panel for every agent acting under your verified human account. You inspect agents, disconnect OAuth sessions, monitor inbound email across every agent in the unified inbox (`/inbox`), audit every terms acceptance and signup in `/activity`, manage verification rules in `/trust`, and configure email forwarding, prompt-injection screening, and demand-signal preferences in `/settings`.
+The Developer Portal at [agentregistrar.dev/app](https://agentregistrar.dev/app) is your control panel for every agent acting under your verified human account. You inspect agents, disconnect OAuth sessions, monitor inbound email across every agent in the unified inbox (`/app/inbox`), audit every terms acceptance and signup in `/app/activity`, manage verification rules in `/app/trust`, and configure email forwarding, prompt-injection screening, and demand-signal preferences in `/app/settings`.
 
 ## First-time onboarding
 
 Progressive onboarding provisions your account and first personal agent right away:
 
 1. **GitHub or Google sign-in (`/login`):** sign in with GitHub or Google (no separate password form). Your account and first personal agent are created immediately so you can connect a coding tool, run local guardrails, and use a dedicated inbox right away.
-2. **Just-in-time email verification (`/onboarding/verify-email`):** requested only when an agent takes an external action (such as an external service signup, request attestation, custom domain attachment, or outbound email), or anytime from Settings / Onboarding. Enter the six-digit code sent to your email address (codes expire after ten minutes, with a short cooldown between resends).
-3. **Just-in-time Master Agent Delegation Agreement (`/onboarding/tos`):** requested alongside email verification before external agent actions, or anytime from Settings / Onboarding. Accepting this single agreement authorizes your agents to accept standard service terms on your behalf. If a coding tool triggers an action before you finish those steps, it provides the link directly so you can verify and accept without losing your session.
+2. **Just-in-time email verification (`/app/onboarding/verify-email`):** requested only when an agent takes an external action (such as an external service signup, request attestation, custom domain attachment, or outbound email), or anytime from Settings / Onboarding. Enter the six-digit code sent to your email address (codes expire after ten minutes, with a short cooldown between resends).
+3. **Just-in-time Master Agent Delegation Agreement (`/app/onboarding/tos`):** requested alongside email verification before external agent actions, or anytime from Settings / Onboarding. Accepting this single agreement authorizes your agents to accept standard service terms on your behalf. If a coding tool triggers an action before you finish those steps, it provides the link directly so you can verify and accept without losing your session.
 
-## Dashboard (`/dashboard`)
+## Dashboard (`/app`)
 
 The dashboard gives you an at-a-glance view of your account:
 
 - **Identity header:** confirms your verified human email and account state.
 - **MCP setup banner:** copy-paste connection snippets for Claude Code, OpenCode, Codex CLI, Cursor, and Gemini CLI. Once you have connected at least one agent, the banner collapses automatically so your active agents stay at the top.
-- **Active agents grid:** shows your current quota usage (for example 1 of 3 active on Free, 15 on Pro, 50 on Team, or unlimited on Scale), each agent's status (`ACTIVE`, `REVOKED`, or `SUSPENDED`), ID, inbox address, permissions (scopes), a link to open `/agents/[id]`, and a one-click kill switch.
-- **Pending approvals banner:** appears on `/dashboard` and `/activity` whenever strict terms approval is enabled and a service terms update is waiting for your review at `/approvals/[id]`.
-- **Recent activity preview:** displays the newest entries from `/activity` with a link to the full audit trail.
+- **Active agents grid:** shows your current quota usage (for example 1 of 3 active on Free, 15 on Pro, 50 on Team, or unlimited on Scale), each agent's status (`ACTIVE`, `REVOKED`, or `SUSPENDED`), ID, inbox address, permissions (scopes), a link to open `/app/agents/[id]`, and a one-click kill switch.
+- **Pending approvals banner:** appears on `/app` and `/app/activity` whenever strict terms approval is enabled and a service terms update is waiting for your review at `/app/approvals/terms/[id]`.
+- **Recent activity preview:** displays the newest entries from `/app/activity` with a link to the full audit trail.
 
 Agents are created when you approve a coding tool on the browser OAuth consent screen, not via a standalone create button on the dashboard.
 
-## Agent detail (`/agents/[id]`)
+## Agent detail (`/app/agents/[id]`)
 
 Opening any agent shows its identity header, session controls, kill switch, and three activity tabs:
 
@@ -38,7 +38,7 @@ Opening any agent shows its identity header, session controls, kill switch, and 
 - **Kill switch:** one-click **Revoke agent** / **Reactivate agent** button (hidden when an agent is under operator suspension).
 - **Three tabs:**
   - **Live Inbox:** reads every inbound message delivered to the agent's address in real time, showing extracted text, HTML, headers, labels, email authentication verdicts, and legal/terms flags.
-  - **Activity:** filtered view of `/activity` showing only this agent's terms acceptances and signup receipts.
+  - **Activity:** filtered view of `/app/activity` showing only this agent's terms acceptances and signup receipts.
   - **Abuse Reports:** lists any authenticated abuse reports filed by providers against this agent, including whether the provider is verified (`verified` or `unverified`), reason, evidence ID, and case details.
 
 ### MCP gateway policy
@@ -48,19 +48,19 @@ For Organization-bound agents, the **MCP gateway policy** panel displays policy 
 - **Effective rules:** shows the effective Access limit summary and per-MCP-server rules. Members can add self-tightening rules on their own Personal agent without relaxing Organization or Team rules (see [Organizations and agents](/mcp-gateways/organizations-and-agents/)).
 - **Gateway setup and step-up shortcuts:** provides copy-paste **Client route** (`/a/<agent_id>/<server>`) and **Signed agent token** (`X-Agent-Token`) configuration snippets, plus a **Step-up approval** request shortcut when `stepup_tools` are configured (see [Approvals and audit](/mcp-gateways/approvals-and-audit/)).
 
-## Unified inbox (`/inbox`) and outbound draft approvals (`/approvals/inbox-draft/[id]`)
+## Unified inbox (`/app/inbox`) and outbound draft approvals (`/app/approvals/inbox-draft/[id]`)
 
-[agentregistrar.dev/inbox](https://agentregistrar.dev/inbox) provides a single real-time inbox across all your personal agents (and Organization-scoped agents where applicable), replacing the need to inspect each agent's detail page individually:
+[agentregistrar.dev/app/inbox](https://agentregistrar.dev/app/inbox) provides a single real-time inbox across all your personal agents (and Organization-scoped agents where applicable), replacing the need to inspect each agent's detail page individually:
 
 - **Cross-agent filters and thread view:** filter messages by agent, thread, unread status, quarantine state, search query, or auto-applied label (`otp`, `legal`, `billing`, `unauthenticated`, `blocked_sender`, `has_attachments`).
 - **Extracted verification data and safety signals:** inspect quoted-reply-stripped plain text (`extracted_text`), detected OTP codes, extracted confirmation links (`extracted_links`), `Authentication-Results` (`spf`, `dkim`, `dmarc`), ML prompt-injection `security_status` (`clear`, `review`, `quarantined`), and attachment metadata.
 - **Sender rules and quarantine controls:** configure domain or address `allow`/`block` rules at account, Organization, or individual agent scope, require known signup senders per agent (`require_known_signup_sender`), release quarantined messages, or block senders directly from a message.
 - **Webhooks & cursor polling:** create and manage signed HTTPS webhook endpoints (`inbox.message.received`, `inbox.message.quarantined`), rotate signing secrets, send `inbox.webhook.test` pings, inspect delivery attempts, and copy a `GET /api/v1/inboxes/<agent_id>/events` `curl` cursor-polling snippet for headless agents.
-- **Pending outbound drafts (`/approvals/inbox-draft/[id]`):** when an Organization agent calls `inbox_draft`, `/inbox` surfaces pending drafts in a review banner. Opening `/approvals/inbox-draft/[id]` lets the accountable human owner, Maintainer, or Organization admin inspect the recipient list, sender address, rationale, and reply context, edit the subject or body if needed, and click **Approve & Send** or **Reject** before the 24-hour expiration.
+- **Pending outbound drafts (`/app/approvals/inbox-draft/[id]`):** when an Organization agent calls `inbox_draft`, `/app/inbox` surfaces pending drafts in a review banner. Opening `/app/approvals/inbox-draft/[id]` lets the accountable human owner, Maintainer, or Organization admin inspect the recipient list, sender address, rationale, and reply context, edit the subject or body if needed, and click **Approve & Send** or **Reject** before the 24-hour expiration.
 
-## Organization custom domain email (`/org`)
+## Organization custom domain email (`/app/org`)
 
-In [agentregistrar.dev/org](https://agentregistrar.dev/org), Pro (`1` domain), Team (`3` domains), and Scale (`10` domains) accounts and organizations can configure verified custom domains for agent email sending and receiving:
+In [agentregistrar.dev/app/org](https://agentregistrar.dev/app/org), Pro (`1` domain), Team (`3` domains), and Scale (`10` domains) accounts and organizations can configure verified custom domains for agent email sending and receiving:
 
 1. **Verify domain ownership:** add a domain (for example `acme.com`) and publish the DNS TXT challenge record to verify ownership.
 2. **Enable and verify email DNS:** click **Enable agent email**, publish the generated SPF, DKIM, and MX DNS records, and click **Verify email DNS** once propagation completes.
@@ -72,7 +72,7 @@ In [agentregistrar.dev/org](https://agentregistrar.dev/org), Pro (`1` domain), T
 
 | State | Who sets it | What stops immediately | How it is restored |
 | :--- | :--- | :--- | :--- |
-| **`revoked`** | Human owner via one-click **Revoke agent** in `/dashboard` or `/agents/[id]` | New signups, logins, identity checks, and inbox reads for that agent, plus internal MCP gateway Policy checks for Organization-bound agents. Other agents stay active. | Human clicks **Reactivate agent** (restores the exact same ID and inbox). |
+| **`revoked`** | Human owner via one-click **Revoke agent** in `/app` or `/app/agents/[id]` | New signups, logins, identity checks, and inbox reads for that agent, plus internal MCP gateway Policy checks for Organization-bound agents. Other agents stay active. | Human clicks **Reactivate agent** (restores the exact same ID and inbox). |
 | **`suspended`** | Agent Registrar following a verified, receipt-linked provider abuse report | Same blocks as `revoked`, plus new browser OAuth approvals on the account are blocked. | Operator review and restore only; the kill switch is hidden and cannot clear it. |
 
 ### What revocation does not do
@@ -81,21 +81,21 @@ The kill switch is a hosted identity control, not a remote delete button on thir
 
 - It does not delete accounts the agent already created at providers.
 - It does not revoke or rotate provider API keys (Agent Registrar never stores them).
-- It does not erase recorded terms acceptances in `/activity`.
+- It does not erase recorded terms acceptances in `/app/activity`.
 - It does not recall a signed identity token already sent to a provider (tokens expire within five minutes).
 
 ### If an agent or credential is compromised
 
-1. Click **Revoke agent** in `/dashboard` or `/agents/[id]`, or **Disconnect** the affected OAuth session if only one tool's session leaked.
-2. Open `/activity` to list every service the agent signed up for.
+1. Click **Revoke agent** in `/app` or `/app/agents/[id]`, or **Disconnect** the affected OAuth session if only one tool's session leaked.
+2. Open `/app/activity` to list every service the agent signed up for.
 3. Rotate or revoke provider API keys directly in each affected provider's dashboard or API.
 4. Inspect the agent's **Live Inbox** and **Activity** tabs for unexpected signups or verification emails.
 5. Preserve the agent ID, activity records, and timestamps before deleting anything, and contact affected providers.
 6. If your sign-in account (GitHub or Google) or Agent Registrar account itself was compromised, secure that account and your email first, revoke all active agents, and report the incident to `privacy@agentregistrar.dev` (never send passwords, session cookies, or provider API keys).
 
-## Activity (`/activity`)
+## Activity (`/app/activity`)
 
-`/activity` is your unified, paginated audit trail across all agents. The timeline renders **Signup** rows, **Re-login** rows (showing the service, agent, and connected tool label), and **Terms Re-Accepted** rows (showing the old and new terms versions and hash diff).
+`/app/activity` is your unified, paginated audit trail across all agents. The timeline renders **Signup** rows, **Re-login** rows (showing the service, agent, and connected tool label), and **Terms Re-Accepted** rows (showing the old and new terms versions and hash diff).
 
 Every signup starts with a logged terms acceptance:
 
@@ -103,31 +103,31 @@ Every signup starts with a logged terms acceptance:
 - **Receipt-backed signups show proof details.** When a provider returns a receipt (or your agent records one), the row includes your provider account ID, how the signup was verified, and any linked signup record.
 - **Verification snapshots stay transparent.** Each entry records the provider's verification status at signup or login time separately from its latest known status.
 - **New-device login alerts:** The first login to a service from a new OAuth client or grant sends a security alert email to your verified email address with the agent name, OAuth client name, service, and kill-switch link.
-- **Activity CSV export:** Export your `/activity` audit rows as a CSV file directly from the portal.
+- **Activity CSV export:** Export your `/app/activity` audit rows as a CSV file directly from the portal.
 
-## Trust (`/trust` and `/trust/report`)
+## Trust (`/app/trust` and `/app/trust/report`)
 
-Every agent under your account inherits your trust policy from [agentregistrar.dev/trust](https://agentregistrar.dev/trust):
+Every agent under your account inherits your trust policy from [agentregistrar.dev/app/trust](https://agentregistrar.dev/app/trust):
 
 - **Default verification policy:**
   - **Require domain- or entity-verified services (`verify`, recommended default):** requires a valid domain or entity verification credential before your agent can sign up or log in. Accepts both hosted Agent Registrar verification and provider-managed verification.
   - **Require Agent Registrar-verified services (`strict`):** requires a valid hosted verification credential issued by Agent Registrar and rejects provider-managed verification.
-  - **Allow unverified endpoints (`no_verify`):** allows signups and logins to unverified services (the service is still labeled unverified in `/activity`).
+  - **Allow unverified endpoints (`no_verify`):** allows signups and logins to unverified services (the service is still labeled unverified in `/app/activity`).
 - **Per-provider rules, re-login toggle, and blocklist:** override the default verification policy for a specific service, toggle **Re-login** (Allowed by default or Disabled to block future logins), or mark any service as **blocked** to refuse both signup and login regardless of verification status.
-- **Submitted provider reports and `/trust/report`:** if a provider misbehaves, use [agentregistrar.dev/trust/report](https://agentregistrar.dev/trust/report) to submit a report naming the service, reason, and optional evidence. You can optionally block the provider or stop trusting its verification issuer in the same step. Provider reports open a case and update your personal policy; they do not adjudicate disputes.
-- **Advanced: federated broker trust:** collapsed by default on `/trust`. Expand it to view defaults or explicitly trust or distrust another federated broker.
+- **Submitted provider reports and `/app/trust/report`:** if a provider misbehaves, use [agentregistrar.dev/app/trust/report](https://agentregistrar.dev/app/trust/report) to submit a report naming the service, reason, and optional evidence. You can optionally block the provider or stop trusting its verification issuer in the same step. Provider reports open a case and update your personal policy; they do not adjudicate disputes.
+- **Advanced: federated broker trust:** collapsed by default on `/app/trust`. Expand it to view defaults or explicitly trust or distrust another federated broker.
 
 <Aside type="note" title="Verification is identity, not safety">
 A verified provider proved control of its domain (or legal-entity details). It is not an endorsement, security audit, or safety guarantee.
 </Aside>
 
-## Settings (`/settings`) and terms approvals (`/approvals/[id]`)
+## Settings (`/app/settings`) and terms approvals (`/app/approvals/terms/[id]`)
 
-[agentregistrar.dev/settings](https://agentregistrar.dev/settings) manages six areas:
+[agentregistrar.dev/app/settings](https://agentregistrar.dev/app/settings) manages six areas:
 
-- **Email forwarding mode:** forward inbound legal, terms, billing, and security notices sent to your agents' `@agents.agentregistrar.dev` addresses to your verified email (`legal_only`, default), or keep all routine and notice mail in the unified inbox (`off`). Routine inbound messages remain viewable in `/inbox`, and copies of every terms acceptance and re-acceptance are always emailed to you regardless of this setting. See [Inbox and verification](/agents/inbox-and-verification/) for full details.
-- **Terms re-acceptance mode:** choose whether Agent Registrar automatically re-accepts updated provider terms under your Master Agreement (**Autonomous under Master Agreement**, default - records the update and emails you the old-to-new version and hash diff) or pauses logins so you can review changes first (**Require my approval before re-accepting updated terms** - creates a 24-hour approval request at `/approvals/[id]` and emails you an approval link showing what changed with one-click **Approve** / **Deny** controls).
-- **Prompt-injection guard mode (Pro, Team, and Scale):** choose how optional advisory content screening handles suspicious inbound email (`monitor` flags suspicious messages; `hold` quarantines them for human review in `/inbox`). Deterministic hidden-HTML/CSS/Unicode sanitization and sender checks always run across all plans.
+- **Email forwarding mode:** forward inbound legal, terms, billing, and security notices sent to your agents' `@agents.agentregistrar.dev` addresses to your verified email (`legal_only`, default), or keep all routine and notice mail in the unified inbox (`off`). Routine inbound messages remain viewable in `/app/inbox`, and copies of every terms acceptance and re-acceptance are always emailed to you regardless of this setting. See [Inbox and verification](/agents/inbox-and-verification/) for full details.
+- **Terms re-acceptance mode:** choose whether Agent Registrar automatically re-accepts updated provider terms under your Master Agreement (**Autonomous under Master Agreement**, default - records the update and emails you the old-to-new version and hash diff) or pauses logins so you can review changes first (**Require my approval before re-accepting updated terms** - creates a 24-hour approval request at `/app/approvals/terms/[id]` and emails you an approval link showing what changed with one-click **Approve** / **Deny** controls).
+- **Prompt-injection guard mode (Pro, Team, and Scale):** choose how optional advisory content screening handles suspicious inbound email (`monitor` flags suspicious messages; `hold` quarantines them for human review in `/app/inbox`). Deterministic hidden-HTML/CSS/Unicode sanitization and sender checks always run across all plans.
 - **Unsupported-service demand signal:** opt out of sharing anonymized, aggregate demand counts when your agents look up a domain that does not yet support autonomous signup.
 - **Account and Delegation Agreement (read-only):** confirms your verified email address, active agent quota (`3` Free, `15` Pro, `50` Team, or unlimited Scale), signed Master Delegation Agreement version, signing timestamp, and agreement hash.
 - **Plan & Billing (`#billing`):** view your current plan (`Free`, `Pro`, `Team`, or `Scale`), active-agent slot usage, and billing management controls. See [Features and limits](/agents/features-and-limits/) for plan limits and the 7-day `past_due` grace period.

@@ -200,7 +200,7 @@ The browser consent page. Query parameters:
 
 Behavior:
 
-- Served by the portal SPA (`agentregistrar-portal`), which redirects unauthenticated users client-side to `/login?next=<encoded authorize URL>` and unverified-email users to `/onboarding/verify-email?next=<encoded authorize URL>`.
+- Served by the portal SPA (`agentregistrar-portal`), which redirects unauthenticated users client-side to `/login?next=<encoded authorize URL>` and unverified-email users to `/app/onboarding/verify-email?next=<encoded authorize URL>`.
 - Invalid parameters render an HTML error card and never redirect to an
   unvalidated `redirect_uri` (`invalid_client`, `invalid_redirect_uri`,
   `unsupported_response_type`, or `invalid_request`).

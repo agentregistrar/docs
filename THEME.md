@@ -92,7 +92,7 @@ etc.) and low-contrast `#555e69` are rejected by `pnpm check:theme`.
 - Primary navigation (Sentence case, `13px`): `Start`, `Team MCP`, `Agents`,
   `Providers`, `Reference`, `Protocol ->`.
 - Right actions: `Search` (`Ctrl K`), `GitHub` (`sm+`), `Portal` (accent primary
-  button -> `https://agentregistrar.dev/dashboard`).
+  button -> `https://agentregistrar.dev/app`).
 - Mobile (`< lg`): `Menu` trigger opens a slide-over drawer containing `Portal`,
   `Home`, `GitHub`, and the full documentation navigation tree.
 

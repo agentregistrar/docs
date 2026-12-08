@@ -104,7 +104,7 @@ and require `tos:accept` whenever terms are accepted or re-accepted;
 `inbox_draft` requires `inbox:draft`. Default scopes for a newly created agent
 are `tos:accept`, `signup:free_tier`, and `inbox:read`. `inbox:reply` and
 `inbox:draft` are assigned explicitly by an Organization owner or admin in
-`/org` alongside a verified custom organization email address.
+`/app/org` alongside a verified custom organization email address.
 
 ## Tool error envelope
 
@@ -606,7 +606,7 @@ Both `inbox_reply` and `inbox_draft` enforce domain isolation:
   non-retryable `outbound_domain_required`.
 - Outbound sends enforce a rolling per-agent hourly cap (`outbound_hourly_cap`,
   default `10` outbound emails per hour, configurable from `0` to `500` in
-  `/org`). Exceeding the cap fails with retryable `outbound_rate_limited`.
+  `/app/org`). Exceeding the cap fails with retryable `outbound_rate_limited`.
 
 ### `inbox_reply` inputs
 
@@ -643,7 +643,7 @@ ambiguity.
 Title: "Draft an outbound email for human approval". Creates a pending 24-hour
 outbound email draft using the agent's verified custom organization email
 address and notifies the accountable human owner, Maintainer, or Organization
-admin to review and send in `/approvals/inbox-draft/[id]`. Requires the
+admin to review and send in `/app/approvals/inbox-draft/[id]`. Requires the
 `inbox:draft` scope and a verified custom organization email domain.
 
 ### `inbox_draft` inputs
@@ -661,7 +661,7 @@ admin to review and send in `/approvals/inbox-draft/[id]`. Requires the
 ### `inbox_draft` result
 
 Returns `{ draft_id, status: "pending", approval_url }`, where `approval_url`
-points to `https://agentregistrar.dev/approvals/inbox-draft/<draft_id>`. Pending
+points to `https://agentregistrar.dev/app/approvals/inbox-draft/<draft_id>`. Pending
 drafts expire after 24 hours if not approved or rejected.
 
 **Side effects:** creates one `inbox_drafts` row and sends a best-effort review
@@ -687,7 +687,7 @@ outbound email until approved).
 
 | Code | Tools | Retryable | Meaning | Next action |
 | :--- | :--- | :-: | :--- | :--- |
-| `outbound_domain_required` | `inbox_reply`, `inbox_draft` | no | Agent lacks an Organization verified custom domain email address (`email_enabled` and `email_sending_status = "verified"`). | Ask an Organization owner or admin to verify a custom email domain and assign an address in `/org`. |
+| `outbound_domain_required` | `inbox_reply`, `inbox_draft` | no | Agent lacks an Organization verified custom domain email address (`email_enabled` and `email_sending_status = "verified"`). | Ask an Organization owner or admin to verify a custom email domain and assign an address in `/app/org`. |
 | `outbound_rate_limited` | `inbox_reply` | yes | Agent reached its rolling hourly `outbound_hourly_cap`. | Wait for the rolling 1-hour window to advance, or ask an Organization admin to adjust `outbound_hourly_cap`. |
 | `invalid_reply_target` | `inbox_reply`, `inbox_draft` | no | `reply_to_message_id` does not match an accepted inbound message owned by this agent (or lacks a valid sender address). | Call `inbox_read` to find a valid accepted inbound message id, or omit `reply_to_message_id` in `inbox_draft`. |
 | `draft_not_found` | `inbox_draft` (portal/approval flow) | no | Requested outbound email draft does not exist or is not accessible. | Verify the draft id before retrying. |

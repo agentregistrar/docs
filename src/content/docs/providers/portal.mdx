@@ -7,21 +7,21 @@ sidebar:
   order: 5
 ---
 
-The Provider Portal at [agentregistrar.dev/provider/new](https://agentregistrar.dev/provider/new) guides you through verifying your domain, generating your discovery document, testing your signup endpoint, viewing recorded signups, and managing optional signing keys and teammates.
+The Provider Portal at [agentregistrar.dev/app/provider/new](https://agentregistrar.dev/app/provider/new) guides you through verifying your domain, generating your discovery document, testing your signup endpoint, viewing recorded signups, and managing optional signing keys and teammates.
 
 You do not need a provider account to verify assertions against public JWKS, but completing the portal setup makes your service a verified provider for clients enforcing default or strict provider verification. Every onboarding step works on the free plan.
 
 ## Create a provider organization
 
-1. Sign in with your verified human account and open [agentregistrar.dev/provider/new](https://agentregistrar.dev/provider/new).
+1. Sign in with your verified human account and open [agentregistrar.dev/app/provider/new](https://agentregistrar.dev/app/provider/new).
 2. Enter your organization display name, permanent URL slug, and contact email.
 3. Verify your organization contact email via the link sent to that address (you can also re-send or update it later under **Settings**). An unverified contact email does not block setup, but it blocks marking a service live.
 
-Once created, your workspace lives at `/provider/[slug]` with six tabs: **Services**, **Signups**, **Webhooks**, **Credentials**, **Team**, and **Settings**.
+Once created, your workspace lives at `/app/provider/[slug]` with six tabs: **Services**, **Signups**, **Webhooks**, **Credentials**, **Team**, and **Settings**.
 
 ## Services tab
 
-Route: `/provider/[slug]` and `/provider/[slug]/services/[id]`
+Route: `/app/provider/[slug]` and `/app/provider/[slug]/services/[id]`
 
 The **Services** tab lists every service in your organization and walks each new service through a linear 3-step setup wizard.
 
@@ -37,7 +37,7 @@ Pending claims expire after 7 days and do not reserve an audience until you veri
 
 ### 3-step setup wizard
 
-Opening a service at `/provider/[slug]/services/[id]` displays three steps in order:
+Opening a service at `/app/provider/[slug]/services/[id]` displays three steps in order:
 
 1. **Verify domain:** Choose **HTTPS file** or **DNS TXT**, click **Create challenge**, publish the one-time proof token, and click **Verify**.
    - **HTTPS file:** Serve the exact token (optionally with one trailing newline) as `text/plain` with HTTP `200` at the shown well-known URL, with no cross-origin redirects.
@@ -59,7 +59,7 @@ Below the wizard, each service page exposes operational controls:
 
 ## Signups tab
 
-Route: `/provider/[slug]/signups`
+Route: `/app/provider/[slug]/signups`
 
 The **Signups** tab displays one row per logical signup recorded for your organization, scoped strictly to your own services. Unconverted assertion handoffs and raw JWTs are never shown.
 
@@ -79,7 +79,7 @@ Click **Export CSV** to download `<slug>-signups.csv` directly in your browser. 
 
 ## Webhooks tab
 
-Route: `/provider/[slug]/webhooks`
+Route: `/app/provider/[slug]/webhooks`
 
 The **Webhooks** tab manages signed outbound HTTP endpoints. Signed outbound webhooks are included free for providers (up to `15` endpoints); see [pricing](https://agentregistrar.dev/pricing). Owners and admins can create, edit, enable, disable, rotate secrets, send test events, and delete endpoints; all organization members can view endpoints and delivery history.
 
@@ -92,7 +92,7 @@ See [Receive signed webhooks](/providers/webhooks/) for HMAC verification code, 
 
 ## Credentials tab
 
-Route: `/provider/[slug]/credentials`
+Route: `/app/provider/[slug]/credentials`
 
 The **Credentials** tab manages two separate credential types. Only owners and admins can create, retire, or revoke credentials.
 
@@ -121,7 +121,7 @@ The full API key secret is shown **once** at creation and cannot be recovered. S
 
 ## Team tab
 
-Route: `/provider/[slug]/members`
+Route: `/app/provider/[slug]/settings#team`
 
 Manage organization membership across three roles: `owner`, `admin`, and `member`.
 
@@ -131,7 +131,7 @@ Manage organization membership across three roles: `owner`, `admin`, and `member
 
 ## Settings tab
 
-Route: `/provider/[slug]/settings`
+Route: `/app/provider/[slug]/settings`
 
 - **Organization details:** Owners and admins can rename the organization display name. The organization slug is permanent.
 - **Contact email:** Only the owner can change the organization contact email or re-send verification links (24-hour single-use link, 60-second resend cooldown). Changing the address clears verification until the new address is confirmed.

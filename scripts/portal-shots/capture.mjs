@@ -193,16 +193,16 @@ await fullShot("portal-sign-in");
 // 2. Demo login.
 await goto(`/login?demo=${encodeURIComponent(DEMO_KEY)}`);
 await clickByText("Quick demo login");
-await waitFor(`location.pathname === "/dashboard"`, 20000);
+await waitFor(`location.pathname === "/app"`, 20000);
 await sleep(1200);
 await fullShot("portal-dashboard");
 
 // 3. Agent detail, active agent.
-await goto(`/agents/${seed.activeAgentId}`);
+await goto(`/app/agents/${seed.activeAgentId}`);
 await fullShot("portal-agent-detail");
 
 // 4. Inbox tab with one message open.
-await goto(`/agents/${seed.activeAgentId}`);
+await goto(`/app/agents/${seed.activeAgentId}`);
 await evaluate(`(() => {
   const el = [...document.querySelectorAll("button")].find(
     (b) => (b.textContent || "").includes("verification code"),
@@ -222,14 +222,14 @@ await tab("Service signups");
 await fullShot("portal-signups");
 
 // 7. Revoked agent detail and the abuse tab.
-await goto(`/agents/${seed.revokedAgentId}`);
+await goto(`/app/agents/${seed.revokedAgentId}`);
 await fullShot("portal-revoked-agent");
 await tab("Abuse reports");
 await fullShot("portal-abuse-reports");
 
 // 8. Mobile dashboard: captured for review, not shipped (the ledger clips).
 await viewport(390, 1200, true);
-await goto("/dashboard");
+await goto("/app");
 {
   const { data } = await send("Page.captureScreenshot", {
     format: "png",
@@ -263,12 +263,12 @@ await patchProfile({
   master_tos_signed_at: null,
 });
 await insertChallenge();
-await goto("/onboarding/verify-email");
+await goto("/app/onboarding/verify-email");
 await fullShot("portal-verify-email");
 
 // 11. Master Agreement with the text replaced by a placeholder client-side.
 await patchProfile({ email_verified_at: "2026-10-20T09:12:00.000Z" });
-await goto("/onboarding/tos");
+await goto("/app/onboarding/tos");
 await evaluate(`(() => {
   const pre = document.querySelector("pre");
   if (pre) pre.textContent = "[agreement text removed in this screenshot - read the current text in the portal]";

@@ -34,7 +34,7 @@ Before you edit any files:
    - Framework examples (Next.js App Router, Hono, Express, Cloudflare Workers): https://agentregistrar.dev/docs/providers/hosting/index.md and https://github.com/agentregistrar/docs/tree/main/examples
    For TypeScript/JavaScript repositories, prefer @agentregistrar/provider@0.3.0 (or adapt the manual jose verifier if the developer prefers no Agent Registrar package). For other languages, adapt the shared verifier pattern to this codebase's stack.
 3. Ask the developer in one concise message for any service details you could not confidently infer from the repository, and confirm your plan before writing code:
-   - Whether they already registered this service in the Agent Registrar Provider Portal (https://agentregistrar.dev/provider/new -> select service -> Step 2, Publish discovery). If yes, ask for their registered audience, verified origin, and Agent Registrar-managed attestation URI (or the discovery JSON from Step 2). If not, note they can start unverified with just a canonical origin and chosen audience, and add the attestation block after verifying their domain in the portal.
+   - Whether they already registered this service in the Agent Registrar Provider Portal (https://agentregistrar.dev/app/provider/new -> select service -> Step 2, Publish discovery). If yes, ask for their registered audience, verified origin, and Agent Registrar-managed attestation URI (or the discovery JSON from Step 2). If not, note they can start unverified with just a canonical origin and chosen audience, and add the attestation block after verifying their domain in the portal.
    - Any missing or ambiguous fields: canonical production origin, provider_name, terms.url and terms.version, optional contact email, and preferred signup/login endpoint paths (for example /api/signup/agent and /api/login/agent, or paths matching this repository's API conventions).
 
 Discovery document (GET and OPTIONS /.well-known/agent-signup.json):
@@ -65,7 +65,7 @@ Validate and report:
    npx @agentregistrar/discovery@2.4.0 validate <discovery-url> --probe-jwks --probe-endpoints --json
    If a verified Agent Registrar-managed attestation block is configured, also pass --verify-attestation --trusted-rp-broker https://agentregistrar.dev.
    Fix every error until the command exits 0. Verify created, resolved, login, and the 401, 403, 404, and 409 error responses against the offline JWKS fixture at https://agentregistrar.dev/docs/providers/guides/verify-assertions/index.md.
-9. Do not invent capabilities, fake an attestation, skip database uniqueness constraints, or weaken security checks. Report the exact files you modified and paste the validator JSON output, then remind the developer to verify their domain (if not yet verified) and click Test my setup in the Provider Portal at https://agentregistrar.dev/provider/new.
+9. Do not invent capabilities, fake an attestation, skip database uniqueness constraints, or weaken security checks. Report the exact files you modified and paste the validator JSON output, then remind the developer to verify their domain (if not yet verified) and click Test my setup in the Provider Portal at https://agentregistrar.dev/app/provider/new.
 ```
 
 ## 2. Already in the Provider Portal

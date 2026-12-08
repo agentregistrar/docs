@@ -11,7 +11,7 @@ An AI agent cannot independently bind a human without prior authorization, and A
 
 ## How it works
 
-Before an agent completes an external signup, its human owner verifies a contactable email address and signs one delegation agreement (requested just-in-time under progressive onboarding). When the agent signs up with a provider, Agent Registrar fetches the provider's terms page, hashes the exact bytes, emails a copy to the owner's verified address, records the acceptance in `/activity`, and embeds the terms URL, version, and hash inside the signed identity token.
+Before an agent completes an external signup, its human owner verifies a contactable email address and signs one delegation agreement (requested just-in-time under progressive onboarding). When the agent signs up with a provider, Agent Registrar fetches the provider's terms page, hashes the exact bytes, emails a copy to the owner's verified address, records the acceptance in `/app/activity`, and embeds the terms URL, version, and hash inside the signed identity token.
 
 ## Limits
 

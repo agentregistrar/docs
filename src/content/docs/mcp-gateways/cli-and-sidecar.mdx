@@ -126,7 +126,7 @@ npx @agentregistrar/cli attest https://api.example.com --agent agt_123 --header
 
 ## Administer organizations with Org API keys
 
-Organization owners and admins can mint least-privilege `ar_org_...` keys in `/org` to operate Organizations, Teams, agents, targets, policies (including `sql_policy` dialects/guards, `argument_rules`, `rate_limits`, and `mode`), and audit logs from CI/CD and runbooks:
+Organization owners and admins can mint least-privilege `ar_org_...` keys in `/app/org` to operate Organizations, Teams, agents, targets, policies (including `sql_policy` dialects/guards, `argument_rules`, `rate_limits`, and `mode`), and audit logs from CI/CD and runbooks:
 
 ```bash
 npx @agentregistrar/cli auth configure --token <AR_ORG_TOKEN>

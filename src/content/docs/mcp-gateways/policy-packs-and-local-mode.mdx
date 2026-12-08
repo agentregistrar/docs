@@ -134,7 +134,7 @@ Roll out policies across active coding workflows without breaking builds by sett
 
 - **Full evaluation:** The router and in-VPC sidecar evaluate tool lists, SQL statements, dialect rules, and argument conditions identically to `enforce` mode.
 - **Structured `would_deny` logging:** Any call that would have been blocked emits a `would_deny` (or `monitor_would_deny`) metadata flag on its decision event while allowing execution through.
-- **Clean cutover:** Review `would_deny` decisions in `agentregistrar audit decisions --follow` or `/org/audit`, tune rules if needed, and switch `mode: "enforce"`.
+- **Clean cutover:** Review `would_deny` decisions in `agentregistrar audit decisions --follow` or `/app/org/audit`, tune rules if needed, and switch `mode: "enforce"`.
 
 ## Verify
 
