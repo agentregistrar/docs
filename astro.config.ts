@@ -214,6 +214,7 @@ export default defineConfig({
     "/agents/install/claude-desktop": "/agents/install/",
     "/agents/install/codex-cli": "/agents/install/",
     "/agents/install/cursor": "/agents/install/",
+    "/agents/install/gemini-cli": "/agents/install/",
     "/agents/install/generic-mcp": "/agents/install/",
     "/agents/install/opencode": "/agents/install/",
     "/agents/install/vscode": "/agents/install/",
