@@ -1,36 +1,36 @@
 ---
 title: What is Agent Registrar
-description: Learn how Agent Registrar combines per-agent identity, customer-side MCP guardrails, guarded inboxes, and open external signups.
+description: Learn how Agent Registrar combines per-agent identity, Workload Authorization Grants, customer-side MCP guardrails, and agent inboxes.
 audience: both
 sidebar:
   order: 1
 ---
 
-Agent Registrar gives every AI agent a persistent identity under a verified human owner, combining scoped MCP access, a guarded email inbox, human approval workflows, and a single kill switch.
+Agent Registrar is the developer-first Agent Identity Provider. It gives every AI agent a persistent identity tied to an accountable human, short-lived credentials, customer-side MCP access control, an agent inbox, and a per-agent kill switch.
 
-Teams and solo builders run coding and background agents across Postgres, GitHub, Linear, Notion, Slack, Sentry, and external developer tools. Without per-agent identity, teams either hand agents shared admin keys or unrestricted personal access. Agent Registrar lets agents run safe read and coding tasks autonomously, pauses sensitive actions for human confirmation, and keeps upstream credentials and data inside your own environment.
+Teams and solo builders run coding, background, and cloud agents across Postgres, GitHub, Linear, Notion, Slack, Datadog, and external developer tools. Without per-agent identity, teams either hand agents shared admin keys or unrestricted personal access. Agent Registrar lets agents run safe read and coding tasks autonomously, pauses sensitive actions for human confirmation, and keeps upstream credentials and data inside your own environment.
 
-## Three core pillars
+## Three core areas
 
-| Pillar | What it solves | Where it runs |
+| Area | What it solves | Where it runs |
 | :--- | :--- | :--- |
-| **Scoped MCP access & team agents** | Replaces shared admin tokens with per-agent identity, read-only defaults, Shareable Policy Packs, SQL dialect and column guards, tool argument rules, Shadow Mode, Slack or Telegram approvals, and loop circuit breakers across any MCP server. | Policy rules on `agentregistrar.dev` or repo-committed `.agentregistrar.yaml`; MCP routing and payload inspection on your own machines (`agentregistrar router` or in-VPC sidecar). |
-| **Deterministic guarded agent inbox** | Gives every personal or team agent a dedicated or custom-domain email address that strips hidden formatting, checks sender alignment, extracts verification codes, forwards legal notices to the owner, and holds outbound drafts for approval. | Hosted inbox service at `agentregistrar.dev`, connected to the same Slack/Telegram approval stream and kill switch. |
-| **Open external signups & API identity** | Lets agents sign up for supported services directly with hash-pinned terms acceptance or use Bridge Signup via their guarded inbox. `$0` free forever for software providers. | Open Apache-2.0 Agent Identity Protocol (`agentidentityprotocol.dev`) and hosted identity issuer (`agentregistrar.dev`). |
+| **Internal agent identity & agent inbox** | Gives every personal or team agent a persistent identity with human accountability, short-lived credentials, and a dedicated or custom-domain email address that strips hidden formatting, extracts verification codes, forwards legal notices, and holds outbound drafts for approval. | Control plane and inbox service at `agentregistrar.dev`, connected to the same approval stream and kill switch. |
+| **Customer-side MCP access control** | Replaces shared admin tokens with read-only defaults, Shareable Policy Packs, SQL dialect and column guards, tool argument rules, shell CLI hooks, Shadow Mode, write approvals where your team works, and loop circuit breakers across any MCP server. | Policy rules on `agentregistrar.dev` or repo-committed `.agentregistrar.yaml`; MCP routing and payload inspection in your environment (`arctl router` or in-VPC sidecar). |
+| **External & federated agents (WAG, AIP, `auth.md`)** | Issues isolated per-org Workload Authorization Grants (WAG) for local and CI agents, governs inbound Claude Managed Agents and Claude Tag under your MCP policies, supports opt-in transitive federation (`Claude -> Agent Registrar -> Datadog`), and handles open-web agent signups with no platform fees for software providers. | Open Apache-2.0 standards (`@agentregistrar/wag`, Agent Identity Protocol at `agentidentityprotocol.dev`) and hosted issuer at `agentregistrar.dev`. |
 
 ## Who uses Agent Registrar
 
 ### Engineering leads and platform teams
 
-Roll out Cursor, Claude Code, Codex, and shared team agents (`oncall-triage`, `pr-reviewer`, `analytics-bot`) safely without a per-seat tax (`$99/mo` flat for unlimited developers). Audit local setups with `agentregistrar scan`, connect any of 100+ MCP servers in ~10 seconds with `agentregistrar targets add`, commit `.agentregistrar.yaml` in git, scope generic SQL tools like `run_query` to read-only `SELECT`s off sensitive tables and columns, roll out safely in Shadow Mode, route destructive writes to Slack or Telegram, and revoke any agent in one click.
+Roll out Cursor, Claude Code, Codex, Claude Managed Agents, and shared team agents (`oncall-triage`, `pr-reviewer`) safely without a per-seat tax (`$99/mo` flat for unlimited developers). Audit local setups with `arctl scan`, connect any MCP server with `arctl targets add`, commit `.agentregistrar.yaml` in git, scope generic SQL tools like `run_query` to read-only `SELECT`s off sensitive tables and columns, roll out safely in Shadow Mode, route destructive writes for approval, and revoke any agent in one click.
 
 ### Solo builders
 
-Start free in 60 seconds. Protect local coding sessions from accidental table drops or `main` branch pushes, give your persistent agent its own sanitized inbox that pulls verification codes automatically, and upgrade to Pro (`$19/mo`) for custom domains, Slack/Telegram approvals, and headless CLI API identity.
+Start free with an auto-provisioned `General` team, 1 trusted WAG issuer, and 500 monthly WAG exchanges. Protect local coding sessions from accidental table drops or `main` branch pushes, give your persistent agent its own sanitized agent inbox that pulls verification codes automatically, and upgrade to Pro (`$19/mo`) for custom domains, approval webhooks, higher WAG caps, and headless CLI API identity.
 
-### Software and API providers
+### Software, API, and MCP providers
 
-Accept accountable agent signups and API identity on your own domain for `$0` free forever. Every signup arrives with a verified human owner and hash-pinned terms acceptance while you keep your own accounts, pricing, credentials, and product experience.
+Verify Workload Authorization Grants in five lines with `@agentregistrar/wag` and accept accountable agent signups on your own domain with no platform fees. Every signup arrives with an accountable human and hash-pinned terms acceptance while you keep your own accounts, pricing, credentials, and product experience.
 
 ## Architectural boundaries
 
@@ -41,8 +41,10 @@ Accept accountable agent signups and API identity on your own domain for `$0` fr
 
 ## Next
 
-- [60-second quickstart](/start/quickstart/): scan and wrap local MCP tools or create your first agent in under a minute.
+- [Quickstart](/start/quickstart/): scan and wrap local MCP tools or create your first agent.
+- [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/): connect Claude Managed Agents, Claude Tag, outbound WAG servers, and opt-in transitive federation.
+- [Accept WAG on your MCP server](/providers/wag/): verify WAG tokens with `@agentregistrar/wag`.
 - [Policy Playground](https://agentregistrar.dev/playground): test MCP tool, SQL, argument, and inbox guardrails live in your browser.
 - [Compatibility Matrix](https://agentregistrar.dev/compatibility): inspect tested MCP servers, measured context token savings, and starter packs.
-- [How it works](/start/how-it-works/): see how the control plane, customer-side router, and external signups interact.
+- [How it works](/start/how-it-works/): see how the control plane, customer-side router, WAG federation, and external signups interact.
 - [Trust and limits](/start/trust-and-limits/): review every architectural boundary and known gap.

@@ -2,8 +2,7 @@
 title: Accept Workload Authorization Grants
 description: Configure your MCP server or OAuth Authorization Server to accept per-org Agent Registrar oauth-wag+jwt assertions and compare WAG with auth.md and AIP.
 audience: both
-verifiedAgainst: "draft-carleton-workload-authz-grant-02, spec v2.4.0, 2026-12-08"
-lastUpdated: 2026-12-08
+verifiedAgainst: "draft-carleton-workload-authz-grant-02, wag 0.1.0, provider 0.4.0, spec v2.4.0, 2026-12-08"
 sidebar:
   label: Accept WAG (oauth-wag+jwt)
   order: 10
@@ -11,7 +10,44 @@ sidebar:
 
 If your MCP server or OAuth Authorization Server implements the IETF Workload Authorization Grant (`draft-carleton-workload-authz-grant-02`) and the MCP Workload Identity Federation extension (`modelcontextprotocol/ext-auth`), your customers can authenticate their local coding agents, CI jobs, and custom agents using their dedicated Agent Registrar Organization WAG Issuer (`https://agentregistrar.dev/issuers/<org_id>`) with zero static API keys.
 
-## 1. Per-org issuer discovery and JWKS
+<Aside type="note" title="Implementation status">
+Implemented to `draft-carleton-workload-authz-grant-02` and Anthropic's published Claude Managed Agents and Claude Tag profiles; live external beta validation against hosted third-party platforms is in progress.
+</Aside>
+
+## 1. Quickstart with `@agentregistrar/wag` (5-line verification)
+
+Instead of hand-rolling asymmetric JWS verification, RFC 8414 discovery, SSRF protection, JWKS caching, and `jti` replay tracking, install the standalone Apache-2.0 library **`@agentregistrar/wag`** (zero runtime dependencies, pure WebCrypto across Node.js 20+, Cloudflare Workers, Deno, Bun, and Vercel Edge). It verifies WAG tokens from **any** issuer (Agent Registrar, Claude Managed Agents, Claude Tag, Defakto, Okta, or a custom issuer) across `ES256`, `ES384`, `RS256`, `PS256`, and `EdDSA`.
+
+```bash
+npm install @agentregistrar/wag
+```
+
+Verify incoming WAG bearer requests in five lines (Hono / Fetch `Request` / MCP server):
+
+```ts
+import { buildProtectedResourceMetadata, createWagVerifier } from "@agentregistrar/wag";
+
+const prm = buildProtectedResourceMetadata({
+  resource: "https://mcp.example.com/mcp",
+  authorizationServers: ["https://auth.example.com"],
+  scopesSupported: ["tools:read", "tools:execute"],
+});
+
+const wag = createWagVerifier({
+  expectedIssuer: "https://agentregistrar.dev/issuers/00000000-0000-4000-8000-000000000001",
+  expectedAudience: "https://mcp.example.com/mcp",
+  resourceMetadataUrl: "https://mcp.example.com/.well-known/oauth-protected-resource",
+});
+
+// Serve `prm` at GET /.well-known/oauth-protected-resource, then verify requests:
+const res = await wag.verifyRequest(request);
+if (!res.ok) return res.response;
+// res.assertion.subject, res.assertion.scopes, res.assertion.claims.ar_steward
+```
+
+For multi-instance production services, pass a distributed `replayStore` (`JtiReplayStore`) backed by Redis, Postgres, or Durable Objects to `createWagVerifier`. If you also accept Agent Registrar's 5-minute `ar-gw-access+jwt` tokens on an internal gateway, call `verifyGatewayAccessToken(token, { expectedIssuer, expectedAudience, expectedOrgId, jwksCache })`. If your service already uses `@agentregistrar/provider` (`0.4.0` or newer) for AIP signups, it also re-exports `verifyWagToken`, `verifyGatewayAccessToken`, and `buildProtectedResourceMetadata`.
+
+## 2. Per-org issuer discovery and JWKS
 
 Every Agent Registrar Organization has a dedicated issuer URL with its own cryptographically isolated `ES256` (`P-256`) signing keypair. A key from one Organization can never verify a WAG minted by another Organization.
 
@@ -30,19 +66,23 @@ All discovery and JWKS endpoints serve `Access-Control-Allow-Origin: *` and `Cac
   "issuer": "https://agentregistrar.dev/issuers/00000000-0000-4000-8000-000000000001",
   "jwks_uri": "https://agentregistrar.dev/issuers/00000000-0000-4000-8000-000000000001/.well-known/jwks.json",
   "token_endpoint": "https://agentregistrar.dev/api/oauth/token",
-  "id_token_signing_alg_values_supported": ["ES256"]
+  "response_types_supported": [],
+  "id_token_signing_alg_values_supported": ["ES256"],
+  "signing_alg_values_supported": ["ES256"],
+  "grant_types_supported": ["urn:ietf:params:oauth:grant-type:token-exchange"],
+  "subject_types_supported": ["public"]
 }
 ```
 
-When an Organization rotates its signing key, Agent Registrar keeps the retiring public key in `jwks.json` for a 24-hour overlap window while signing new WAGs with the new active `kid`. Always verify that `metadata.issuer === registeredIssuerUrl` (RFC 8414 Section 3.3), select keys strictly by JWT header `kid` and `alg`, and refresh JWKS on an unknown `kid`. Never honor `jku`, `x5u`, or embedded `jwk` headers.
+When an Organization rotates its signing key, Agent Registrar keeps the retiring public key in `jwks.json` for a 24-hour overlap window while signing new WAGs with the new active `kid` (compromised keys can be revoked immediately and disappear from `jwks.json` right away). Always verify that `metadata.issuer === registeredIssuerUrl` (RFC 8414 Section 3.3), select keys strictly by JWT header `kid` and `alg`, and apply a cooldown when refreshing JWKS on an unknown `kid`. Never honor `jku`, `x5u`, or embedded `jwk` headers.
 
-## 2. The `oauth-wag+jwt` contract
+## 3. The `oauth-wag+jwt` contract
 
-Agent Registrar mints 45-second `ES256` `oauth-wag+jwt` assertions via `POST /api/broker/wag`, RFC 8693 token exchange on `POST /api/oauth/token`, the `identity_wag` MCP tool, and `agentregistrar wag mint` / `agentregistrar router --wag`.
+Agent Registrar mints 45-second `ES256` `oauth-wag+jwt` assertions via `POST /api/broker/wag`, RFC 8693 token exchange on `POST /api/oauth/token`, the `identity_wag` MCP tool, and `arctl wag mint` / `arctl router --wag`.
 
 | Field | Location | Value / Rule |
 | :--- | :--- | :--- |
-| `typ` | Header | `"oauth-wag+jwt"` |
+| `typ` | Header | `"oauth-wag+jwt"` (verifiers should normalize case and optional `application/` prefix per RFC 7515 Section 4.1.9) |
 | `alg` | Header | `"ES256"` (strictly `P-256`; never `none` or `HS*`) |
 | `kid` | Header | Active `orgk_<ulid>` key id from the Organization's `jwks_uri` |
 | `iss` | Claims | `"https://agentregistrar.dev/issuers/<org_id>"` |
@@ -51,19 +91,19 @@ Agent Registrar mints 45-second `ES256` `oauth-wag+jwt` assertions via `POST /ap
 | `iat` | Claims | Unix epoch seconds of issuance |
 | `nbf` | Claims | `iat - 5` (5-second clock-skew grace) |
 | `exp` | Claims | `iat + 45` (45-second short-lived assertion) |
-| `jti` | Claims | Unique assertion id (`"wag_<ulid>"`) for atomic replay protection |
+| `jti` | Claims | Unique assertion id (`"wag_<ulid>"`, max 512 chars) for atomic replay protection |
 | `tenant` | Claims | Organization UUID (`<org_id>`) |
 | `agent_id` | Claims | Agent Registrar agent identifier (`agt_...`) |
 | `nickname` | Claims | Optional sanitized display name (`<= 64` chars); display-only, never use for authorization or routing |
 | `platform` | Claims | `"agentregistrar"` |
 | `roles` | Claims | Array of Team slugs the agent belongs to (for RBAC / scope mapping) |
-| `ar_steward` | Claims | Accountable human owner or Maintainer identifier (`hum_...`) for audit attribution |
+| `ar_steward` | Claims | Accountable human owner or Maintainer UUID (`human_profiles.id`) for audit attribution |
 | `scope` | Claims | Optional space-delimited requested scopes after intersecting agent, Team, and Organization ceilings |
 | `aud_tenant` | Claims | Optional target account or workspace binding when requested by the customer |
 
-## 3. Advertise WAG support for automatic discovery
+## 4. Advertise WAG support for automatic discovery
 
-So `agentregistrar scan` and `agentregistrar targets add <slug> <url> --wag` recognize your MCP server automatically, publish both RFC 9728 Protected Resource Metadata and RFC 8414 Authorization Server Metadata:
+So `arctl scan`, `arctl score`, and `arctl targets add <slug> <url> --wag` recognize your MCP server automatically (and score headless WAG-only servers at full credit on modern OAuth flows), publish both RFC 9728 Protected Resource Metadata and RFC 8414 Authorization Server Metadata:
 
 ```json
 {
@@ -90,7 +130,7 @@ Content-Type: application/x-www-form-urlencoded
 grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=<oauth-wag+jwt>&resource=https%3A%2F%2Fmcp.provider.example%2Fmcp&scope=logs%3Aread
 ```
 
-## 4. Verification checklist for your Authorization Server
+## 5. Verification checklist for your Authorization Server
 
 Follow these checks in order before issuing a bearer access token:
 
@@ -111,7 +151,7 @@ Follow these checks in order before issuing a bearer access token:
 }
 ```
 
-## 5. Comparing WAG, `auth.md` (ID-JAG), and Agent Identity Protocol
+## 6. Comparing WAG, `auth.md` (ID-JAG), and Agent Identity Protocol
 
 Agent Registrar supports all three protocols because they solve different trust models:
 
@@ -124,7 +164,7 @@ Agent Registrar supports all three protocols because they solve different trust 
 | Issuer URL (`iss`) | Per-org `https://agentregistrar.dev/issuers/<org_id>` | Shared `https://agentregistrar.dev` | Shared `https://agentregistrar.dev` |
 | Subject (`sub`) | Immutable agent WIMSE URI (`.../agent/<agent_id>`) | Verified human owner id (`hum_...`) | Agent id (`agt_...`) + verified human claims |
 | Hash-pinned terms & receipts | Not part of WAG | Optional `op_tos_uri` hash; no signed receipts | Mandatory SHA-256 terms hash + optional Contract E/F receipts |
-| Guarded agent inbox | Available when agent calls Agent Registrar `/mcp` | Available | Built-in (`agent.email`) |
+| Agent inbox | Available when agent calls Agent Registrar `/mcp` | Available | Built-in (`agent.email`) |
 | Best fit | Enterprise SaaS and internal MCP servers replacing static API keys for org agents | Services already running `auth.md` or WorkOS AuthKit | Open-web SaaS and APIs onboarding external developer agents without prior tenant setup |
 
 For per-request API identity on paid routes without an OAuth Authorization Server, see [Machine Payments Protocol (MPP)](/providers/mpp/).

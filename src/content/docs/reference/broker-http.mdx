@@ -26,7 +26,7 @@ string, and no example contains a real token.
 | `GET /oauth/authorize` | Human, in a browser | Human login session (anonymous requests redirect to `/login`) |
 | `POST /api/oauth/authorize/decision` | Human, in the consent page | Human login session cookie (Better Auth), same-origin JSON |
 | `POST /api/oauth/register` | MCP client | None (RFC 7591 dynamic client registration) |
-| `POST /api/oauth/token` | MCP client or WAG workload | PKCE `S256` code, rotating refresh token, RFC 7523 `jwt-bearer` WAG assertion (no client auth required), or RFC 8693 `token-exchange` (`mca_...` / `ar_cli_...` subject token) |
+| `POST /api/oauth/token` | MCP client or WAG workload | PKCE `S256` code, rotating refresh token, RFC 7523 `jwt-bearer` WAG assertion (no client auth required), or RFC 8693 `token-exchange` (`mca_...`, `ar_cli_...`, or 1-step transitive `urn:ietf:params:oauth:token-type:wag` subject token) |
 | `GET /api/broker/provider-verification` | Anyone | None (public, read-only; `origin` and `audience` only) |
 | `GET /api/cli/v1/session` | CLI (`agentregistrar init`) | `Authorization: Bearer mca_...` OAuth 2.1 access token |
 | `POST /api/broker/attest` | Agent harness | `Authorization: Bearer mca_...` OAuth 2.1 access token (active agent, verified human, current Master Agreement) |
@@ -54,10 +54,7 @@ string, and no example contains a real token.
 | `GET` | `/issuers/:orgId/.well-known/jwks.json` | `200` | `application/json` | Cryptographically isolated per-org `ES256` (`P-256`) public JWKS (active plus 24h retiring keys). |
 | `OPTIONS` | each of the above | `204` | none | CORS preflight. |
 
-All four set `Access-Control-Allow-Origin: *`. `/.well-known/jwks.json` sets
-`Cache-Control: public, max-age=300`, `/.well-known/agent-broker.json` sets
-`Cache-Control: public, max-age=3600, must-revalidate`, and only the two OAuth
-metadata endpoints omit `Cache-Control`.
+All nine public GET discovery and JWKS routes above set `Access-Control-Allow-Origin: *`. `/.well-known/agent-broker.json` sets `Cache-Control: public, max-age=3600, must-revalidate`, `/.well-known/jwks.json` sets `Cache-Control: public, max-age=300`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration`, and all four `/issuers/:orgId/*` metadata and JWKS endpoints set `Cache-Control: public, max-age=300, must-revalidate`, and only `/.well-known/oauth-protected-resource` omits `Cache-Control`.
 
 `GET /.well-known/agent-broker.json` (Contract I):
 
@@ -773,7 +770,7 @@ Request headers:
 | Header | Required | Meaning |
 | :--- | :-: | :--- |
 | `x-ar-gateway-key` | conditional | Gateway API key (`ar_gw_...`), or pass `authorization: Bearer ar_gw_...`. |
-| `x-ar-human-sub` | yes | Authenticated human caller subject; missing values fail closed with `403 missing_human_identity`. |
+| `x-ar-human-sub` | conditional | Authenticated human caller subject; required for Modes A, B, and C (`403 missing_human_identity` if omitted without Mode D), optional for Mode D (`mode_d_wag`) when `authorization` carries an `ar-gw-access+jwt` or direct inbound WAG. |
 | `x-ar-human-scopes` | no | Space- or comma-delimited caller scopes (for example `<server>:read` or `<server>:write`). |
 | `x-ar-original-path` / `x-ar-request-path` | no | Request path parsed for a `/a/<agent_id>/<server>` Client route. |
 | `x-ar-act-sub` / `x-ar-agent-claim` / `x-ar-jwt-actor` | no | JWT actor claim identifying the agent; multiple distinct values fail closed with `403 agent_identity_mismatch`. |
@@ -791,7 +788,7 @@ Response JSON metadata fields:
 | Field | Type | Meaning |
 | :--- | :--- | :--- |
 | `decision_id` | string | Unique evaluation identifier (`dec_<uuid>`) recorded in the Tool access log. |
-| `reason_code` | string | `allowed` on allow, or one of the 14 deny reason codes. |
+| `reason_code` | string | `allowed` on allow, or one of the 22 deny reason codes (14 core + 8 Mode D WAG). |
 | `agent_id` | string or `null` | Resolved agent identifier, or `null` if unresolved. |
 | `agent_status` | string or `null` | `"active"`, `"revoked"`, `"suspended"`, or `null`. |
 | `owner_type` | string or `null` | `"human"` (Personal agent), `"team"` (Service agent), or `null`. |
@@ -815,7 +812,7 @@ Request JSON fields:
 
 | Field | Type | Required | Meaning |
 | :--- | :--- | :-: | :--- |
-| `caller_sub` | string | yes | Authenticated human caller subject. |
+| `caller_sub` | string | conditional | Authenticated human caller subject; required for Modes A, B, and C, optional for Mode D when `authorization_token` is supplied. |
 | `caller_scopes` | array of strings | no | Caller scopes; defaults to `[]`. |
 | `target_slug` | string | yes | Target MCP server slug. |
 | `requested_tool` | string | no | Specific MCP tool name to evaluate. |
@@ -898,6 +895,21 @@ Enqueues an asynchronous human Step-up approval request for an active Organizati
 | `tool_name` | string | yes | Tool name requiring Step-up approval (`1-128` chars). |
 | `caller_sub` | string | yes | Authenticated human caller subject (`1-256` chars). |
 | `reason` | string | no | Context shown to the reviewer (`1-500` chars). |
+
+## Organization WAG administration API (`/api/org/v1/wag/*`)
+
+Authenticated via scoped Org API keys (`Authorization: Bearer ar_org_...`). Read endpoints require `org:read`; write endpoints require `gateways:write` (or dedicated WAG admin scope where configured) and record `org_admin_events` on every mutation.
+
+| Method | Path | Scope | Purpose |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/org/v1/wag/issuer` | `org:read` | Returns the Organization's outbound WAG issuer URLs (`issuer_url`, `oidc_discovery_url`, `oauth_as_metadata_url`, `jwks_url`), active and retired ES256 key metadata, recent `wag_issuance_events`, and `wag_usage` (`trusted_issuers_count`, `max_trusted_issuers`, `monthly_wag_exchanges`, `max_monthly_wag_exchanges`, `plan_key`). |
+| `POST` | `/api/org/v1/wag/issuer/rotate-key` | `gateways:write` | Atomically generates a new active `ES256` signing key and retires the previous active key with a 24-hour JWKS overlap window. |
+| `POST` | `/api/org/v1/wag/keys/:kid/revoke` | `gateways:write` | Immediately marks key `:kid` as `revoked` (removing it from public JWKS immediately) and activates a replacement key if the revoked key was active. |
+| `GET` | `/api/org/v1/wag/trusted-issuers` | `org:read` | Lists registered inbound trusted workload issuers (`org_trusted_workload_issuers`), including cached JWKS metadata, transitive federation fields (`allow_outbound_wag`, `allowed_outbound_audiences`, `allowed_outbound_scopes`), and provisioned agent counts. |
+| `POST` | `/api/org/v1/wag/trusted-issuers` | `gateways:write` | Registers a new inbound trusted workload issuer (`label`, `profile`, `issuer_url`, optional `jwks_uri`, `tenant_claim_name`/`tenant_claim_value`, `subject_prefix`, `expected_aud_tenant`, UUID `default_team_id` and `default_steward_human_id`, `allowed_scopes`, `auto_provision_agents`, `max_auto_agents`, `claim_team_map`, and optional opt-in transitive federation fields `allow_outbound_wag`, `allowed_outbound_audiences`, `allowed_outbound_scopes`). Enforces plan issuer limits (`403 plan_limit_reached`) and shared-issuer anti-squatting rules. |
+| `PATCH` | `/api/org/v1/wag/trusted-issuers/:id` | `gateways:write` | Updates an existing trusted workload issuer's label, team, steward, scopes, status (`active` / `disabled`), or transitive federation settings. Disabling an issuer revokes its federated agents and OAuth tokens. |
+| `DELETE` | `/api/org/v1/wag/trusted-issuers/:id` | `gateways:write` | Deletes a trusted workload issuer and revokes federated agents and OAuth tokens provisioned under it. |
+| `POST` | `/api/org/v1/wag/trusted-issuers/:id/test` | `gateways:write` | Performs an SSRF-safe live OIDC / RFC 8414 discovery probe, verifies `metadata.issuer === issuer_url`, validates supported asymmetric public JWKs (`ES256`, `ES384`, `RS256`, `PS256`, `EdDSA`), and refreshes `cached_jwks`. |
 | `ttl_seconds` | integer | no | Approved `X-Stepup-Token` lifetime (`60-300`, default `180`). |
 
 ## Related

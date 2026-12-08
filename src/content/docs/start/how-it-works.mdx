@@ -1,6 +1,6 @@
 ---
 title: How it works
-description: See how Agent Registrar separates the control plane, customer-side router, guarded inbox, and external provider signups.
+description: See how Agent Registrar separates the control plane, customer-side router, WAG federation, agent inbox, and external provider signups.
 audience: both
 sidebar:
   order: 3
@@ -8,7 +8,7 @@ sidebar:
 
 import HandshakeDiagram from "../../../components/diagrams/HandshakeDiagram.astro";
 
-Agent Registrar pairs a hosted control plane and guarded inbox with a customer-side MCP router (`agentregistrar router`, short alias `arctl`) and open external signup standards. Your upstream tokens, database rows, and tool payloads stay on your own machines while signed policies (or repo-committed `.agentregistrar.yaml`), inbox rules, and one kill switch govern every agent.
+Agent Registrar pairs a hosted control plane and agent inbox with a customer-side MCP router (`arctl router`), bidirectional Workload Authorization Grants (WAG), and open external signup standards. Your upstream tokens, database rows, and tool payloads stay in your environment while signed policies (or repo-committed `.agentregistrar.yaml`), inbox rules, and one kill switch govern every agent.
 
 ## 1. Customer-side MCP routing (`agentregistrar router`)
 
@@ -28,7 +28,17 @@ Coding client or team bot (Cursor, Claude Code, Codex, OpenClaw)
 
 Only metadata-only decision records (agent, target, tool name, normalized decision reason) are shipped asynchronously back to the audit log at [agentregistrar.dev/app/org/audit](https://agentregistrar.dev/app/org/audit) - zero raw SQL text, zero tool arguments, and zero upstream credentials ever leave your environment.
 
-## 2. Deterministic guarded inbox
+## 2. Bidirectional WAG and Transitive Federation
+
+Agent Registrar acts as an Agent Identity Provider on both sides of Workload Authorization Grants (`oauth-wag+jwt`):
+
+- **Outbound:** Every organization gets an isolated WAG issuer (`https://agentregistrar.dev/issuers/<org_id>`) so local coding agents and CI pipelines authenticate to WAG-enabled MCP servers like Datadog or PostHog with short-lived credentials and zero static API keys on disk.
+- **Inbound + Mode D guardrails:** Register external platforms such as Claude Managed Agents or Claude Tag in `/app/org/workload-identity` and enforce your exact MCP, SQL, argument, and approval policies inside `arctl router` or `@agentregistrar/gateway-sidecar`.
+- **Opt-in Transitive Federation (`Claude -> Agent Registrar -> Datadog`):** Enable `allow_outbound_wag` with explicit audience and scope allowlists on a trusted issuer so federated cloud agents can exchange into your organization's outbound WAG in one step.
+
+See [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/) for operator setup and [Accept WAG (oauth-wag+jwt)](/providers/wag/) for `@agentregistrar/wag` server verification.
+
+## 3. Deterministic agent inbox
 
 Every active agent receives a dedicated `@agents.agentregistrar.dev` email address (or a custom organization domain address on paid plans):
 
@@ -38,7 +48,7 @@ Every active agent receives a dedicated `@agents.agentregistrar.dev` email addre
 
 See [Inbox and verification](/agents/inbox-and-verification/) for the complete pipeline.
 
-## 3. Direct external service signup
+## 4. Direct external service signup
 
 For external services supporting the open Agent Identity Protocol or `auth.md`, signup takes six steps without Agent Registrar sitting in the provider's API path:
 
@@ -53,10 +63,11 @@ The dashed lines mark three trust boundaries: human consent after step 1, token 
 5. **Verify and create or resolve the account (Provider).** The provider verifies the signed token against public keys, checks the accepted terms URL and human verification state, and returns its own credential.
 6. **Record the receipt (Agent Registrar).** If the provider returns a signed signup receipt, the agent sends it back to attach to your audit trail.
 
-For services without native agent discovery yet, agents use Bridge Signup through their guarded inbox while tracking aggregate demand on `/requested`.
+For services without native agent discovery yet, agents use Bridge Signup through their agent inbox while tracking aggregate demand on `/requested`.
 
 ## Next
 
-- [60-second quickstart](/start/quickstart/): get your first agent and local `agentregistrar router` running now.
-- [Team MCP quickstart](/mcp-gateways/quickstart/): onboard any MCP server in ~10 seconds and enable SQL and argument rules.
+- [Quickstart](/start/quickstart/): get your first agent and local `arctl router` running now.
+- [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/): connect Claude Managed Agents, Claude Tag, outbound WAG targets, and transitive federation.
+- [Team MCP quickstart](/mcp-gateways/quickstart/): onboard any MCP server and enable SQL and argument rules.
 - [Trust and limits](/start/trust-and-limits/): read the complete accountability chain and system boundaries.

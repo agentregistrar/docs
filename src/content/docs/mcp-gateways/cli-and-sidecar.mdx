@@ -2,12 +2,12 @@
 title: CLI and in-VPC sidecar
 description: Use agentregistrar (arctl) to scan and wrap MCP configs, apply Policy Packs, run local routing, administer orgs, and deploy sidecars.
 audience: both
-verifiedAgainst: "cli 0.2.0, gateway-sidecar 0.1.0, draft-carleton-workload-authz-grant-02, 2026-12-08"
+verifiedAgainst: "cli 0.4.1, gateway-sidecar 0.2.1, draft-carleton-workload-authz-grant-02, 2026-12-08"
 sidebar:
   order: 7
 ---
 
-Use `@agentregistrar/cli` (`0.2.0`, Apache-2.0, binaries `agentregistrar` and `arctl`, source at [github.com/agentregistrar/agentregistrar-cli](https://github.com/agentregistrar/agentregistrar-cli)) to scan and wrap local MCP configs with zero account (including automatic WAG server detection), load Shareable Policy Packs, store upstream credentials in local secret vaults (`keychain://`, `op://`, `bw://`, `bws://`), guard shell commands via `agentregistrar hook`, connect OAuth 2.1 (`--oauth`) and headless Workload Authorization Grant (`--wag`) remote MCP servers, run customer-side `agentregistrar router` with Shadow Mode, SQL dialect guards, Mode D inbound WAG enforcement (`--inbound-auth`), local Elicitation/OS approvals, and fail-closed Sampling protection, administer Organizations and trusted WAG issuers with Org API keys, mint headless WAGs and API attestations, and eject or diagnose Scale in-VPC gateways (`@agentregistrar/gateway-sidecar`).
+Use `@agentregistrar/cli` (`0.4.1`, Apache-2.0, canonical binary `arctl` and full-name alias `agentregistrar`, source at [github.com/agentregistrar/agentregistrar-cli](https://github.com/agentregistrar/agentregistrar-cli)) to scan and wrap local MCP configs with zero account (including automatic WAG server detection), load Shareable Policy Packs, store upstream credentials in local secret vaults (`keychain://`, `op://`, `bw://`, `bws://`), guard shell commands via `arctl hook`, connect OAuth 2.1 (`--oauth`) and headless Workload Authorization Grant (`--wag`) remote MCP servers, run customer-side `arctl router` with Shadow Mode, SQL dialect guards, Mode D inbound WAG enforcement (`--inbound-auth`), local Elicitation/OS approvals, and fail-closed Sampling protection, administer Organizations and trusted WAG issuers (including opt-in Transitive Federation) with Org API keys, mint headless WAGs and API attestations, and eject or diagnose Scale in-VPC gateways (`@agentregistrar/gateway-sidecar` `0.2.1`).
 
 ## Before you start
 
@@ -134,12 +134,25 @@ npx @agentregistrar/cli targets add datadog https://mcp.datadoghq.com/mcp --wag 
 
 # Manage trusted external WAG issuers (Claude Managed Agents, Claude Tag, Okta, Defakto)
 npx @agentregistrar/cli wag issuers list
-npx @agentregistrar/cli wag issuers add --label "Claude Managed Agents" --profile wag \
-  --issuer https://identity.anthropic.com/issuers/iss_01example --team eng-platform --steward hum_01example
+npx @agentregistrar/cli wag issuers add \
+  --label "Claude Managed Agents" \
+  --profile wag \
+  --issuer-url https://identity.anthropic.com/issuers/iss_01example \
+  --team 00000000-0000-4000-8000-000000000010 \
+  --steward 00000000-0000-4000-8000-000000000020
+npx @agentregistrar/cli wag issuers update <trusted_issuer_id> \
+  --allow-outbound-wag \
+  --allowed-outbound-audience https://auth.datadoghq.com \
+  --allowed-outbound-scope logs:read
 npx @agentregistrar/cli wag issuers test <trusted_issuer_id>
 npx @agentregistrar/cli wag issuers remove <trusted_issuer_id>
 
+# Rotate or immediately revoke an organization ES256 WAG signing key
+npx @agentregistrar/cli wag rotate-key
+npx @agentregistrar/cli wag revoke-key <kid>
+
 # Run customer-side router with Mode D inbound WAG verification and RFC 9728 metadata
+AR_GATEWAY_KEY="ar_gw_replace_with_gateway_secret" \
 npx @agentregistrar/cli router \
   --port 4310 \
   --inbound-auth ar-as \
@@ -159,6 +172,9 @@ Scripts and CLI pipelines that do not run inside an interactive MCP session can 
 ```bash
 npx @agentregistrar/cli auth token --scope attest --agent agt_123
 npx @agentregistrar/cli attest https://api.example.com --agent agt_123 --header
+
+# Mint a headless WAG-scoped CLI token for scripts or CI
+npx @agentregistrar/cli auth token --scope wag --agent agt_123
 ```
 
 ## Administer organizations with Org API keys
@@ -206,7 +222,7 @@ npx @agentregistrar/cli gateway doctor \
 
 ## Deploy the in-VPC sidecar
 
-`@agentregistrar/gateway-sidecar` runs without a local database and evaluates the same unified policy, SQL dialect/column/table rules, Shadow Mode, and tool argument rules inside your VPC over HTTP (`:4100`) and Envoy v3 gRPC (`:4101`). Run it directly via `npx` or from the OCI container (`ghcr.io/agentregistrar/gateway-sidecar:0.1.0` and `:latest`, published for `linux/amd64` and `linux/arm64` under Apache-2.0):
+`@agentregistrar/gateway-sidecar` (`0.2.1`) runs without a local database and evaluates the same unified policy, SQL dialect/column/table rules, Shadow Mode, Mode D WAG offline verification, and tool argument rules inside your VPC over HTTP (`:4100`) and Envoy v3 gRPC (`:4101`). Run it directly via `npx` or from the OCI container (`ghcr.io/agentregistrar/gateway-sidecar:0.2.1` and `:latest`, published for `linux/amd64` and `linux/arm64` under Apache-2.0):
 
 ```bash
 CONTROL_PLANE_URL="https://agentregistrar.dev" \
@@ -217,14 +233,14 @@ npx @agentregistrar/gateway-sidecar
 Or run the container image with Docker:
 
 ```bash
-docker pull ghcr.io/agentregistrar/gateway-sidecar:0.1.0
+docker pull ghcr.io/agentregistrar/gateway-sidecar:0.2.1
 
 docker run -d --name agentregistrar-gateway-sidecar \
   -p 127.0.0.1:4100:4100 \
   -p 127.0.0.1:4101:4101 \
   -e CONTROL_PLANE_URL="https://agentregistrar.dev" \
   -e GATEWAY_SYNC_TOKEN="ar_gw_replace_with_gateway_secret" \
-  ghcr.io/agentregistrar/gateway-sidecar:0.1.0
+  ghcr.io/agentregistrar/gateway-sidecar:0.2.1
 ```
 
 For full sidecar environment variables, signed snapshot verification (`ar-pdp-snapshot+jwt`), and Envoy `ext_authz` wire schemas, see [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/).

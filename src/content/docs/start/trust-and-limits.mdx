@@ -2,7 +2,7 @@
 title: Trust and limits
 description: Review the liability chain, customer-side MCP privacy boundaries, deterministic inbox defenses, and known system limits.
 audience: both
-verifiedAgainst: "spec v2.4.0, 2026-12-05"
+verifiedAgainst: "spec v2.4.0, draft-carleton-workload-authz-grant-02, cli 0.4.1, gateway-sidecar 0.2.1, 2026-12-08"
 sidebar:
   order: 4
 ---
@@ -347,7 +347,18 @@ When an agent uses the `auth.md` ID-JAG fallback ([Already using auth.md?](/prov
 3. **Short-lived token windows and non-retroactive kill switch.** `X-Agent-Token` (`60`-`3600` seconds) and `X-Stepup-Token` (`60`-`300` seconds, bound to SHA-256 `args_hash`) remain valid until expiry unless paired with live Policy checks; flipping the kill switch stops future Policy checks and does not undo already-executed upstream tool calls.
 4. **Local-only argument/SQL inspection and zero hosted payload custody.** `agentregistrar router` and the in-VPC sidecar inspect SQL statements, table and column references, and tool arguments locally in customer memory. Agent Registrar's hosted control plane never receives or stores raw SQL text, raw tool arguments, tool responses, or upstream credentials.
 
-### Guarded Agent Inbox limits
+### Workload Authorization Grant (WAG) limits
+
+When using outbound per-org WAG issuers, inbound trusted workload issuers, Mode D gateways, or opt-in Transitive Federation ([Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/)), six operational boundaries apply:
+
+1. **Live external beta validation in progress.** Agent Registrar implements `draft-carleton-workload-authz-grant-02` and Anthropic's published Claude Managed Agents and Claude Tag profiles (covered by automated E2E and unit tests), while live end-to-end validation against hosted external beta platforms (Claude Managed Agents, Claude Tag, Datadog, PostHog) is still in progress.
+2. **Direct Gateway mode (Path D2) token reuse window.** Inbound RFC 7523 `jwt-bearer` and RFC 8693 `token-exchange` calls to `POST /api/oauth/token` enforce single-use atomic `(issuer_id, jti)` replay protection. In contrast, Mode D Path D2 (direct Gateway WAGs verified offline by `arctl router` or `@agentregistrar/gateway-sidecar` without an AS exchange) intentionally allows ~5-minute token reuse within `exp` (matching Claude Tag Gateway caching) and does not maintain a distributed `jti` replay store across gateway replicas. Prefer AS-backed Path D1 (`--inbound-auth ar-as`) when single-use exchange enforcement is required.
+3. **Kill-switch snapshot polling lag.** Revoking a federated agent or disabling/removing a trusted issuer immediately blocks new `/api/oauth/token` exchanges, new outbound `/api/broker/wag` mints, and Hosted PDP decisions. Customer-side `arctl router` and `@agentregistrar/gateway-sidecar` block in-flight cached tokens immediately when HMAC push invalidation (`/_router/invalidate`, `/_sidecar/invalidate`) is configured; without push invalidation, default snapshot polling lags by up to **10 seconds** in `@agentregistrar/gateway-sidecar` and up to **30 seconds** in `arctl router` (failing closed after `MAX_STALENESS_SECONDS`, default 60 seconds).
+4. **External Authorization Server token lifetimes.** Revoking an agent immediately stops Agent Registrar from minting new 45-second outbound `oauth-wag+jwt` assertions, but cannot retract an access token already issued by an external Authorization Server (such as Datadog or PostHog); that token remains valid until the external server's own TTL expires.
+5. **Opt-in Transitive Federation fail-closed bounds.** Federated agents provisioned from external issuers are blocked from minting outbound WAGs by default (`allow_outbound_wag: false`). Enabling transitive federation requires explicit `allowed_outbound_audiences` and `allowed_outbound_scopes` allowlists and remains bounded by Organization and Team ceilings.
+6. **Plan limits.** Outbound and inbound WAG are available on every plan (with an auto-provisioned `General` team on Free and Pro), subject to plan quotas: Free (`1` trusted issuer, `500` monthly WAG exchanges), Pro (`3` trusted issuers, `10,000` monthly exchanges), Team (`10` trusted issuers, `100,000` monthly exchanges), and Scale / Enterprise (unlimited).
+
+### Agent inbox limits
 
 1. **Receive-only shared domain.** `@agents.agentregistrar.dev` is strictly receive-only and outbound-isolated. Agent Registrar never sends agent-initiated outbound mail from `@agents.agentregistrar.dev`.
 2. **Governed outbound requires a custom domain and explicit limits.** Outbound mail via `inbox_reply` or `inbox_draft` requires a verified custom domain (available on Pro, Team, and Scale), explicit `inbox:reply` or `inbox:draft` scopes, and per-agent `outbound_hourly_cap` limits.

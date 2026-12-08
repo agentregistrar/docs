@@ -18,6 +18,7 @@ Start locally with zero account using `npx @agentregistrar/cli scan` and `agentr
 - **SQL dialect and tool argument scoping:** Restrict `run_query` across `postgres`, `clickhouse`, `mysql`, and `sqlite` with `require_where_on_write`, `require_limit_on_select`, `denied_columns`, and table boundaries. Guard `git_push` branches, Linear deletes, Notion workspaces, Stripe refunds, and Slack channels.
 - **Slack and Telegram approvals + loop breakers:** Pause sensitive writes for one-click Slack or Telegram approval on the same stream used for outbound email drafts, trip circuit breakers on runaway loops, and stop any agent instantly with one kill switch.
 - **Four-layer permission intersection:** Intersect your human caller (Okta, Google Workspace, GitHub, or email) with organization, team, agent, and repo `.agentregistrar.yaml` policies so permissions can only narrow.
+- **Bidirectional WAG and Transitive Federation:** Issue isolated per-org Workload Authorization Grants (`arctl targets add --wag`), govern inbound Claude Managed Agents and Claude Tag inside `arctl router --inbound-auth` or `@agentregistrar/gateway-sidecar`, and opt into transitive federation (`Claude -> Agent Registrar -> Datadog`) with explicit audience and scope allowlists.
 
 ## How customer-side routing works
 
@@ -71,6 +72,11 @@ Only metadata-only decision records (agent, target, tool name, SQL statement cla
     title="Gateway integration kits"
     description="Export agentgateway or AWS Bedrock AgentCore Gateway configurations for Scale in-VPC deployments."
     href="/mcp-gateways/gateway-integrations/"
+  />
+  <LinkCard
+    title="Workload Authorization Grant (WAG)"
+    description="Connect Claude Managed Agents and Claude Tag with Mode D guardrails, issue per-org WAGs, or enable transitive federation."
+    href="/mcp-gateways/workload-authorization-grant/"
   />
   <LinkCard
     title="Policy Playground and Matrix"

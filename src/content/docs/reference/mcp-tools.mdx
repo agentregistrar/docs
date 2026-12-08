@@ -2,7 +2,7 @@
 title: MCP server and tools
 description: All nine broker MCP tools with input and output schemas, annotations, side effects, retry rules, errors, and static resources.
 audience: both
-verifiedAgainst: "spec v2.4.0, mcp 1.2.0, draft-carleton-workload-authz-grant-02, 2026-12-08"
+verifiedAgainst: "spec v2.4.0, mcp 1.4.0, draft-carleton-workload-authz-grant-02, 2026-12-08"
 sidebar:
   order: 2
 ---
@@ -506,12 +506,15 @@ Input:
 
 ## identity_wag
 
-Title: "Mint Workload Authorization Grant". Mints a 45-second `ES256`
+Title: "Mint Workload Authorization Grant (WAG)". Mints a 45-second `ES256`
 `oauth-wag+jwt` assertion signed by the active agent's dedicated Organization
 WAG issuer (`https://agentregistrar.dev/issuers/<org_id>`) so the agent can
 exchange it via RFC 7523 `jwt-bearer` at Datadog, PostHog, or any WAG-enabled
-Authorization Server without static API keys. See [Workload Authorization Grant
-(WAG)](/mcp-gateways/workload-authorization-grant/) and [Accept Workload
+Authorization Server without static API keys. Federated agents provisioned from
+an external trusted issuer can only call `identity_wag` when an Organization
+admin explicitly opts into Transitive Federation (`allow_outbound_wag: true`)
+and allowlists the target `audience` and `scope`. See [Workload Authorization
+Grant (WAG)](/mcp-gateways/workload-authorization-grant/) and [Accept Workload
 Authorization Grants](/providers/wag/).
 
 ### `identity_wag` inputs
@@ -519,8 +522,8 @@ Authorization Grants](/providers/wag/).
 | Field | Type | Required | Rule |
 | :--- | :--- | :-: | :--- |
 | `audience` | string | yes | Target Authorization Server issuer URL (`https://...`, no query or fragment, SSRF-safe host). |
-| `resource` | string | no | Optional RFC 8707 target MCP resource URI. |
-| `scope` | string | no | Optional space-delimited scopes, intersected against agent, Team, and Organization ceilings. |
+| `resource` | string | no | Optional RFC 8707 target MCP/resource URI (`https://...`) recorded for audit metadata. |
+| `scope` | string | no | Optional space-delimited OAuth scopes, intersected against agent, Team, Organization, and transitive federation ceilings. |
 | `aud_tenant` | string | no | Optional target account or workspace binding claim (`aud_tenant`). |
 
 ### `identity_wag` result
@@ -529,6 +532,7 @@ Returned as both JSON text and `structuredContent`:
 
 | Key | Type | Meaning |
 | :--- | :--- | :--- |
+| `ok` | boolean | Always `true` on success. |
 | `assertion` | string | Signed 45-second `ES256` `oauth-wag+jwt` compact JWS. |
 | `token_type` | string | `"urn:ietf:params:oauth:token-type:wag"`. |
 | `iss` | string | Organization WAG issuer URL (`https://agentregistrar.dev/issuers/<org_id>`). |
@@ -537,11 +541,19 @@ Returned as both JSON text and `structuredContent`:
 | `jti` | string | Unique assertion identifier (`wag_...`). |
 | `expires_in` | integer | Assertion lifetime in seconds (`45`). |
 | `exp` | integer | Expiration timestamp in Unix seconds. |
+| `org_id` | string | Organization UUID (`<org_id>`). |
+| `agent_id` | string | Active agent identifier (`agt_...`). |
+| `roles` | array of strings | Team slugs the agent belongs to. |
+| `ar_steward` | string | Accountable human owner or Maintainer UUID (`human_profiles.id`). |
+| `scope` | string (optional) | Intersected space-delimited OAuth scopes, when granted. |
+| `resource` | string (optional) | Target RFC 8707 resource URI, when provided. |
+| `aud_tenant` | string (optional) | Target tenant/workspace binding, when provided. |
 
 **Side effects:** appends one metadata-only row to `wag_issuance_events` (never
 stores the raw JWT). **Retry:** safe to call again for a fresh 45-second grant
 (`idempotentHint: false`).
-**Errors:** `agent_revoked`, `human_suspended`, `invalid_audience`,
+**Errors:** `agent_revoked`, `human_suspended`, `scope_not_granted`,
+`invalid_wag_request`, `transitive_federation_disabled`, `plan_limit_reached`,
 `internal_error` (retryable).
 
 ### `identity_wag` example

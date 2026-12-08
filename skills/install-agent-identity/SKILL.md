@@ -44,13 +44,14 @@ an agent sub-identity** by creating a new agent (up to `max_active_agents`,
 default 3) or selecting an existing active agent. There is no separate
 registration tool.
 
-Verify the connection by listing tools. You should see eight tools:
+Verify the connection by listing tools. You should see nine tools:
 
 - `identity_whoami`
 - `identity_signup`
 - `identity_login`
 - `identity_record_signup`
 - `identity_attest`
+- `identity_wag`
 - `inbox_read`
 - `inbox_reply`
 - `inbox_draft`
@@ -215,7 +216,7 @@ verified custom organization domain address in `/app/org`:
 
 Tool errors return `isError: true` with JSON in `content[0].text`:
 `{ error: { code, message, retryable, side_effects, next_step?, docs, extra? } }`.
-Inspect `retryable` and `side_effects` before repeating a call. All 41 MCP
+Inspect `retryable` and `side_effects` before repeating a call. All 44 MCP
 error codes:
 
 | Error code / symptom | Retryable | Action |
@@ -247,6 +248,9 @@ error codes:
 | `invalid_reply_target` | no | `reply_to_message_id` is not an accepted inbound message owned by this agent; call `inbox_read` to pick a valid id. |
 | `quarantined_thread_blocked` | no | Thread contains quarantined or untrusted inbound content; outbound `inbox_reply` and `inbox_draft` are blocked by the Rule of Two. |
 | `draft_not_found` | no | Verify the draft id before retrying. |
+| `invalid_wag_request` | no | Pass a valid public `https://` Authorization Server issuer URL as `audience` to `identity_wag` (without query or fragment). |
+| `transitive_federation_disabled` | no | Federated agent attempted outbound WAG minting without opt-in `allow_outbound_wag` and an allowlisted `audience`; ask an Organization admin to configure it in `/app/org/workload-identity`. |
+| `plan_limit_reached` | no | Organization reached its monthly WAG exchange quota; upgrade the plan or wait for the next billing cycle. |
 | `internal_error` | yes | Check `side_effects` and retry once; if it persists, stop and report. |
 | Provider `assertion_expired` / `assertion_replayed` | no | Call `identity_signup` (300s) or `identity_login` (fresh 120s single-use `jti`) and resend the prepared request. |
 | Provider `tos_hash_mismatch` / `terms_reacceptance_required` | no | Provider updated terms. Call `identity_signup` or `identity_login` with `reaccept_terms: true` so the broker hashes the updated bytes. |

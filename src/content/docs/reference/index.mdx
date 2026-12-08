@@ -1,8 +1,8 @@
 ---
 title: Reference
-description: Reference for the eight MCP tools, broker HTTP and OAuth endpoints, PDP sidecar wire protocol, error codes, and glossary.
+description: Reference for the nine MCP tools, broker HTTP and OAuth endpoints, PDP sidecar wire protocol, error codes, and glossary.
 audience: both
-verifiedAgainst: "spec v2.4.0, mcp 1.2.0, 2026-12-06"
+verifiedAgainst: "spec v2.4.0, mcp 1.4.0, draft-carleton-workload-authz-grant-02, 2026-12-08"
 sidebar:
   order: 1
 ---
@@ -13,7 +13,7 @@ The reference pages hold the stable lookup material: tool names and schemas, bro
 
 | Page | Use it for |
 | :--- | :--- |
-| [MCP tools](/reference/mcp-tools/) | All eight MCP tools: input and output schemas, annotations, side effects, retry rules, errors, and static MCP resources. |
+| [MCP tools](/reference/mcp-tools/) | All nine MCP tools: input and output schemas, annotations, side effects, retry rules, errors, and static MCP resources. |
 | [Broker HTTP and OAuth](/reference/broker-http/) | Metadata, JWKS, the `/mcp` transport, dynamic registration, OAuth 2.1 consent with agent binding, token exchange, provider verification, abuse reports, signup receipts, Provider API v1, and `/api/pdp/v1/*` endpoints. |
 | [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/) | Signed policy snapshots (`ar-pdp-snapshot+jwt`), `X-Agent-Token`, `X-Stepup-Token`, `act.sub` (RFC 8693), SQL/argument rule schemas, and Envoy `ext_authz` gRPC/HTTP contracts. |
 | [Error codes](/reference/error-codes/) | Canonical error catalog across discovery validation, MCP transport, MCP tool codes, provider HTTP, broker APIs, and OAuth. |

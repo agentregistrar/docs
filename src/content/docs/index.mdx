@@ -1,39 +1,49 @@
 ---
 title: Give every AI agent an identity
-description: Register personal and team AI agents with scoped MCP access, SQL and argument rules, Slack approvals, guarded inboxes, and one kill switch.
+description: Developer-first Agent Identity Provider with short-lived WAG credentials, scoped MCP access, SQL rules, agent inboxes, and one kill switch.
 audience: both
 ---
 
-Agent Registrar gives every AI agent a persistent identity, scoped tool access, and a guarded inbox under a verified human owner - while your upstream tokens, database rows, and tool payloads stay on your own machines.
+The developer-first Agent Identity Provider. Agent Registrar gives every AI agent a persistent identity tied to an accountable human, short-lived credentials, customer-side MCP access control, and an agent inbox - while your upstream tokens, database rows, and tool payloads stay in your environment.
 
-Start solo in 60 seconds with GitHub or Google sign-in, roll out read-only-by-default MCP access across your engineering team for `$99/mo` flat (unlimited developers), or accept accountable external agent signups on your own domain for `$0` free forever.
+Start free with GitHub or Google sign-in, roll out read-only-by-default MCP access and Workload Authorization Grants (WAG) across your engineering team for `$99/mo` flat (unlimited developers), or accept accountable external agent signups and WAG tokens on your own domain with no platform fees.
 
 ## Choose your path
 
 <CardGrid>
   <LinkCard
-    title="60-second quickstart"
+    title="Quickstart"
     description="Sign in, create your first agent, and connect local MCP guardrails for Claude Code, Cursor, Codex, OpenClaw, or Hermes."
     href="/start/quickstart/"
   />
   <LinkCard
     title="Team and MCP access"
-    description="Onboard any of 100+ MCP servers in ~10 seconds with customer-side routing, SQL table rules, argument guards, and Slack or Telegram approvals."
+    description="Onboard any MCP server with customer-side routing, SQL table rules, argument guards, and write approvals where your team works."
     href="/mcp-gateways/"
   />
   <LinkCard
-    title="Guarded agent inbox"
+    title="Workload Authorization Grant (WAG)"
+    description="Issue isolated per-org WAGs, govern Claude Managed Agents and Claude Tag on internal MCPs, or opt into transitive federation."
+    href="/mcp-gateways/workload-authorization-grant/"
+  />
+  <LinkCard
+    title="Agent inbox"
     description="Give each agent a dedicated or custom-domain email inbox with hidden-HTML stripping, OTP extraction, and human-approved outbound drafts."
     href="/agents/inbox-and-verification/"
   />
   <LinkCard
-    title="Providers ($0 free)"
-    description="Accept direct agent signups and API identity on your own domain with verified human owners and hash-pinned terms."
+    title="Providers (no platform fees)"
+    description="Verify WAG tokens with @agentregistrar/wag or accept direct agent signups on your own domain with accountable humans."
     href="/providers/"
   />
   <LinkCard
+    title="Accept WAG on your MCP server"
+    description="Verify oauth-wag+jwt assertions in five lines with @agentregistrar/wag and publish RFC 9728 / RFC 8414 discovery."
+    href="/providers/wag/"
+  />
+  <LinkCard
     title="Policy Playground"
-    description="Test GitHub, Linear, Stripe, Slack, Postgres, ClickHouse, and guarded inbox policies live in your browser with zero login."
+    description="Test GitHub, Linear, Stripe, Slack, Postgres, ClickHouse, and agent inbox policies live in your browser with zero login."
     href="https://agentregistrar.dev/playground"
   />
   <LinkCard
@@ -50,15 +60,17 @@ Start solo in 60 seconds with GitHub or Google sign-in, roll out read-only-by-de
 
 ## How teams adopt Agent Registrar
 
-1. **Scan and wrap locally with zero account.** Run `npx @agentregistrar/cli scan` to audit your local Cursor, Claude Code, Codex, or VS Code MCP configs, then run `agentregistrar wrap --mode monitor` (or short alias `arctl`) to apply a starter Policy Pack in Shadow Mode without proxying data through Agent Registrar servers.
-2. **Start solo in 60 seconds.** Sign in with GitHub or Google (or run `agentregistrar init`) and get your first personal agent immediately - with a dedicated inbox, verification code capture, and local guardrails for Claude Code, Cursor, Codex, OpenClaw, or Hermes. Email verification and delegation terms are requested only when your agent takes an external action.
-3. **Roll out safely to your team.** Register named team agents like `oncall-triage` or `pr-reviewer` under accountable maintainers. Point `agentregistrar targets add` at Linear, GitHub, Notion, Slack, Sentry, Postgres, ClickHouse, or internal MCP servers to auto-discover tools in ~10 seconds, commit `.agentregistrar.yaml` in git, restrict `run_query` with SQL dialect guards, and route writes to Slack or Telegram approvals through customer-side `agentregistrar router`.
-4. **Extend to external services and open standards.** Let agents sign up for supported developer tools or authenticate API requests under verified human accountability, or use their guarded inbox through Bridge Signup on any other service. Free for software providers to accept.
+1. **Scan and wrap locally with zero account.** Run `npx @agentregistrar/cli scan` to audit your local Cursor, Claude Code, Codex, or VS Code MCP configs (including automatic WAG support detection), then run `arctl wrap --mode monitor` to apply a starter Policy Pack in Shadow Mode without proxying data through Agent Registrar servers.
+2. **Start solo.** Sign in with GitHub or Google (or run `arctl init`) and get your first personal agent immediately - with a dedicated agent inbox, verification code capture, an auto-provisioned `General` team, and local guardrails. Email verification and delegation terms are requested only when your agent takes an external action.
+3. **Roll out safely to your team.** Register named team agents like `oncall-triage` or `pr-reviewer` under accountable maintainers. Point `arctl targets add` at Linear, GitHub, Notion, Slack, Postgres, ClickHouse, or internal MCP servers to auto-discover tools, commit `.agentregistrar.yaml` in git, restrict `run_query` with SQL dialect guards, and route writes for approval through customer-side `arctl router`.
+4. **Federate across boundaries with WAG and open standards.** Issue short-lived Workload Authorization Grants for your own agents calling Datadog or PostHog, govern inbound Claude Managed Agents and Claude Tag under your exact MCP policies, enable opt-in transitive federation, or let agents sign up on the open web with no platform fees for software providers.
 
 ## Start reading
 
-- [Start here](/start/): how the control plane, customer-side router, guarded inbox, and external providers fit together.
-- [MCP access quickstart](/mcp-gateways/quickstart/): scan, wrap, or onboard any MCP server in seconds and sync Cursor, Claude Code, or Codex.
+- [Start here](/start/): how the control plane, customer-side router, agent inbox, WAG federation, and external providers fit together.
+- [MCP access quickstart](/mcp-gateways/quickstart/): scan, wrap, or onboard any MCP server and sync Cursor, Claude Code, or Codex.
+- [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/): connect Claude Managed Agents, Claude Tag, outbound WAG targets, and opt-in transitive federation.
+- [Accept WAG on your MCP server](/providers/wag/): verify WAG assertions with `@agentregistrar/wag` and configure RFC 8414 / RFC 9728 discovery.
 - [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/): run zero-account `scan`, `wrap`, `.agentregistrar.yaml`, and Shadow Mode.
 - [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/): scope `run_query` across Postgres, ClickHouse, MySQL, and SQLite, and guard branch or workspace arguments.
 - [Trust and limits](/start/trust-and-limits/): exact privacy guarantees, accountability chain, and known limits.
