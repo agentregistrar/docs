@@ -2,7 +2,7 @@
 title: Broker HTTP API and OAuth
 description: Broker metadata, JWKS, MCP transport, OAuth 2.1 agent binding, Provider API v1, and MCP gateway policy endpoints.
 audience: both
-verifiedAgainst: "spec v2.4.0, 2026-12-05"
+verifiedAgainst: "spec v2.4.0, draft-carleton-workload-authz-grant-02, 2026-12-08"
 sidebar:
   order: 3
 ---
@@ -20,19 +20,21 @@ string, and no example contains a real token.
 
 | Endpoint group | Caller | Authentication |
 | :--- | :--- | :--- |
-| `/.well-known/*` | Anyone | None (public metadata and JWKS) |
-| `POST /mcp` | Agent harness | `Authorization: Bearer mca_...` OAuth 2.1 access token |
+| `/.well-known/*` & `/issuers/:orgId/.well-known/*` | Anyone | None (public broker and per-org WAG issuer metadata and JWKS) |
+| `POST /mcp` | Agent harness | `Authorization: Bearer mca_...` OAuth 2.1 or WAG-exchanged access token |
 | `GET /api/v1/inboxes/:agentId/events` | Agent harness | `Authorization: Bearer mca_...` OAuth 2.1 access token (`inbox:read`, bound agent must match `:agentId`) |
 | `GET /oauth/authorize` | Human, in a browser | Human login session (anonymous requests redirect to `/login`) |
 | `POST /api/oauth/authorize/decision` | Human, in the consent page | Human login session cookie (Better Auth), same-origin JSON |
 | `POST /api/oauth/register` | MCP client | None (RFC 7591 dynamic client registration) |
-| `POST /api/oauth/token` | MCP client | One-time PKCE `S256` code or rotating refresh token |
+| `POST /api/oauth/token` | MCP client or WAG workload | PKCE `S256` code, rotating refresh token, RFC 7523 `jwt-bearer` WAG assertion (no client auth required), or RFC 8693 `token-exchange` (`mca_...` / `ar_cli_...` subject token) |
 | `GET /api/broker/provider-verification` | Anyone | None (public, read-only; `origin` and `audience` only) |
 | `GET /api/cli/v1/session` | CLI (`agentregistrar init`) | `Authorization: Bearer mca_...` OAuth 2.1 access token |
 | `POST /api/broker/attest` | Agent harness | `Authorization: Bearer mca_...` OAuth 2.1 access token (active agent, verified human, current Master Agreement) |
+| `POST /api/broker/wag` | Agent harness, CLI, or gateway | `Authorization: Bearer mca_...`, `ar_cli_...`, or `ar_gw_...` (with `agent_id`) to mint a 45-second `oauth-wag+jwt` |
 | `POST /api/broker/report-abuse` | Relying party | RP attestation + signed 5-minute report JWS |
 | `POST /api/broker/report-provider` | Human owner | Human login session |
 | `POST /api/broker/signup-receipt` | Relying party server | Exact historical RP attestation + RP-signed `signup_token` |
+| `/api/org/v1/*` (including `/api/org/v1/wag/*`) | CLI or org automation | Scoped Org API key (`Authorization: Bearer ar_org_...`) |
 | `/api/provider/v1/*` | Provider portal or automation | Provider session or scoped provider API key (`Authorization: Bearer`) |
 | `/api/pdp/v1/*` | Gateway, in-VPC sidecar, or solo `agentregistrar router` | `Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key` (`GET /api/pdp/v1/sync/snapshot` also accepts personal `Authorization: Bearer mca_...`) |
 | `POST /api/webhooks/nightmail` | Mail provider only | Provider webhook signature (operator surface) |
@@ -43,8 +45,13 @@ string, and no example contains a real token.
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/.well-known/agent-broker.json` | `200` | `application/json` | Contract I broker metadata (optional `signup_receipt_endpoint`, `signing_algs_supported`). |
 | `GET` | `/.well-known/oauth-protected-resource` | `200` | `application/json` | RFC 9728 protected resource metadata for `/mcp`. |
-| `GET` | `/.well-known/oauth-authorization-server` | `200` | `application/json` | RFC 8414 authorization server metadata. |
+| `GET` | `/.well-known/oauth-authorization-server` | `200` | `application/json` | RFC 8414 authorization server metadata (advertises `jwt-bearer`, `token-exchange`, and WAG profile). |
+| `GET` | `/.well-known/openid-configuration` | `200` | `application/json` | Root broker OIDC discovery document mirroring RFC 8414 metadata and `jwks_uri`. |
 | `GET` | `/.well-known/jwks.json` | `200` | `application/json` | Public Ed25519 and P-256 keys. `Cache-Control: public, max-age=300`. |
+| `GET` | `/issuers/:orgId/.well-known/openid-configuration` | `200` | `application/json` | Per-org WAG Issuer OIDC discovery (`issuer: "https://agentregistrar.dev/issuers/<orgId>"`). `Cache-Control: public, max-age=300, must-revalidate`. |
+| `GET` | `/issuers/:orgId/.well-known/oauth-authorization-server` | `200` | `application/json` | Per-org WAG Issuer RFC 8414 metadata (append form). |
+| `GET` | `/.well-known/oauth-authorization-server/issuers/:orgId` | `200` | `application/json` | Per-org WAG Issuer RFC 8414 metadata (path-insertion form). |
+| `GET` | `/issuers/:orgId/.well-known/jwks.json` | `200` | `application/json` | Cryptographically isolated per-org `ES256` (`P-256`) public JWKS (active plus 24h retiring keys). |
 | `OPTIONS` | each of the above | `204` | none | CORS preflight. |
 
 All four set `Access-Control-Allow-Origin: *`. `/.well-known/jwks.json` sets
@@ -101,7 +108,15 @@ Unknown properties are forbidden (`additionalProperties: false`). See [spec sect
   "registration_endpoint": "https://agentregistrar.dev/api/oauth/register",
   "jwks_uri": "https://agentregistrar.dev/.well-known/jwks.json",
   "response_types_supported": ["code"],
-  "grant_types_supported": ["authorization_code", "refresh_token"],
+  "grant_types_supported": [
+    "authorization_code",
+    "refresh_token",
+    "urn:ietf:params:oauth:grant-type:jwt-bearer",
+    "urn:ietf:params:oauth:grant-type:token-exchange"
+  ],
+  "authorization_grant_profiles_supported": [
+    "urn:ietf:params:oauth:grant-profile:wag"
+  ],
   "token_endpoint_auth_methods_supported": ["none", "client_secret_post"],
   "code_challenge_methods_supported": ["S256"],
   "client_id_metadata_document_supported": true,
@@ -135,7 +150,7 @@ Unknown properties are forbidden (`additionalProperties: false`). See [spec sect
 }
 ```
 
-The `iss` in an assertion equals this issuer origin. Native Agent Identity Protocol assertions carry `alg` `EdDSA`, a `kid` matching the Ed25519 key in the issuer's current JWKS, and `typ` `agent-id+jwt`. For `auth.md` interoperability, `oauth-id-jag+jwt` assertions and `secevent+jwt` revocation tokens carry `alg` `ES256` and a `kid` matching the `P-256` key; see [Already using auth.md?](/providers/auth-md/). The same `ES256` (`P-256`) key also signs `X-Agent-Token` (`typ: "ar-agent+jwt"`), `X-Stepup-Token` (`typ: "ar-stepup+jwt"`), and `ar-pdp-snapshot+jwt` for MCP gateway policy checks. Verify against the JWKS, never against a key URL supplied by the assertion, and never hard-code `kid`. JWKS verifiers must ignore unknown `kty`, `crv`, or `alg` entries without failing JWKS loads and should support JWKS responses up to at least 256 KiB. See [Issuer and JWKS assumptions](https://agentidentityprotocol.dev/spec/v2.4/#10-issuer--jwks-assumptions).
+The `iss` in an assertion equals this issuer origin. Native Agent Identity Protocol assertions carry `alg` `EdDSA`, a `kid` matching the Ed25519 key in the issuer's current JWKS, and `typ` `agent-id+jwt`. For `auth.md` interoperability, `oauth-id-jag+jwt` assertions and `secevent+jwt` revocation tokens carry `alg` `ES256` and a `kid` matching the `P-256` key; see [Already using auth.md?](/providers/auth-md/). The same `ES256` (`P-256`) key also signs `X-Agent-Token` (`typ: "ar-agent+jwt"`), `X-Stepup-Token` (`typ: "ar-stepup+jwt"`), `ar-gw-access+jwt` (WAG-exchanged gateway access tokens), and `ar-pdp-snapshot+jwt` for MCP gateway policy checks. Outbound per-org WAG assertions (`typ: "oauth-wag+jwt"`) use dedicated per-org `ES256` keys published exclusively at `https://agentregistrar.dev/issuers/<org_id>/.well-known/jwks.json`; see [Accept Workload Authorization Grants](/providers/wag/). Verify against the JWKS, never against a key URL supplied by the assertion, and never hard-code `kid`. JWKS verifiers must ignore unknown `kty`, `crv`, or `alg` entries without failing JWKS loads and should support JWKS responses up to at least 256 KiB. See [Issuer and JWKS assumptions](https://agentidentityprotocol.dev/spec/v2.4/#10-issuer--jwks-assumptions).
 
 ## OAuth 2.1 with agent binding
 
@@ -260,7 +275,9 @@ with `error=access_denied` in `redirect_url`.
 
 ### POST /api/oauth/token
 
-Exchanges a one-time authorization code or atomically rotates a refresh token.
+Exchanges a one-time authorization code, atomically rotates a refresh token,
+exchanges an inbound Workload Authorization Grant (RFC 7523 `jwt-bearer`), or
+mints an outbound Workload Authorization Grant (RFC 8693 `token-exchange`).
 Accepts `application/x-www-form-urlencoded` or `application/json`.
 
 `grant_type=authorization_code`:
@@ -281,11 +298,35 @@ Accepts `application/x-www-form-urlencoded` or `application/json`.
 | `refresh_token` | yes | Rotating `mcr_...` token; atomically revoked before issuing the replacement pair. |
 | `client_id` | no | When present, must match the token's client. |
 
-Both grants verify that the human owner is `active`, email-verified, has signed
+`grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer` (inbound WAG exchange, no `client_id` required):
+
+| Parameter | Required | Meaning |
+| :--- | :-: | :--- |
+| `grant_type` | yes | `urn:ietf:params:oauth:grant-type:jwt-bearer`. |
+| `assertion` | yes | Compact `ES256` WAG (`oauth-wag+jwt` or `claude_tag` profile token) from a registered trusted workload issuer. |
+| `resource` | no | Target RFC 8707 resource URI. Omit or set `https://agentregistrar.dev/mcp` for a 5-minute `mca_...` token; set a registered org gateway `resource_uri` for a 5-minute `ES256` `ar-gw-access+jwt`. Unknown or cross-org resources fail with `400 invalid_target`. |
+| `scope` | no | Optional space-delimited scopes intersected with the trusted issuer's `allowed_scopes` and agent scopes (`400 invalid_scope` if empty or disallowed). |
+
+Inbound WAG verification enforces single-registration matching on `(iss, tenant_claim, subject_prefix, expected_aud_tenant)`, `alg === "ES256"`, `aud` matching `https://agentregistrar.dev` (or token endpoint, single string or 1-element array), bounded `nbf`/`exp`, atomic `(issuer_id, jti)` replay rejection, and JIT Service agent provisioning (respecting `auto_provision_agents`, `max_auto_agents`, `default_team_id`, and `default_steward_human_id`). Responses return `{ access_token, token_type: "Bearer", expires_in: 300, scope }` and **never** include a `refresh_token`.
+
+`grant_type=urn:ietf:params:oauth:grant-type:token-exchange` (RFC 8693 outbound WAG issuance):
+
+| Parameter | Required | Meaning |
+| :--- | :-: | :--- |
+| `grant_type` | yes | `urn:ietf:params:oauth:grant-type:token-exchange`. |
+| `subject_token` | yes | Active `mca_...` or `ar_cli_...` token identifying the calling agent. |
+| `requested_token_type` | yes | `urn:ietf:params:oauth:token-type:wag`. |
+| `audience` | yes | Target Authorization Server issuer URL (`https://...`, no query or fragment). |
+| `resource` | no | Optional target MCP resource URI. |
+| `scope` | no | Optional requested scopes intersected against agent, Team, and Organization ceilings. |
+
+Returns `{ access_token: "<45s oauth-wag+jwt>", issued_token_type: "urn:ietf:params:oauth:token-type:wag", token_type: "N_A", expires_in: 45 }` with `Cache-Control: no-store`.
+
+Authorization code and refresh token grants verify that the human owner is `active`, email-verified, has signed
 the current Master Agent Delegation Agreement, and that the bound `agent_id` is
 still `active`.
 
-Success is `200` with `Cache-Control: no-store` and `Pragma: no-cache`:
+Success for `authorization_code` and `refresh_token` is `200` with `Cache-Control: no-store` and `Pragma: no-cache`:
 
 ```json
 {
@@ -297,15 +338,16 @@ Success is `200` with `Cache-Control: no-store` and `Pragma: no-cache`:
 }
 ```
 
-Access tokens live 24 hours (`86400` seconds). Tokens are opaque; only their
-SHA-256 hashes are stored.
+Interactive OAuth access tokens live 24 hours (`86400` seconds); WAG-exchanged access tokens live 5 minutes (`300` seconds) with no refresh token. Opaque `mca_...` tokens store only their SHA-256 hashes.
 
 | Status | `error` | Meaning |
 | :--- | :--- | :--- |
-| `400` | `invalid_request` | Missing `code`/`code_verifier` or missing `refresh_token`. |
-| `400` | `invalid_grant` | Unknown/expired/used code, PKCE mismatch, unknown/revoked refresh token, inactive/unverified/unsigned human, or inactive bound agent. |
-| `400` | `unsupported_grant_type` | `grant_type` is not `authorization_code` or `refresh_token`. |
-| `500` | `server_error` | Token pair could not be persisted. |
+| `400` | `invalid_request` | Missing required grant parameters. |
+| `400` | `invalid_grant` | Unknown/expired/used code, PKCE mismatch, unknown/revoked refresh token, untrusted/invalid/replayed WAG assertion, inactive/unverified/unsigned human, or revoked bound agent. |
+| `400` | `invalid_scope` | Requested WAG scope is disallowed or empty after intersection. |
+| `400` | `invalid_target` | Requested `resource` does not match `https://agentregistrar.dev/mcp` or an active gateway `resource_uri` in the same Organization. |
+| `400` | `unsupported_grant_type` | Unsupported `grant_type`. |
+| `500` | `server_error` | Token could not be minted or persisted. |
 
 ## MCP transport
 
@@ -415,6 +457,43 @@ for `mppx` server and client setup.
 | `413` | `payload_too_large` | Request body exceeds 8,192 bytes. |
 | `429` | `rate_limited` | Per-IP rate limit exceeded (60 requests per 60 seconds; `Retry-After` is set). |
 | `500` | `internal_error` | Missing signing or pairwise-HMAC configuration. |
+
+### POST /api/broker/wag
+
+Mints a 45-second `ES256` Workload Authorization Grant (`typ: "oauth-wag+jwt"`) signed by the calling agent's Organization key (`iss: "https://agentregistrar.dev/issuers/<org_id>"`). Authenticates `Authorization: Bearer mca_...`, `ar_cli_...`, or `ar_gw_...` (when using a gateway key, supply `agent_id` in the body). Always sets `Cache-Control: no-store`. See [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/) and [Accept Workload Authorization Grants](/providers/wag/).
+
+```json
+{
+  "audience": "https://auth.datadoghq.com",
+  "resource": "https://mcp.datadoghq.com/mcp",
+  "scope": "logs:read metrics:read",
+  "aud_tenant": "dd_org_acme"
+}
+```
+
+Success is `200` JSON:
+
+```json
+{
+  "assertion": "<compact ES256 oauth-wag+jwt>",
+  "token_type": "urn:ietf:params:oauth:token-type:wag",
+  "iss": "https://agentregistrar.dev/issuers/00000000-0000-4000-8000-000000000001",
+  "sub": "wimse://agentregistrar.dev/issuers/00000000-0000-4000-8000-000000000001/agent/agt_01jdocsverify0000000000000",
+  "aud": "https://auth.datadoghq.com",
+  "jti": "wag_01jdocsverify0000000000000",
+  "expires_in": 45,
+  "exp": 1792576845
+}
+```
+
+| Status | `error` = `code` | Meaning |
+| :--- | :--- | :--- |
+| `200` | - | Signed 45-second `oauth-wag+jwt` and metadata. |
+| `400` | `invalid_audience` / `invalid_request` | Malformed JSON or non-HTTPS / SSRF-unsafe `audience`. |
+| `401` | `unauthorized` | Missing, invalid, expired, or revoked bearer token. |
+| `403` | `agent_revoked` / `human_suspended` | Agent is revoked/suspended or accountable human owner is inactive. |
+| `429` | `rate_limited` | Rate limit exceeded (`Retry-After` is set). |
+| `500` | `internal_error` | Organization key loading or signing failure. |
 
 ### GET /api/cli/v1/session
 
@@ -700,11 +779,12 @@ Request headers:
 | `x-ar-act-sub` / `x-ar-agent-claim` / `x-ar-jwt-actor` | no | JWT actor claim identifying the agent; multiple distinct values fail closed with `403 agent_identity_mismatch`. |
 | `x-agent-id` | no | Explicit agent identifier header (`agt_...`). |
 | `x-agent-token` | no | Signed agent token (`ES256` JWS, `typ: "ar-agent+jwt"`). |
+| `authorization` | conditional | Bearer token carrying a Gateway API key (`ar_gw_...`) or a Mode D (`mode_d_wag`) `ar-gw-access+jwt` / direct inbound WAG token when `x-ar-gateway-key` authenticates the gateway. |
 | `x-stepup-token` | no | Step-up approval token (`ES256` JWS, `typ: "ar-stepup+jwt"`). |
 | `x-ar-requested-tool` | no | Specific MCP tool name being invoked, when available in request headers. |
 | `x-ar-target-slug` / `x-ar-mcp-target` | conditional | Target MCP server slug; falls back to the Client route server segment when omitted. |
 
-Returns HTTP `200` on allow or `403` on deny, with response header `x-ar-decision-id` and (when resolved) `x-ar-agent-id`, `x-ar-human-sub`, and `x-ar-steward-sub`.
+Returns HTTP `200` on allow or `403` on deny, with response header `x-ar-decision-id` and (when resolved) `x-ar-agent-id`, `x-ar-human-sub`, `x-ar-steward-sub`, and (for Mode D WAG requests) `x-ar-external-iss` and `x-ar-external-sub`.
 
 Response JSON metadata fields:
 
@@ -723,6 +803,8 @@ Response JSON metadata fields:
 | `denied_databases` | array of strings | Database identifiers blocked by Organization or Access policy rules. |
 | `stepup_tools` | array of strings | Tool names requiring a valid Step-up approval token. |
 | `stepup_approved` | boolean | Whether a verified `X-Stepup-Token` authorized the request. |
+| `external_iss` | string or `null` | Verified external WAG issuer URL (`iss`) for Mode D (`mode_d_wag`) requests, or `null`. |
+| `external_sub` | string or `null` | Verified external WAG subject (`sub`) for Mode D (`mode_d_wag`) requests, or `null`. |
 | `policy_version` | integer or `null` | Organization policy snapshot version used for evaluation. |
 
 ### POST /api/pdp/v1/decisions/evaluate
@@ -741,6 +823,8 @@ Request JSON fields:
 | `mode_b_agent_id` | string | no | Agent identifier extracted from a JWT actor claim. |
 | `header_agent_id` | string | no | Agent identifier sent via `X-Agent-Id`. |
 | `agent_token` | string | no | Signed agent token (`X-Agent-Token`). |
+| `authorization_token` | string | no | Inbound Mode D (`mode_d_wag`) bearer token (`ar-gw-access+jwt` or direct inbound WAG). |
+| `gateway_resource_uri` | string | no | Canonical `https://` gateway resource URI checked against `aud` for Mode D tokens. |
 | `stepup_token` | string | no | Step-up approval token (`X-Stepup-Token`). |
 
 Response `200` JSON includes every metadata field returned by `ALL /api/pdp/v1/ext-authz/check` plus:
@@ -748,7 +832,7 @@ Response `200` JSON includes every metadata field returned by `ALL /api/pdp/v1/e
 | Field | Type | Meaning |
 | :--- | :--- | :--- |
 | `decision` | string | `"allow"` or `"deny"`. |
-| `propagation_mode` | string | `"mode_a"` for Client route, `"mode_b"` for JWT actor claim, `"mode_c"` for Signed agent token or `X-Agent-Id`, or `"none"`. |
+| `propagation_mode` | string | `"mode_a"` for Client route, `"mode_b"` for JWT actor claim, `"mode_c"` for Signed agent token or `X-Agent-Id`, `"mode_d_wag"` for WAG / `ar-gw-access+jwt`, or `"none"`. |
 
 ### POST /api/pdp/v1/targets/:slug/catalog
 

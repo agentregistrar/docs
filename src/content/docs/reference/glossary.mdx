@@ -2,7 +2,7 @@
 title: Glossary
 description: Canonical definitions of Agent Registrar and Agent Identity Protocol terms, with links to the pages that own each mechanism.
 audience: both
-verifiedAgainst: "spec v2.4.0, mcp 1.2.0, 2026-12-05"
+verifiedAgainst: "spec v2.4.0, mcp 1.2.0, draft-carleton-workload-authz-grant-02, 2026-12-08"
 sidebar:
   order: 5
 ---
@@ -192,11 +192,11 @@ context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-fac
 at `https://agentregistrar.dev/mcp` (server name `agentregistrar`, version
 `1.2.0`). See [MCP tools](/reference/mcp-tools/#endpoint-and-discovery).
 
-**MCP tool.** One of the eight callable broker operations in `tools/list`:
+**MCP tool.** One of the nine callable broker operations in `tools/list`:
 `identity_whoami`, `identity_signup`, `identity_login`,
-`identity_record_signup`, `identity_attest`, `inbox_read`, `inbox_reply`, and
-`inbox_draft`. Tool errors return `isError: true` with a structured JSON error
-envelope, not an HTTP error. See [MCP tools](/reference/mcp-tools/).
+`identity_record_signup`, `identity_attest`, `identity_wag`, `inbox_read`,
+`inbox_reply`, and `inbox_draft`. Tool errors return `isError: true` with a
+structured JSON error envelope, not an HTTP error. See [MCP tools](/reference/mcp-tools/).
 
 **MCP resource.** One of the four static, read-only `text/markdown` documents
 advertised under `agentregistrar://docs/*` (`quickstart`, `assertion-claims`,
@@ -296,6 +296,14 @@ reporting](/providers/guides/abuse-reporting/).
 **JWT actor claim.** Token-claim agent identification (`act.sub` or `agent_id`, wire value `propagation_mode: "mode_b"`) forwarded via `x-ar-act-sub`, `x-ar-agent-claim`, or `x-ar-jwt-actor`. Multiple distinct values fail closed with `agent_identity_mismatch`. See [Agent identification methods](/mcp-gateways/organizations-and-agents/#agent-identification-methods).
 
 **Signed agent token.** An `ES256`-signed `ar-agent+jwt` token carried in `X-Agent-Token` (wire value `propagation_mode: "mode_c"`) that cryptographically binds `agent_id`, `org_id`, `owner_type`, and `steward_sub`. See [Agent identification and step-up tokens](/reference/pdp-and-sidecar-protocol/#agent-identification-and-step-up-tokens).
+
+**Workload Authorization Grant (WAG).** An IETF OAuth profile (`draft-carleton-workload-authz-grant-02`, `typ: "oauth-wag+jwt"`, `alg: "ES256"`) enabling an org-trusted Workload Identity Provider to mint short-lived agent assertions exchanged at an Authorization Server via RFC 7523 `jwt-bearer` with no `client_id` and no `refresh_token`. Agent Registrar both issues outbound WAGs per Organization (`https://agentregistrar.dev/issuers/<org_id>`) and accepts inbound WAGs from platforms such as Claude Managed Agents and Claude Tag. See [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/).
+
+**Per-org WAG issuer.** Each Organization's dedicated, cryptographically isolated Workload Identity Provider URL (`https://agentregistrar.dev/issuers/<org_id>`) backed by its own `ES256` signing keypair and public OIDC/RFC 8414 discovery and JWKS endpoints. See [Accept Workload Authorization Grants](/providers/wag/).
+
+**Trusted workload issuer.** An external Workload Identity Provider registered inside an Organization (`org_trusted_workload_issuers`, `profile: "wag"` or `"claude_tag"`) with optional mandatory tenant/prefix isolation, a default Team ceiling, an accountable Maintainer, and `max_auto_agents` anti-flood bounds for JIT-provisioned federated Service agents. See [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/).
+
+**Gateway access token (`ar-gw-access+jwt`).** A 5-minute `ES256` bearer token minted by `POST /api/oauth/token` when an inbound WAG targets a registered Organization gateway `resource_uri`. Verified offline (`<2ms`) by `agentregistrar router`, `@agentregistrar/gateway-sidecar`, and the hosted PDP under Mode D (`propagation_mode: "mode_d_wag"`). See [Mode D: Workload Authorization Grant and gateway access tokens](/reference/pdp-and-sidecar-protocol/#mode-d-workload-authorization-grant-and-gateway-access-tokens).
 
 **Policy checks.** Real-time fail-closed authorization evaluations executed by the hosted broker (`/api/pdp/v1/ext-authz/check`, `/api/pdp/v1/decisions/evaluate`) or an in-VPC sidecar using signed snapshots. See [How customer-side routing works](/mcp-gateways/#how-customer-side-routing-works).
 

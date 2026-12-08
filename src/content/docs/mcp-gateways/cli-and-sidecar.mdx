@@ -2,12 +2,12 @@
 title: CLI and in-VPC sidecar
 description: Use agentregistrar (arctl) to scan and wrap MCP configs, apply Policy Packs, run local routing, administer orgs, and deploy sidecars.
 audience: both
-verifiedAgainst: "cli 0.2.0, gateway-sidecar 0.1.0, 2026-12-07"
+verifiedAgainst: "cli 0.2.0, gateway-sidecar 0.1.0, draft-carleton-workload-authz-grant-02, 2026-12-08"
 sidebar:
   order: 7
 ---
 
-Use `@agentregistrar/cli` (`0.2.0`, Apache-2.0, binaries `agentregistrar` and `arctl`, source at [github.com/agentregistrar/agentregistrar-cli](https://github.com/agentregistrar/agentregistrar-cli)) to scan and wrap local MCP configs with zero account, load Shareable Policy Packs, store upstream credentials in local secret vaults (`keychain://`, `op://`, `bw://`, `bws://`), guard shell commands via `agentregistrar hook`, connect OAuth 2.1 remote MCP servers (`targets add --oauth`), run customer-side `agentregistrar router` with Shadow Mode, SQL dialect guards, local Elicitation/OS approvals, and fail-closed Sampling protection, administer Organizations with Org API keys, mint headless API attestations, and eject or diagnose Scale in-VPC gateways (`@agentregistrar/gateway-sidecar`).
+Use `@agentregistrar/cli` (`0.2.0`, Apache-2.0, binaries `agentregistrar` and `arctl`, source at [github.com/agentregistrar/agentregistrar-cli](https://github.com/agentregistrar/agentregistrar-cli)) to scan and wrap local MCP configs with zero account (including automatic WAG server detection), load Shareable Policy Packs, store upstream credentials in local secret vaults (`keychain://`, `op://`, `bw://`, `bws://`), guard shell commands via `agentregistrar hook`, connect OAuth 2.1 (`--oauth`) and headless Workload Authorization Grant (`--wag`) remote MCP servers, run customer-side `agentregistrar router` with Shadow Mode, SQL dialect guards, Mode D inbound WAG enforcement (`--inbound-auth`), local Elicitation/OS approvals, and fail-closed Sampling protection, administer Organizations and trusted WAG issuers with Org API keys, mint headless WAGs and API attestations, and eject or diagnose Scale in-VPC gateways (`@agentregistrar/gateway-sidecar`).
 
 ## Before you start
 
@@ -114,6 +114,43 @@ npx @agentregistrar/cli hook run --client claude-code --mode monitor
 - **Upstream OAuth 2.1 (`targets add --oauth` / `targets auth <slug>`):** Implements RFC 9728 Protected Resource Metadata discovery, DCR/CIMD, PKCE (`S256`), RFC 9207 `iss` callback validation, and automatic refresh-token rotation for hosted remote MCP servers such as Notion, Sentry, Linear, and Cloudflare, persisting OAuth tokens in OS Keychain (`keychain://`) with `0600` fallback (`~/.agentregistrar/oauth/<slug>.json`). Running `targets add` or `scan` against an unauthenticated HTTP 401 server without `--oauth` prints an explicit `--oauth` hint.
 - **Local instant approvals (`--local-approve auto|elicitation|os|off`):** When a local rule requires approval, `agentregistrar router` checks if the MCP client advertises `capabilities.elicitation` and issues `elicitation/create` directly inside the IDE UI. If the client does not support elicitation, `--local-approve` falls back to an out-of-band native OS GUI dialog (macOS `osascript`, Linux `zenity`/`kdialog`, Windows WinForms) with zero shell interpolation and zero agent-callable approval commands (failing closed in SSH/CI headless environments).
 - **Fail-closed MCP Sampling and annotation hardening:** `agentregistrar router` intercepts and blocks upstream `sampling/createMessage` requests by default so untrusted MCP servers cannot hijack your model's LLM sampling. Tool introspection also honors `destructiveHint`, `idempotentHint`, and `openWorldHint`, downgrades secret-reading tools (`get-env`, `read_env`, `dump_secrets`, `list_secrets`) so they never auto-classify as safe read-only even if advertised with `readOnlyHint: true`, and restricts automatic transport retries strictly to read-only or `idempotentHint: true` tools.
+
+## Workload Authorization Grant (WAG) CLI and Mode D router
+
+Use `@agentregistrar/cli` as both a headless WAG client (for calling WAG-enabled MCP servers such as Datadog or PostHog with zero stored API keys) and an inbound WAG-aware MCP guardrail router for Claude Managed Agents and Claude Tag.
+
+```bash
+# Inspect your Organization's dedicated WAG Issuer, OIDC Discovery, and JWKS URLs
+npx @agentregistrar/cli wag info
+
+# Mint a 45-second oauth-wag+jwt for CI pipelines, scripts, or custom runtimes
+npx @agentregistrar/cli wag mint --aud https://auth.datadoghq.com --scope "logs:read" --json
+
+# Discover target AS metadata, mint a WAG, and exchange it for a bearer token
+npx @agentregistrar/cli wag exchange --resource https://mcp.datadoghq.com/mcp --scope "logs:read"
+
+# Connect a remote WAG-enabled MCP server to agentregistrar router (zero keys stored on disk)
+npx @agentregistrar/cli targets add datadog https://mcp.datadoghq.com/mcp --wag --scope "logs:read"
+
+# Manage trusted external WAG issuers (Claude Managed Agents, Claude Tag, Okta, Defakto)
+npx @agentregistrar/cli wag issuers list
+npx @agentregistrar/cli wag issuers add --label "Claude Managed Agents" --profile wag \
+  --issuer https://identity.anthropic.com/issuers/iss_01example --team eng-platform --steward hum_01example
+npx @agentregistrar/cli wag issuers test <trusted_issuer_id>
+npx @agentregistrar/cli wag issuers remove <trusted_issuer_id>
+
+# Run customer-side router with Mode D inbound WAG verification and RFC 9728 metadata
+npx @agentregistrar/cli router \
+  --port 4310 \
+  --inbound-auth ar-as \
+  --public-url https://mcp-gw.acme.internal/mcp \
+  --targets postgres,linear
+```
+
+- **`scan` WAG detection:** `agentregistrar scan` parses RFC 8414 `authorization_grant_profiles_supported` and prints `WAG supported (headless zero-key auth available via --wag)` whenever a remote MCP target advertises `urn:ietf:params:oauth:grant-type:jwt-bearer` and `urn:ietf:params:oauth:grant-profile:wag`.
+- **`--inbound-auth <none|wag|ar-as>`:** Defaults to `none` for localhost loopback compatibility. Use `ar-as` to verify 5-minute `ar-gw-access+jwt` tokens minted by Agent Registrar's `/api/oauth/token`, or `wag` to also accept direct Gateway WAGs (such as Claude Tag Gateway mode). Setting `--public-url` serves `GET /.well-known/oauth-protected-resource` pointing to `https://agentregistrar.dev` and returns `401` with `WWW-Authenticate` to unauthenticated callers.
+
+See [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/) for full setup walkthroughs.
 
 ## Headless API identity (`agentregistrar attest`)
 

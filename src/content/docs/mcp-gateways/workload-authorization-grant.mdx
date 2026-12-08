@@ -1,0 +1,229 @@
+---
+title: Workload Authorization Grant (WAG)
+description: Connect Claude Managed Agents and Claude Tag to internal MCP servers with Mode D guardrails, or issue per-org WAGs for local and CI agents.
+audience: both
+verifiedAgainst: "draft-carleton-workload-authz-grant-02, cli 0.2.0, gateway-sidecar 0.1.0, 2026-12-08"
+lastUpdated: 2026-12-08
+sidebar:
+  label: Workload Authorization Grant (WAG)
+  order: 9
+---
+
+Agent Registrar supports the IETF Workload Authorization Grant (`draft-carleton-workload-authz-grant-02`, `oauth-wag+jwt`) across all three operational roles while keeping your database rows, tool arguments, and upstream API keys inside your own environment:
+
+1. **Inbound to Agent Registrar MCP:** Accept WAGs from Claude Managed Agents, Claude Tag, OpenAI, Okta, Defakto, or any standards-compliant Workload Identity Provider at `POST https://agentregistrar.dev/api/oauth/token` so federated agents can use dedicated guarded inboxes, direct signups, and Bridge Signup under an accountable Maintainer.
+2. **Inbound runtime guardrails on your MCP gateways (Mode D):** Mint short-lived, audience-restricted gateway access tokens (`ar-gw-access+jwt`) or verify direct Gateway WAGs offline inside `agentregistrar router` or `@agentregistrar/gateway-sidecar` (`<2ms`) to enforce `tools/list` filtering, SQL dialect/table/column policies, tool argument rules, loop circuit breakers, Slack/Telegram write approvals, and an instant single-agent kill switch.
+3. **Outbound WAG Workload Identity Provider:** Every Agent Registrar Organization gets a cryptographically isolated WAG issuer (`https://agentregistrar.dev/issuers/<org_id>`) so local coding agents (Cursor, Claude Code, Codex), OpenClaw, CI pipelines, and custom agents authenticate headlessly to Datadog, PostHog, or any WAG-enabled MCP server with zero static API keys.
+
+```text
+  [Outbound WAG Issuer]
+  Cursor / Claude Code / Codex / CI -> agentregistrar router (--wag)
+    -> https://agentregistrar.dev/issuers/<org_id> (45s ES256 oauth-wag+jwt)
+    -> Datadog / PostHog / any WAG-enabled MCP Authorization Server
+
+  [Inbound WAG + Mode D Runtime Guardrails]
+  Claude Managed Agents / Claude Tag / Okta / Defakto
+    -> POST https://agentregistrar.dev/api/oauth/token (RFC 7523 jwt-bearer)
+       |- resource = https://agentregistrar.dev/mcp
+       |    -> 5-min mca_* token (Guarded Inbox, AIP/auth.md/Bridge Signups)
+       +- resource = https://<your-gateway>/mcp (registered org gateway)
+            -> 5-min ES256 ar-gw-access+jwt
+            -> customer-side agentregistrar router / agentgateway + sidecar
+               (4-layer PDP, SQL firewall, argument rules, approvals, kill switch)
+            -> internal MCPs (Postgres, ClickHouse, Linear, Notion, internal APIs)
+```
+
+## Before you start
+
+- An Agent Registrar Organization (auto-provisioned for solo workspaces or created in `/app/org` for teams).
+- `@agentregistrar/cli` (`agentregistrar` / `arctl`) on Node.js `20.0.0` or newer.
+- For guarding internal MCPs with `agentgateway`, see [Gateway integration kits](/mcp-gateways/gateway-integrations/) and [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/).
+
+## Connect Claude Managed Agents (inbound WAG)
+
+Claude Managed Agents issues 45-second `ES256` `oauth-wag+jwt` assertions from a dedicated per-customer issuer URL (`https://identity.anthropic.com/issuers/iss_...`) with a 1-element `aud` array (`["https://agentregistrar.dev"]`), `nbf`, `jti`, `tenant`, `workspace`, `agent_id`, and optional `aud_tenant`.
+
+### 1. Register your Managed Agents issuer
+
+In the Organization console at `/app/org` under **Workload Identity**, pick the **Claude Managed Agents** preset and paste your Anthropic issuer URL (`https://identity.anthropic.com/issuers/iss_...`). Choose:
+
+- **Default team:** The Team boundary (`default_team_id`) applied to just-in-time (JIT) provisioned federated agents. Optional `claim_team_map` rules can map `workspace` or `roles` claims to specific Teams.
+- **Accountable Maintainer:** The active Organization member (`default_steward_human_id`) attributed for audit logs, approvals, and operational oversight on every federated agent.
+- **Expected `aud_tenant` (optional):** Pin your Organization slug if your Managed Agents configuration emits `aud_tenant` for multi-account isolation.
+- **Allowed scopes & agent cap:** Default `allowed_scopes` (`mcp:tools`, `inbox:read`) and `max_auto_agents` (default `50`) to prevent unbounded agent creation.
+
+Or register the trusted issuer from the CLI using an Org API key (`gateways:write` scope):
+
+```bash
+npx @agentregistrar/cli wag issuers add \
+  --label "Claude Managed Agents" \
+  --profile wag \
+  --issuer https://identity.anthropic.com/issuers/iss_01example \
+  --team eng-platform \
+  --steward hum_01example \
+  --aud-tenant acme \
+  --max-auto-agents 50
+```
+
+### 2. Verify discovery and JWKS
+
+Probe the issuer's OIDC/RFC 8414 discovery document and cache its public `ES256` keys before enabling traffic:
+
+```bash
+npx @agentregistrar/cli wag issuers test <trusted_issuer_id>
+```
+
+Agent Registrar fetches `${issuer}/.well-known/openid-configuration` (using SSRF-safe requests with `redirect: "manual"`), verifies `metadata.issuer === registeredIssuerUrl`, and caches the public JWKS for offline verification in `agentregistrar router` and `@agentregistrar/gateway-sidecar`.
+
+### 3. Point Claude Managed Agents at Agent Registrar
+
+Configure Claude Managed Agents to connect to either:
+
+- **Agent Registrar MCP (`https://agentregistrar.dev/mcp`):** Managed Agents discovers `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` (advertising `urn:ietf:params:oauth:grant-type:jwt-bearer` and `urn:ietf:params:oauth:grant-profile:wag`), exchanges its 45-second WAG at `POST https://agentregistrar.dev/api/oauth/token`, and receives a 5-minute `mca_*` token (`expires_in: 300`, no `refresh_token`) bound to a JIT-provisioned Service agent with its own guarded inbox.
+- **Your internal MCP gateway (`https://mcp-gw.acme.internal/mcp`):** Register `resource_uri` on your Gateway connection in `/app/org/gateways` (or via `--public-url` on `agentregistrar router`). Managed Agents exchanges its WAG at `POST https://agentregistrar.dev/api/oauth/token` with `resource=https://mcp-gw.acme.internal/mcp` and receives a 5-minute `ES256` `ar-gw-access+jwt` scoped strictly to that gateway.
+
+## Connect Claude Tag (shared issuer with tenant isolation)
+
+Claude Tag (Slack) uses a shared issuer (`https://identity.anthropic.com/agents`) across all organizations and embeds your Anthropic Organization ID in both `tenant` and the `sub` prefix (`wimse://identity.anthropic.com/org/<anthropic_org_id>/agent/`).
+
+To prevent cross-tenant impersonation, Agent Registrar **rejects** any registration for a shared issuer unless a non-empty `tenant_claim_value` or `subject_prefix` is configured, and enforces a global database uniqueness constraint on `(issuer_url, tenant_claim_name, tenant_claim_value, subject_prefix)`.
+
+### 1. Add the Claude Tag preset
+
+In `/app/org` under **Workload Identity**, pick **Claude Tag (Slack)** and paste your Anthropic Organization ID. The preset sets:
+
+- `profile`: `"claude_tag"` (accepts Claude Tag token `typ` formatting while enforcing `alg: "ES256"` and bounded lifetime checks)
+- `issuer_url`: `"https://identity.anthropic.com/agents"`
+- `tenant_claim_name`: `"tenant"`
+- `tenant_claim_value`: `"<your_anthropic_org_id>"`
+- `subject_prefix`: `"wimse://identity.anthropic.com/org/<your_anthropic_org_id>/agent/"`
+
+Or register it with the CLI:
+
+```bash
+npx @agentregistrar/cli wag issuers add \
+  --label "Claude Tag" \
+  --profile claude_tag \
+  --issuer https://identity.anthropic.com/agents \
+  --tenant-claim tenant \
+  --tenant-value org_01anthropic_example \
+  --subject-prefix "wimse://identity.anthropic.com/org/org_01anthropic_example/agent/" \
+  --team eng-platform \
+  --steward hum_01example
+```
+
+### 2. Choose AS-backed or direct Gateway mode
+
+- **Authorization Server mode (recommended):** In Claude Tag's **Connect an authorization server** dialog, enter Issuer URL `https://agentregistrar.dev` and Token endpoint `https://agentregistrar.dev/api/oauth/token`. Agent Registrar enforces single-use `jti` replay rejection on every token exchange, provisions federated agents with an accountable Maintainer, and returns `expires_in: 300` (inside Claude Tag's `300..86400` caching window) with zero `refresh_token`.
+- **Direct Gateway mode:** Point Claude Tag's **Connect a gateway** directly at `agentregistrar router --inbound-auth wag` or `agentgateway` + `@agentregistrar/gateway-sidecar`. Mode D Path D2 verifies the Claude Tag `ES256` token offline against the issuer's cached JWKS in the signed policy snapshot, allows Claude Tag's ~5-minute token reuse within `exp`, and fails closed (`401`/`403`) on wrong tenant, wrong prefix, bad signature, or revoked agent.
+
+## Guard internal MCP servers with Mode D
+
+Once your trusted issuer is registered, run `agentregistrar router` in network mode or deploy `agentgateway` + `@agentregistrar/gateway-sidecar` in front of your internal Postgres, ClickHouse, Linear, Notion, or custom API MCP servers.
+
+### Customer-side `agentregistrar router`
+
+Start `agentregistrar router` with `--inbound-auth` and `--public-url`:
+
+```bash
+# AS-backed Mode D (verifies ar-gw-access+jwt minted by Agent Registrar)
+npx @agentregistrar/cli router \
+  --port 4310 \
+  --inbound-auth ar-as \
+  --public-url https://mcp-gw.acme.internal/mcp \
+  --targets postgres,linear,notion
+
+# Direct Gateway WAG Mode D (also accepts direct Claude Tag Gateway WAGs)
+npx @agentregistrar/cli router \
+  --port 4310 \
+  --inbound-auth wag \
+  --public-url https://mcp-gw.acme.internal/mcp \
+  --targets postgres,linear
+```
+
+When `--public-url` is set, the router serves `GET /.well-known/oauth-protected-resource` pointing `authorization_servers` to `["https://agentregistrar.dev"]` and responds to unauthenticated requests with `401 Unauthorized` plus `WWW-Authenticate: Bearer resource_metadata="<publicUrl>/.well-known/oauth-protected-resource"`.
+
+For every authenticated request, the router:
+
+1. Verifies the incoming bearer token offline (`<2ms`) against Agent Registrar's `ES256` JWKS (Path D1) or `snapshot.trusted_workload_issuers` cached JWKS (Path D2).
+2. Strips the inbound `Authorization` header before forwarding to upstream MCP servers so inbound tokens never leak upstream.
+3. Feeds the verified `agent_id`, `org_id`, and `steward_sub` into the four-layer PDP (`tools/list` filtering, SQL dialect/table/column policy, tool argument rules, loop circuit breakers, Slack/Telegram step-up approvals) and batches payload-free `decision_events` tagged with `propagation_mode: "mode_d_wag"`.
+
+### `agentgateway` and `@agentregistrar/gateway-sidecar`
+
+For Scale in-VPC gateways, set `resource_uri` on your Gateway connection in `/app/org/gateways` (for example `https://gw.acme.internal/mcp`) and configure `agentgateway` to serve RFC 9728 metadata pointing to `https://agentregistrar.dev` with `extAuthz` pointing to the hosted PDP or `@agentregistrar/gateway-sidecar`. See [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/#mode-d-workload-authorization-grant-and-gateway-access-tokens) for the full `agentgateway` YAML snippet.
+
+## Issue outbound WAGs for local, CI, and custom agents
+
+When your own agents (Cursor, Claude Code, Codex, OpenClaw, GitHub Actions, or custom services) call WAG-enabled MCP servers such as Datadog, PostHog, or an internal OAuth Authorization Server, Agent Registrar acts as your Organization's dedicated WAG Workload Identity Provider.
+
+### 1. Copy your Organization WAG Issuer URL
+
+Inspect your Organization's isolated issuer endpoints with the CLI or in `/app/org` under **Workload Identity**:
+
+```bash
+npx @agentregistrar/cli wag info
+```
+
+Each Organization receives its own issuer URL and isolated `ES256` keypair:
+
+- **Issuer URL:** `https://agentregistrar.dev/issuers/<org_id>`
+- **OIDC Discovery:** `https://agentregistrar.dev/issuers/<org_id>/.well-known/openid-configuration`
+- **RFC 8414 Metadata:** `https://agentregistrar.dev/issuers/<org_id>/.well-known/oauth-authorization-server` (and path-insertion `https://agentregistrar.dev/.well-known/oauth-authorization-server/issuers/<org_id>`)
+- **JWKS:** `https://agentregistrar.dev/issuers/<org_id>/.well-known/jwks.json`
+
+Register your Organization's Issuer URL as a trusted Workload Identity Provider in Datadog, PostHog, or your target Authorization Server.
+
+### 2. Connect WAG-enabled MCP targets with zero stored API keys
+
+Add a remote MCP server with `--wag`:
+
+```bash
+# Detect WAG support automatically during local scan
+npx @agentregistrar/cli scan
+
+# Register a WAG-authenticated remote MCP server (stores zero API keys on disk)
+npx @agentregistrar/cli targets add datadog https://mcp.datadoghq.com/mcp --wag \
+  --scope "logs:read metrics:read"
+
+# Or with an explicit aud_tenant binding
+npx @agentregistrar/cli targets add posthog https://mcp.posthog.com/mcp --wag \
+  --aud-tenant ph_org_acme
+```
+
+`targets add --wag` probes RFC 9728 Protected Resource Metadata and RFC 8414 Authorization Server Metadata to confirm `urn:ietf:params:oauth:grant-type:jwt-bearer` and `urn:ietf:params:oauth:grant-profile:wag` support, and writes zero secrets to disk.
+
+At runtime, `agentregistrar router` automatically requests a 45-second `oauth-wag+jwt` from `POST /api/broker/wag`, exchanges it at the upstream server's `token_endpoint` with `resource=<targetUrl>`, caches the resulting bearer `access_token` strictly in memory, and renews it proactively at 80% of `expires_in` or on HTTP `401`.
+
+### 3. Mint or exchange WAGs from scripts, CI, and MCP
+
+For non-router scripts, CI jobs, or custom agent runtimes:
+
+```bash
+# Mint a 45-second oauth-wag+jwt directly
+npx @agentregistrar/cli wag mint \
+  --aud https://auth.datadoghq.com \
+  --resource https://mcp.datadoghq.com/mcp \
+  --scope "logs:read" \
+  --json
+
+# Discover target AS, mint a WAG, and exchange it for a bearer access_token in one step
+npx @agentregistrar/cli wag exchange \
+  --resource https://mcp.datadoghq.com/mcp \
+  --scope "logs:read"
+```
+
+Agents connected to `https://agentregistrar.dev/mcp` can also call the [`identity_wag`](/reference/mcp-tools/#identity_wag) MCP tool, and OAuth-native clients can call RFC 8693 token exchange (`grant_type=urn:ietf:params:oauth:grant-type:token-exchange`, `requested_token_type=urn:ietf:params:oauth:token-type:wag`) directly on `POST /api/oauth/token`.
+
+## Security boundaries and instant kill switch
+
+- **Cryptographic tenant isolation:** Each Organization has its own issuer URL (`https://agentregistrar.dev/issuers/<org_id>`) and dedicated `ES256` signing keypair encrypted at rest with AES-256-GCM inside `agentregistrar-api`. Rotating a key in `/app/org` publishes both active and retiring keys in JWKS for 24 hours.
+- **Accountable human Maintainer:** Every JIT-provisioned federated agent is bound to a verified active Organization member (`steward_human_id`) and a Team ceiling (`team_id`). Display `nickname` claims are stored only as sanitized labels and never influence authorization or routing.
+- **Zero hosted data plane:** Upstream MCP credentials, SQL queries, tool arguments, and MCP payloads remain inside `agentregistrar router` or your VPC sidecar. Outbound WAG issuance logs (`wag_issuance_events`) record metadata only (`org_id`, `agent_id`, `jti`, `aud`, `resource`, `scopes`, timestamps) and never store raw JWTs.
+- **Instant kill switch:** Revoking a federated agent in `/app/org` (or disabling a trusted issuer) immediately rejects new WAG exchanges (`400 invalid_grant`), rejects new outbound WAG minting (`403 agent_revoked`), and bumps `orgs.policy_version` so hosted PDP, `agentregistrar router`, and `@agentregistrar/gateway-sidecar` block in-flight cached tokens on the next `tools/call`.
+
+## Next steps
+
+- Building an MCP server or Authorization Server that accepts Agent Registrar WAGs? Read [Accept Workload Authorization Grants](/providers/wag/).
+- Inspect the wire endpoints and RFC 7523 / RFC 8693 parameters in [Broker HTTP and OAuth](/reference/broker-http/).
+- Review Mode D snapshot schemas and Envoy `ext_authz` configs in [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/).

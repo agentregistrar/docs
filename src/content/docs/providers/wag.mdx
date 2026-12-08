@@ -1,0 +1,136 @@
+---
+title: Accept Workload Authorization Grants
+description: Configure your MCP server or OAuth Authorization Server to accept per-org Agent Registrar oauth-wag+jwt assertions and compare WAG with auth.md and AIP.
+audience: both
+verifiedAgainst: "draft-carleton-workload-authz-grant-02, spec v2.4.0, 2026-12-08"
+lastUpdated: 2026-12-08
+sidebar:
+  label: Accept WAG (oauth-wag+jwt)
+  order: 10
+---
+
+If your MCP server or OAuth Authorization Server implements the IETF Workload Authorization Grant (`draft-carleton-workload-authz-grant-02`) and the MCP Workload Identity Federation extension (`modelcontextprotocol/ext-auth`), your customers can authenticate their local coding agents, CI jobs, and custom agents using their dedicated Agent Registrar Organization WAG Issuer (`https://agentregistrar.dev/issuers/<org_id>`) with zero static API keys.
+
+## 1. Per-org issuer discovery and JWKS
+
+Every Agent Registrar Organization has a dedicated issuer URL with its own cryptographically isolated `ES256` (`P-256`) signing keypair. A key from one Organization can never verify a WAG minted by another Organization.
+
+| Discovery convention | URL |
+| :--- | :--- |
+| Issuer URL (`iss`) | `https://agentregistrar.dev/issuers/<org_id>` |
+| OIDC Discovery (append) | `https://agentregistrar.dev/issuers/<org_id>/.well-known/openid-configuration` |
+| RFC 8414 (append) | `https://agentregistrar.dev/issuers/<org_id>/.well-known/oauth-authorization-server` |
+| RFC 8414 (path insertion) | `https://agentregistrar.dev/.well-known/oauth-authorization-server/issuers/<org_id>` |
+| Public JWKS | `https://agentregistrar.dev/issuers/<org_id>/.well-known/jwks.json` |
+
+All discovery and JWKS endpoints serve `Access-Control-Allow-Origin: *` and `Cache-Control: public, max-age=300, must-revalidate`. Example discovery document:
+
+```json
+{
+  "issuer": "https://agentregistrar.dev/issuers/00000000-0000-4000-8000-000000000001",
+  "jwks_uri": "https://agentregistrar.dev/issuers/00000000-0000-4000-8000-000000000001/.well-known/jwks.json",
+  "token_endpoint": "https://agentregistrar.dev/api/oauth/token",
+  "id_token_signing_alg_values_supported": ["ES256"]
+}
+```
+
+When an Organization rotates its signing key, Agent Registrar keeps the retiring public key in `jwks.json` for a 24-hour overlap window while signing new WAGs with the new active `kid`. Always verify that `metadata.issuer === registeredIssuerUrl` (RFC 8414 Section 3.3), select keys strictly by JWT header `kid` and `alg`, and refresh JWKS on an unknown `kid`. Never honor `jku`, `x5u`, or embedded `jwk` headers.
+
+## 2. The `oauth-wag+jwt` contract
+
+Agent Registrar mints 45-second `ES256` `oauth-wag+jwt` assertions via `POST /api/broker/wag`, RFC 8693 token exchange on `POST /api/oauth/token`, the `identity_wag` MCP tool, and `agentregistrar wag mint` / `agentregistrar router --wag`.
+
+| Field | Location | Value / Rule |
+| :--- | :--- | :--- |
+| `typ` | Header | `"oauth-wag+jwt"` |
+| `alg` | Header | `"ES256"` (strictly `P-256`; never `none` or `HS*`) |
+| `kid` | Header | Active `orgk_<ulid>` key id from the Organization's `jwks_uri` |
+| `iss` | Claims | `"https://agentregistrar.dev/issuers/<org_id>"` |
+| `sub` | Claims | Immutable WIMSE URI: `"wimse://agentregistrar.dev/issuers/<org_id>/agent/<agent_id>"` |
+| `aud` | Claims | Target Authorization Server issuer URL (single string by default) |
+| `iat` | Claims | Unix epoch seconds of issuance |
+| `nbf` | Claims | `iat - 5` (5-second clock-skew grace) |
+| `exp` | Claims | `iat + 45` (45-second short-lived assertion) |
+| `jti` | Claims | Unique assertion id (`"wag_<ulid>"`) for atomic replay protection |
+| `tenant` | Claims | Organization UUID (`<org_id>`) |
+| `agent_id` | Claims | Agent Registrar agent identifier (`agt_...`) |
+| `nickname` | Claims | Optional sanitized display name (`<= 64` chars); display-only, never use for authorization or routing |
+| `platform` | Claims | `"agentregistrar"` |
+| `roles` | Claims | Array of Team slugs the agent belongs to (for RBAC / scope mapping) |
+| `ar_steward` | Claims | Accountable human owner or Maintainer identifier (`hum_...`) for audit attribution |
+| `scope` | Claims | Optional space-delimited requested scopes after intersecting agent, Team, and Organization ceilings |
+| `aud_tenant` | Claims | Optional target account or workspace binding when requested by the customer |
+
+## 3. Advertise WAG support for automatic discovery
+
+So `agentregistrar scan` and `agentregistrar targets add <slug> <url> --wag` recognize your MCP server automatically, publish both RFC 9728 Protected Resource Metadata and RFC 8414 Authorization Server Metadata:
+
+```json
+{
+  "issuer": "https://auth.provider.example",
+  "token_endpoint": "https://auth.provider.example/oauth/token",
+  "grant_types_supported": [
+    "authorization_code",
+    "refresh_token",
+    "urn:ietf:params:oauth:grant-type:jwt-bearer"
+  ],
+  "authorization_grant_profiles_supported": [
+    "urn:ietf:params:oauth:grant-profile:wag"
+  ]
+}
+```
+
+When a client presents an RFC 7523 `POST /oauth/token` request (`Content-Type: application/x-www-form-urlencoded`):
+
+```http
+POST /oauth/token HTTP/1.1
+Host: auth.provider.example
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=<oauth-wag+jwt>&resource=https%3A%2F%2Fmcp.provider.example%2Fmcp&scope=logs%3Aread
+```
+
+## 4. Verification checklist for your Authorization Server
+
+Follow these checks in order before issuing a bearer access token:
+
+1. **Allow client-free RFC 7523 exchange:** WAG token requests do not require `client_id` or client authentication.
+2. **Match exactly one registered issuer:** Decode `iss` (unverified) and match it to a single customer tenant's trusted issuer registration. Reject unknown or ambiguous issuers with `400 invalid_grant`.
+3. **Verify header and signature:** Enforce `typ === "oauth-wag+jwt"` and `alg === "ES256"`. Verify the signature using only the public `P-256` keys fetched from that registration's verified `jwks_uri`.
+4. **Verify audience, lifetime, and account binding:** Check `aud` equals your Authorization Server issuer URL (accept both single string and 1-element string array for broad WAG interop). Enforce `nbf` and `exp` with bounded clock skew (`<= 60s`) and a maximum assertion lifetime (`<= 900s`). If your tenant configured `aud_tenant`, reject missing or mismatched values.
+5. **Enforce atomic `jti` replay protection:** Record `(issuer_registration_id, jti)` atomically until `exp` and reject duplicates with `400 invalid_grant`.
+6. **Key accounts on `(issuer_registration_id, sub)`:** Treat `sub` as opaque and immutable; never key identities or authorization rules on `nickname`. Record `ar_steward` in your audit logs if you want accountable human attribution alongside the workload subject.
+7. **Issue a short-lived token with no `refresh_token`:** Return `access_token`, `token_type: "Bearer"`, `expires_in` (for example `300` seconds), and `scope`. Never return a `refresh_token` for a WAG grant; clients renew by minting a fresh WAG.
+
+```json
+{
+  "access_token": "<short-lived-access-token>",
+  "token_type": "Bearer",
+  "expires_in": 300,
+  "scope": "logs:read"
+}
+```
+
+## 5. Comparing WAG, `auth.md` (ID-JAG), and Agent Identity Protocol
+
+Agent Registrar supports all three protocols because they solve different trust models:
+
+| Capability | Workload Authorization Grant (WAG) | `auth.md` (ID-JAG) | Agent Identity Protocol (AIP `v2.4.0`) |
+| :--- | :--- | :--- | :--- |
+| Primary trust model | Pre-registered org-trusted Workload IdP for autonomous agents | Human-delegated enterprise SSO / `auth.md` | Permissionless open-web agent signup and Day-2 login |
+| Admin pre-registration | Required (customer registers `iss` URL in your AS) | Issuer allowlist (`trusted_issuers`) | None required (provider lists trusted brokers in `issuer_allowlist`) |
+| Discovery endpoints | RFC 9728 PRM + RFC 8414 (`authorization_grant_profiles_supported`) | RFC 9728 PRM + RFC 8414 `agent_auth` | `GET /.well-known/agent-signup.json` |
+| Token format & algorithm | `oauth-wag+jwt` (`ES256`, 45s TTL) | `oauth-id-jag+jwt` (`ES256`, 300s TTL) | `agent-id+jwt` (`EdDSA` / `Ed25519`, 300s signup / 120s login) |
+| Issuer URL (`iss`) | Per-org `https://agentregistrar.dev/issuers/<org_id>` | Shared `https://agentregistrar.dev` | Shared `https://agentregistrar.dev` |
+| Subject (`sub`) | Immutable agent WIMSE URI (`.../agent/<agent_id>`) | Verified human owner id (`hum_...`) | Agent id (`agt_...`) + verified human claims |
+| Hash-pinned terms & receipts | Not part of WAG | Optional `op_tos_uri` hash; no signed receipts | Mandatory SHA-256 terms hash + optional Contract E/F receipts |
+| Guarded agent inbox | Available when agent calls Agent Registrar `/mcp` | Available | Built-in (`agent.email`) |
+| Best fit | Enterprise SaaS and internal MCP servers replacing static API keys for org agents | Services already running `auth.md` or WorkOS AuthKit | Open-web SaaS and APIs onboarding external developer agents without prior tenant setup |
+
+For per-request API identity on paid routes without an OAuth Authorization Server, see [Machine Payments Protocol (MPP)](/providers/mpp/).
+
+## Next steps
+
+- Operator setup for connecting Claude Managed Agents, Claude Tag, and `agentregistrar router`: [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/).
+- Full endpoint reference for `/issuers/:orgId/*`, `POST /api/broker/wag`, and `/api/oauth/token`: [Broker HTTP and OAuth](/reference/broker-http/).
+- Compare against [`auth.md` plug-in mode](/providers/auth-md/) or [Provider quickstart](/providers/quickstart/).

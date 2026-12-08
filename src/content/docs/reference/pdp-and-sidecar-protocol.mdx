@@ -2,8 +2,8 @@
 title: PDP and sidecar protocol
 description: Wire protocol reference for policy snapshots, signed agent and step-up JWTs, SQL and argument schemas, and Envoy ext_authz checks.
 audience: both
-verifiedAgainst: "cli 0.2.0, gateway-sidecar 0.1.0, 2026-12-07"
-lastUpdated: 2026-12-07
+verifiedAgainst: "cli 0.2.0, gateway-sidecar 0.1.0, draft-carleton-workload-authz-grant-02, 2026-12-08"
+lastUpdated: 2026-12-08
 sidebar:
   order: 4
 ---
@@ -15,6 +15,7 @@ This Layer 3 reference documents the policy distribution, JWT verification, SQL/
 `agentregistrar router` and `@agentregistrar/gateway-sidecar` fetch signed snapshots from `GET /api/pdp/v1/sync/snapshot` (supporting `If-None-Match` ETag polling) and verify the `ES256` JWS signature against `/.well-known/jwks.json`:
 
 - **Token header:** `typ: "ar-pdp-snapshot+jwt"`, `alg: "ES256"`, `kid` matching the active broker `P-256` key.
+- **Additive WAG fields:** Snapshots optionally carry `trusted_workload_issuers[]` (including `cached_jwks` public keys, `profile`, `tenant_claim_name`, `tenant_claim_value`, `subject_prefix`, `expected_aud_tenant`, `default_team_id`, `default_steward_human_id`, `allowed_scopes`), `gateway_resources[]` (registered gateway `resource_uri` values), and per-agent `external_issuer_id` and `external_sub`. Existing sidecars that ignore these fields remain backward-compatible.
 - **Snapshot freshness:** Sidecars fail closed when snapshot age exceeds `MAX_STALENESS_SECONDS` (default `60` seconds). Push invalidation via `POST /_sidecar/invalidate` (or `POST /_router/invalidate`) verifies `X-AgentRegistrar-Signature: v1=<hex>` HMAC-SHA256 over `${timestamp}.${rawBody}` within `INVALIDATE_MAX_SKEW_SECONDS` (`300` seconds).
 
 ## Agent identification and step-up tokens
@@ -24,9 +25,62 @@ This Layer 3 reference documents the policy distribution, JWT verification, SQL/
 | **Client route (`mode_a`)** | `/a/<agent_id>/<server>` | Extracted from `x-ar-original-path` or `x-ar-request-path`. |
 | **JWT actor claim (`mode_b`)** | `act.sub` or `agent_id` | Corporate IdP OAuth 2.0 Token Exchange (RFC 8693) claim forwarded via `x-ar-act-sub`, `x-ar-agent-claim`, or `x-ar-jwt-actor`. |
 | **Signed agent token (`mode_c`)** | `X-Agent-Token` (`ES256`, `typ: "ar-agent+jwt"`) | Short-lived (`60-3600`s, default `300`s) token binding `agent_id`, `org_id`, `owner_type`, and `steward_sub`. |
+| **Workload Authorization Grant (`mode_d_wag`)** | `Authorization: Bearer <jwt>` (`ar-gw-access+jwt` or direct `oauth-wag+jwt` / Claude Tag WAG) | Verified offline against Agent Registrar `ES256` JWKS (Path D1) or `snapshot.trusted_workload_issuers[].cached_jwks` (Path D2). Emits `x-ar-external-iss` and `x-ar-external-sub` attribution headers alongside `x-ar-agent-id` and `x-ar-steward-sub`. |
 | **Step-up token** | `X-Stepup-Token` (`ES256`, `typ: "ar-stepup+jwt"`) | Short-lived (`60-300`s, default `180`s) approval token bound to `agent_id`, `target_slug`, `tools`, `args_hash` (SHA-256 of canonical call arguments), and `sub` (`caller_sub`). |
 
 Conflicting agent identity signals in the same request fail closed with `agent_identity_mismatch`.
+
+## Mode D: Workload Authorization Grant and gateway access tokens
+
+When Mode A, B, and C signals are absent (or when an inbound `Authorization: Bearer <jwt>` carries `typ: "ar-gw-access+jwt"`, `typ: "oauth-wag+jwt"`, or a registered trusted workload issuer), the hosted PDP, `agentregistrar router`, and `@agentregistrar/gateway-sidecar` evaluate **Mode D (`propagation_mode: "mode_d_wag"`)**:
+
+- **Path D1 (Agent Registrar gateway access token, `ar-gw-access+jwt`):** Minted by `POST /api/oauth/token` after verifying an inbound WAG for a registered Organization gateway `resource_uri`. Verified offline against Agent Registrar's `ES256` JWKS; enforces `org_id === snapshot.org.id`, `aud` matching the gateway's `resource_uri` (when configured), and `agent.status === "active"` in the current snapshot so revoking the agent blocks in-flight tokens on snapshot refresh or invalidation.
+- **Path D2 (Direct inbound WAG, such as Claude Tag Gateway mode):** Matches `iss` plus any configured `tenant_claim_name`/`tenant_claim_value`, `subject_prefix`, and `expected_aud_tenant` against `snapshot.trusted_workload_issuers`, verifies `ES256` signature offline via `cached_jwks` (with bounded live JWKS refresh on unknown `kid` where network egress is enabled), checks `aud` and `exp`, and resolves `(external_issuer_id, external_sub)` to the matching snapshot agent. If the external subject is unseen and `auto_provision_agents === true`, evaluates fail-closed in read-safe mode under `default_team_id`, `default_steward_human_id`, and Organization ceilings until synced. Revoked agents fail closed immediately (`403 agent_revoked`).
+- **Sanitized audit:** Recorded `decision_events` tag `propagation_mode: "mode_d_wag"` and include `agent_id` and `steward_sub` while keeping zero raw JWTs, zero tool arguments, and zero SQL text.
+
+### `agentgateway` Mode D route with RFC 9728 metadata
+
+Serve `/.well-known/oauth-protected-resource` pointing `authorization_servers` to `https://agentregistrar.dev` alongside `extAuthz` to protect internal MCP servers for Claude Managed Agents and Claude Tag:
+
+```yaml
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+gateways:
+  default:
+    port: 3000
+    protocol: HTTP
+
+routes:
+  - name: mcp-protected-resource-metadata
+    gateways:
+      - default
+    matches:
+      - path:
+          exact: "/.well-known/oauth-protected-resource"
+    policies:
+      directResponse:
+        status: 200
+        body: '{"resource":"https://gw.acme.internal/mcp","authorization_servers":["https://agentregistrar.dev"],"bearer_methods_supported":["header"]}'
+  - name: mcp-target-mode-d-wag
+    gateways:
+      - default
+    matches:
+      - path:
+          prefix: "/mcp"
+    policies:
+      extAuthz:
+        host: 127.0.0.1:4101
+        failureMode: deny
+        includeRequestHeaders:
+          - "authorization"
+          - "x-stepup-token"
+          - "mcp-session-id"
+        protocol:
+          grpc: {}
+      mcpAuthorization:
+        rules:
+          - require: 'extauthz.agent_status == "active"'
+          - allow: 'mcp.tool.name in extauthz.allowed_tools'
+```
 
 ## SQL, argument, and Shadow Mode policy schemas
 
@@ -121,6 +175,7 @@ routes:
 
 ## Related
 
-- [Broker HTTP and OAuth](/reference/broker-http/): `/api/pdp/v1/*` and `/api/org/v1/*` endpoints.
+- [Broker HTTP and OAuth](/reference/broker-http/): `/api/pdp/v1/*`, `/api/org/v1/*`, `/issuers/:orgId/*`, and WAG OAuth endpoints.
+- [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/): operator guide for Claude Managed Agents, Claude Tag, and Mode D gateways.
 - [Error codes](/reference/error-codes/): canonical decision and HTTP error codes.
 - [Gateway integration kits](/mcp-gateways/gateway-integrations/): operator setup for `agentregistrar gateway eject`.

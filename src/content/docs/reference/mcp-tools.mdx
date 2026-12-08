@@ -1,17 +1,17 @@
 ---
 title: MCP server and tools
-description: All eight broker MCP tools with input and output schemas, annotations, side effects, retry rules, errors, and static resources.
+description: All nine broker MCP tools with input and output schemas, annotations, side effects, retry rules, errors, and static resources.
 audience: both
-verifiedAgainst: "spec v2.4.0, mcp 1.2.0, 2026-12-05"
+verifiedAgainst: "spec v2.4.0, mcp 1.2.0, draft-carleton-workload-authz-grant-02, 2026-12-08"
 sidebar:
   order: 2
 ---
 
-The broker exposes eight tools over the Model Context Protocol (MCP) at
-`https://agentregistrar.dev/mcp`: five identity tools (`identity_whoami`,
-`identity_signup`, `identity_login`, `identity_record_signup`, `identity_attest`)
-and three inbox tools (`inbox_read`, `inbox_reply`, `inbox_draft`). This page is
-the schema and behavior lookup table.
+The broker exposes nine tools over the Model Context Protocol (MCP) at
+`https://agentregistrar.dev/mcp`: six identity tools (`identity_whoami`,
+`identity_signup`, `identity_login`, `identity_record_signup`, `identity_attest`,
+`identity_wag`) and three inbox tools (`inbox_read`, `inbox_reply`, `inbox_draft`).
+This page is the schema and behavior lookup table.
 
 For the transport and OAuth 2.1 flow that issues bearer tokens, see [Broker HTTP
 and OAuth](/reference/broker-http/). For the complete error catalog, see [Error
@@ -20,9 +20,7 @@ codes](/reference/error-codes/).
 ## Endpoint and discovery
 
 - **URL:** `https://agentregistrar.dev/mcp` (Streamable HTTP, JSON-RPC 2.0).
-- **Auth:** OAuth 2.1 bearer access token (`mca_...`), sent as `Authorization:
-  Bearer`. The token is bound to one verified human owner and one active agent
-  sub-identity selected or created during OAuth consent.
+- **Auth:** OAuth 2.1 bearer access token (`mca_...`) obtained via interactive PKCE consent or inbound WAG RFC 7523 `jwt-bearer` exchange, sent as `Authorization: Bearer`. The token is bound to one verified human owner (or accountable Maintainer for federated Service agents) and one active agent sub-identity.
 - **Transport:** One stateless handler per request. No session id is required,
   and `POST` is the only method the tool flow needs.
 - **`initialize`:** Reports `serverInfo.name` `agentregistrar`, version
@@ -30,7 +28,7 @@ codes](/reference/error-codes/).
   instructions below.
 - **Discovery manifests:** `/.well-known/mcp.json` and
   `/.well-known/mcp/server-card.json` expose `title` `"Agent Registrar"`.
-- **`tools/list`:** Returns eight tools.
+- **`tools/list`:** Returns nine tools.
 - **`resources/list`:** Returns four static `text/markdown` resources.
 
 ```bash
@@ -137,6 +135,7 @@ Parse `content[0].text` as JSON before reading `error.code`. `code`,
 | [`identity_login`](#identity_login) | Identity | `false` | `false` | `false` | `true` | yes |
 | [`identity_record_signup`](#identity_record_signup) | Identity | `false` | `false` | `true` | `true` | yes |
 | [`identity_attest`](#identity_attest) | Identity | `false` | `false` | `false` | `false` | yes |
+| [`identity_wag`](#identity_wag) | Identity | `false` | `false` | `false` | `false` | yes |
 | [`inbox_read`](#inbox_read) | Inbox | `true` | `false` | `true` | `false` | no |
 | [`inbox_reply`](#inbox_reply) | Inbox | `false` | `false` | `false` | `true` | no |
 | [`inbox_draft`](#inbox_draft) | Inbox | `false` | `false` | `false` | `true` | no |
@@ -502,6 +501,58 @@ Input:
 {
   "audience": "https://api.example.com",
   "ttl_seconds": 300
+}
+```
+
+## identity_wag
+
+Title: "Mint Workload Authorization Grant". Mints a 45-second `ES256`
+`oauth-wag+jwt` assertion signed by the active agent's dedicated Organization
+WAG issuer (`https://agentregistrar.dev/issuers/<org_id>`) so the agent can
+exchange it via RFC 7523 `jwt-bearer` at Datadog, PostHog, or any WAG-enabled
+Authorization Server without static API keys. See [Workload Authorization Grant
+(WAG)](/mcp-gateways/workload-authorization-grant/) and [Accept Workload
+Authorization Grants](/providers/wag/).
+
+### `identity_wag` inputs
+
+| Field | Type | Required | Rule |
+| :--- | :--- | :-: | :--- |
+| `audience` | string | yes | Target Authorization Server issuer URL (`https://...`, no query or fragment, SSRF-safe host). |
+| `resource` | string | no | Optional RFC 8707 target MCP resource URI. |
+| `scope` | string | no | Optional space-delimited scopes, intersected against agent, Team, and Organization ceilings. |
+| `aud_tenant` | string | no | Optional target account or workspace binding claim (`aud_tenant`). |
+
+### `identity_wag` result
+
+Returned as both JSON text and `structuredContent`:
+
+| Key | Type | Meaning |
+| :--- | :--- | :--- |
+| `assertion` | string | Signed 45-second `ES256` `oauth-wag+jwt` compact JWS. |
+| `token_type` | string | `"urn:ietf:params:oauth:token-type:wag"`. |
+| `iss` | string | Organization WAG issuer URL (`https://agentregistrar.dev/issuers/<org_id>`). |
+| `sub` | string | Immutable agent WIMSE URI (`wimse://agentregistrar.dev/issuers/<org_id>/agent/<agent_id>`). |
+| `aud` | string | Target Authorization Server issuer URL. |
+| `jti` | string | Unique assertion identifier (`wag_...`). |
+| `expires_in` | integer | Assertion lifetime in seconds (`45`). |
+| `exp` | integer | Expiration timestamp in Unix seconds. |
+
+**Side effects:** appends one metadata-only row to `wag_issuance_events` (never
+stores the raw JWT). **Retry:** safe to call again for a fresh 45-second grant
+(`idempotentHint: false`).
+**Errors:** `agent_revoked`, `human_suspended`, `invalid_audience`,
+`internal_error` (retryable).
+
+### `identity_wag` example
+
+Input:
+
+```json
+{
+  "audience": "https://auth.datadoghq.com",
+  "resource": "https://mcp.datadoghq.com/mcp",
+  "scope": "logs:read metrics:read"
 }
 ```
 
