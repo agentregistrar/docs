@@ -131,7 +131,7 @@ export function buildDocsJsonLd(input: BuildDocsJsonLdInput): JsonLdNode[] {
     url: `${origin}/`,
     logo: {
       "@type": "ImageObject",
-      url: `${origin}/apple-icon.png`,
+      url: `${origin}/icon-512.png`,
     },
   };
   const author = {
