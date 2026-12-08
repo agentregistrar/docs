@@ -1,6 +1,6 @@
 # Express provider example
 
-A minimal Express 5 service that publishes brokered agent signup discovery and
+A minimal Express 5 service that publishes direct agent signup discovery and
 accepts a signed Agent Identity assertion.
 
 ## Routes

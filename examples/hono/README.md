@@ -1,6 +1,6 @@
 # Hono provider example
 
-A minimal Hono service, served by `@hono/node-server`, that publishes brokered
+A minimal Hono service, served by `@hono/node-server`, that publishes direct
 agent signup discovery and accepts a signed Agent Identity assertion. The Hono
 app is exported separately so the routing can be moved to another Hono runtime.
 

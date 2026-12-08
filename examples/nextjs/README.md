@@ -1,6 +1,6 @@
 # Next.js App Router provider example
 
-A minimal Next.js App Router service that publishes brokered agent signup
+A minimal Next.js App Router service that publishes direct agent signup
 discovery and accepts a signed Agent Identity assertion.
 
 ## Routes

@@ -153,7 +153,7 @@ Markdown for agents. The surface is:
 Published skills:
 
 - `install-agent-identity` - connect a harness via OAuth 2.1, bind an agent
-  sub-identity during consent, complete a brokered signup, and read the inbox.
+  sub-identity during consent, complete a direct agent signup, and read the inbox.
 - `implement-agent-identity` - publish identity-only discovery with optional
   attestation, verify assertions, return stable errors, and issue a Contract E
   receipt.

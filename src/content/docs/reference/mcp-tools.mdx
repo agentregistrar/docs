@@ -200,7 +200,7 @@ Example result (synthetic values):
 
 ## identity_signup
 
-Title: "One-call brokered service signup". Completes the brokered identity half
+Title: "One-call direct service signup". Completes the identity half
 of signup in one call: fetches discovery and the provider-hosted `terms.url`,
 hashes the exact UTF-8 bytes of the terms, verifies any optional provider
 verification credential under the human owner's trust policy, records the
@@ -322,7 +322,7 @@ never sees the provider's response or credentials.
 
 ## identity_login
 
-Title: "Day-2 brokered service login". Separates operational re-authentication
+Title: "Day-2 direct service login". Separates operational re-authentication
 from legal first-time signup for services that publish optional
 `endpoints.agent_login`. Fetches discovery, checks the human owner's per-service
 re-login policy, checks whether terms drifted since the agent's last

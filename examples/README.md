@@ -1,6 +1,6 @@
 # Provider examples
 
-These examples show the three HTTP routes a provider hosts for brokered agent
+These examples show the three HTTP routes a provider hosts for direct agent
 signup and optional Day-2 re-login (`v2.2.0`):
 
 1. `GET /.well-known/agent-signup.json` serves the identity-only discovery

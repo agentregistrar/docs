@@ -1,7 +1,7 @@
 # Cloudflare Workers provider example
 
 A minimal Cloudflare Workers service using native `fetch` and Web Crypto. It
-publishes brokered agent signup discovery and accepts a signed Agent Identity
+publishes direct agent signup discovery and accepts a signed Agent Identity
 assertion. `jose` runs on Workers without Node compatibility flags.
 
 ## Routes
