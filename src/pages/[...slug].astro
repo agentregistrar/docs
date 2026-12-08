@@ -14,6 +14,7 @@ import {
   withBase,
 } from "@cloudflare/nimbus-docs/runtime";
 import { components } from "../components";
+import { buildDocsJsonLd } from "../lib/json-ld";
 
 export const prerender = true;
 export const getStaticPaths = getDocsStaticPaths;
@@ -62,107 +63,23 @@ const bodyHasH1 = (() => {
 
 const siteOrigin = (Astro.site?.origin ?? "https://agentregistrar.dev").replace(/\/$/, "");
 const baseUrl = import.meta.env.BASE_URL;
-const docsHomeUrl = `${siteOrigin}${withBase("/", baseUrl)}`;
-const faqUrl = `${siteOrigin}${withBase("/faq/", baseUrl)}`;
-const pageUrl = `${siteOrigin}${withBase(currentSlug === "/" ? "/" : `${currentSlug}/`, baseUrl)}`;
+const imageUrl =
+  typeof socialImage === "string" && socialImage.length > 0
+    ? /^https?:\/\//i.test(socialImage)
+      ? socialImage
+      : `${siteOrigin}${withBase(socialImage, baseUrl)}`
+    : undefined;
 
-function firstFaqParagraph(body: string | undefined): string {
-  if (!body) return "";
-  const paragraphs = body
-    .replace(/\r\n?/g, "\n")
-    .split(/\n\s*\n/)
-    .map((block) => block.trim())
-    .filter((block) => block && !block.startsWith("#") && !block.startsWith("import ") && !block.startsWith("```"));
-  if (paragraphs.length === 0) return "";
-  return paragraphs[0]
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/\*([^*]+)\*/g, "$1")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-const isFaqLeaf =
-  currentSlug.startsWith("/faq/") && currentSlug !== "/faq" && currentSlug !== "/faq/";
-const isMcpGatewaysLeaf =
-  currentSlug.startsWith("/mcp-gateways/") &&
-  currentSlug !== "/mcp-gateways" &&
-  currentSlug !== "/mcp-gateways/";
-const mcpGatewaysUrl = `${siteOrigin}${withBase("/mcp-gateways/", baseUrl)}`;
-
-const faqJsonLd: Array<Record<string, unknown>> = [];
-if (isFaqLeaf) {
-  const answerText = firstFaqParagraph(entry.body) || entry.data.description || "";
-  faqJsonLd.push(
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: [
-        {
-          "@type": "Question",
-          name: entry.data.title,
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: answerText,
-          },
-        },
-      ],
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Docs", item: docsHomeUrl },
-        { "@type": "ListItem", position: 2, name: "FAQ", item: faqUrl },
-        { "@type": "ListItem", position: 3, name: entry.data.title, item: pageUrl },
-      ],
-    },
-  );
-} else if (currentSlug === "/faq" || currentSlug === "/faq/") {
-  faqJsonLd.push({
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Docs", item: docsHomeUrl },
-      { "@type": "ListItem", position: 2, name: "FAQ", item: faqUrl },
-    ],
-  });
-} else if (isMcpGatewaysLeaf) {
-  faqJsonLd.push(
-    {
-      "@context": "https://schema.org",
-      "@type": "TechArticle",
-      headline: entry.data.title,
-      description: entry.data.description,
-      url: pageUrl,
-      inLanguage: "en",
-      publisher: {
-        "@type": "Organization",
-        name: "Agent Registrar",
-        url: siteOrigin,
-      },
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Docs", item: docsHomeUrl },
-        { "@type": "ListItem", position: 2, name: "Team MCP", item: mcpGatewaysUrl },
-        { "@type": "ListItem", position: 3, name: entry.data.title, item: pageUrl },
-      ],
-    },
-  );
-} else if (currentSlug === "/mcp-gateways" || currentSlug === "/mcp-gateways/") {
-  faqJsonLd.push({
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Docs", item: docsHomeUrl },
-      { "@type": "ListItem", position: 2, name: "Team MCP", item: mcpGatewaysUrl },
-    ],
-  });
-}
+const pageJsonLd = buildDocsJsonLd({
+  currentSlug,
+  title: entry.data.title,
+  description: entry.data.description,
+  body: entry.body,
+  siteOrigin,
+  baseUrl,
+  imageUrl,
+  lastUpdated,
+});
 ---
 
 <DocsLayout
@@ -187,7 +104,7 @@ if (isFaqLeaf) {
   entryId={entry.id}
   bodyHasH1={bodyHasH1}
   canonicalUrl={entry.data.canonicalUrl}
-  jsonLd={faqJsonLd}
+  jsonLd={pageJsonLd}
 >
   <Content components={components} />
 </DocsLayout>
