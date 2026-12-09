@@ -201,24 +201,33 @@ Use the exact URL above with no trailing slash, and never add a static `Authoriz
     On a headless host, pass `--code <authorization-code>` to `openclaw mcp login agentregistrar`. Confirm the server is connected and listing tools with `openclaw mcp doctor --probe`.
   </TabItem>
   <TabItem label="Hermes">
-    Add `agentregistrar` under `mcp_servers` in `~/.hermes/config.yaml`:
+    Install the plugin from the Hermes catalog:
+
+    ```bash
+    hermes plugins install agentregistrar
+    hermes mcp login agentregistrar
+    hermes mcp test agentregistrar
+    ```
+
+    Or add `agentregistrar` under `mcp_servers` in the active profile's `config.yaml`:
 
     ```yaml
     mcp_servers:
       agentregistrar:
         url: "https://agentregistrar.dev/mcp"
         auth: oauth
+        trust: untrusted
         enabled: true
     ```
 
-    Authenticate in your browser (or reload active servers inside an open Hermes session with `/reload-mcp`):
+    Then authenticate in your browser (or reload active servers inside an open Hermes session with `/reload-mcp`):
 
     ```bash
     hermes mcp login agentregistrar
     hermes mcp test agentregistrar
     ```
 
-    Hermes caches OAuth tokens in `~/.hermes/mcp-tokens/agentregistrar.json` and prefixes the server's tools with `mcp__agentregistrar__`.
+    Hermes caches OAuth tokens per profile and prefixes the server's tools with `mcp__agentregistrar__`. Marking the server `trust: untrusted` keeps Hermes's approval prompt active for non-read-only tool calls.
   </TabItem>
   <TabItem label="Cline">
     Open the Cline panel, click the **MCP Servers** icon, select **Configure > Configure MCP Servers** (or edit `~/.cline/data/settings/cline_mcp_settings.json` directly), and add `agentregistrar` with `"type": "streamableHttp"`:
