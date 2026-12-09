@@ -1,8 +1,8 @@
 ---
 title: PDP and sidecar protocol
-description: Wire protocol reference for policy snapshots, signed agent and step-up JWTs, SQL and argument schemas, and Envoy ext_authz checks.
+description: Wire protocol reference for policy snapshots, WAG and RFC 9068 access tokens, step-up JWTs, SQL and argument schemas, and Envoy ext_authz checks.
 audience: both
-verifiedAgainst: "cli 0.4.1, gateway-sidecar 0.2.1, draft-carleton-workload-authz-grant-02, 2026-12-08"
+verifiedAgainst: "cli 0.5.0, gateway-sidecar 0.3.0, wag 0.2.0, draft-carleton-workload-authz-grant-02, 2026-12-09"
 sidebar:
   order: 4
 ---
@@ -23,19 +23,18 @@ This Layer 3 reference documents the policy distribution, JWT verification, SQL/
 | :--- | :--- | :--- |
 | **Client route (`mode_a`)** | `/a/<agent_id>/<server>` | Extracted from `x-ar-original-path` or `x-ar-request-path`. |
 | **JWT actor claim (`mode_b`)** | `act.sub` or `agent_id` | Corporate IdP OAuth 2.0 Token Exchange (RFC 8693) claim forwarded via `x-ar-act-sub`, `x-ar-agent-claim`, or `x-ar-jwt-actor`. |
-| **Signed agent token (`mode_c`)** | `X-Agent-Token` (`ES256`, `typ: "ar-agent+jwt"`) | Short-lived (`60-3600`s, default `300`s) token binding `agent_id`, `org_id`, `owner_type`, and `steward_sub`. |
-| **Workload Authorization Grant (`mode_d_wag`)** | `Authorization: Bearer <jwt>` (`ar-gw-access+jwt` or direct `oauth-wag+jwt` / Claude Tag WAG) | Verified offline against Agent Registrar `ES256` JWKS (Path D1) or `snapshot.trusted_workload_issuers[].cached_jwks` (Path D2). Emits `x-ar-external-iss` and `x-ar-external-sub` attribution headers alongside `x-ar-agent-id` and `x-ar-steward-sub`. |
+| **Workload Authorization Grant (`mode_d_wag`)** | `Authorization: Bearer <jwt>` (RFC 9068 `at+jwt` or direct `oauth-wag+jwt` / Claude Tag WAG) | Verified offline via `@agentregistrar/wag` (`0.2.0`) against Agent Registrar `ES256` JWKS (Path D1) or `snapshot.trusted_workload_issuers[].cached_jwks` (Path D2). Emits `x-ar-external-iss` and `x-ar-external-sub` attribution headers alongside `x-ar-agent-id` and `x-ar-steward-sub`. |
 | **Step-up token** | `X-Stepup-Token` (`ES256`, `typ: "ar-stepup+jwt"`) | Short-lived (`60-300`s, default `180`s) approval token bound to `agent_id`, `target_slug`, `tools`, `args_hash` (SHA-256 of canonical call arguments), and `sub` (`caller_sub`). |
 
 Conflicting agent identity signals in the same request fail closed with `agent_identity_mismatch`.
 
 ## Mode D: Workload Authorization Grant and gateway access tokens
 
-When Mode A, B, and C signals are absent (or when an inbound `Authorization: Bearer <jwt>` carries `typ: "ar-gw-access+jwt"`, `typ: "oauth-wag+jwt"`, or a registered trusted workload issuer), the hosted PDP, `agentregistrar router`, and `@agentregistrar/gateway-sidecar` evaluate **Mode D (`propagation_mode: "mode_d_wag"`)**:
+When Mode A and B signals are absent (or when an inbound `Authorization: Bearer <jwt>` carries an Agent Registrar-issued RFC 9068 `typ: "at+jwt"`, `typ: "oauth-wag+jwt"`, or a registered trusted workload issuer), the hosted PDP, `agentregistrar router`, and `@agentregistrar/gateway-sidecar` evaluate **Mode D (`propagation_mode: "mode_d_wag"`)**:
 
-- **Path D1 (Agent Registrar gateway access token, `ar-gw-access+jwt`):** Minted by `POST /api/oauth/token` after verifying an inbound WAG for a registered Organization gateway `resource_uri`. Verified offline against Agent Registrar's `ES256` JWKS; enforces `org_id === snapshot.org.id`, `aud` matching the gateway's `resource_uri` (when configured), and `agent.status === "active"` in the current snapshot so revoking the agent blocks in-flight tokens on snapshot refresh or invalidation.
-- **Path D2 (Direct inbound WAG, such as Claude Tag Gateway mode):** Matches `iss` plus any configured `tenant_claim_name`/`tenant_claim_value`, `subject_prefix`, and `expected_aud_tenant` against `snapshot.trusted_workload_issuers`, verifies `ES256` signature offline via `cached_jwks` (with bounded live JWKS refresh on unknown `kid` where network egress is enabled), checks `aud` and `exp`, and resolves `(external_issuer_id, external_sub)` to the matching snapshot agent. If the external subject is unseen and `auto_provision_agents === true`, evaluates fail-closed in read-safe mode under `default_team_id`, `default_steward_human_id`, and Organization ceilings until synced. Revoked agents fail closed immediately (`403 agent_revoked`).
-- **Sanitized audit:** Recorded `decision_events` tag `propagation_mode: "mode_d_wag"` and include `agent_id` and `steward_sub` while keeping zero raw JWTs, zero tool arguments, and zero SQL text.
+- **Path D1 (RFC 9068 gateway access token, `at+jwt`):** Minted by `POST /api/oauth/token` after verifying an inbound WAG for a registered Organization gateway `resource_uri`. Carries standard RFC 9068 claims (`iss`, `sub`, `aud`, `jti`, `iat`, `nbf`, `exp`, `scope`, `act`) plus `org_id`, optional `team_id`, `maintainer_sub`, and `external_iss`/`external_sub`. Verified offline via `@agentregistrar/wag` `verifyAccessToken` against Agent Registrar's `ES256` JWKS; enforces `org_id === snapshot.org.id`, `aud` matching the gateway's `resource_uri` (when configured), and `agent.status === "active"` in the current snapshot so revoking the agent blocks in-flight tokens on snapshot refresh or invalidation. Only `at+jwt` tokens whose `iss` matches the Agent Registrar broker route to Path D1 (corporate human IdP `at+jwt` tokens pass through to Mode A/B).
+- **Path D2 (Direct inbound WAG, such as Claude Tag Gateway mode):** Matches exact `iss` plus any configured `tenant_claim_name`/`tenant_claim_value`, `subject_prefix`, and `expected_aud_tenant` against `snapshot.trusted_workload_issuers` (shared issuers such as `https://identity.anthropic.com/agents` fail closed without tenant or prefix scoping), verifies multi-algorithm asymmetric signatures (`ES256`, `ES384`, `RS256`, `PS256`, `EdDSA`) offline via `cached_jwks` (with bounded live JWKS refresh on unknown `kid` where network egress is enabled), rejects JWS `crit` headers, checks `aud` and `exp`, and resolves `(external_issuer_id, external_sub)` to the matching snapshot agent. If the external subject is unseen and `auto_provision_agents === true`, evaluates fail-closed in read-safe mode under `default_team_id`, `default_steward_human_id`, and Organization ceilings until synced. Revoked agents fail closed immediately (`403 agent_revoked`).
+- **Sanitized audit:** Recorded `decision_events` tag `propagation_mode: "mode_d_wag"` and include `agent_id` and maintainer attribution while keeping zero raw JWTs, zero tool arguments, and zero SQL text.
 
 ### `agentgateway` Mode D route with RFC 9728 metadata
 
@@ -146,8 +145,6 @@ routes:
         host: 127.0.0.1:4101
         failureMode: deny
         includeRequestHeaders:
-          - "x-agent-id"
-          - "x-agent-token"
           - "x-stepup-token"
           - "mcp-session-id"
         protocol:

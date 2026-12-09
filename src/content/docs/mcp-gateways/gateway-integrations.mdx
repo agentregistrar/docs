@@ -33,7 +33,7 @@ The generated bundle:
 
 Configure your Bedrock AgentCore Gateway request interceptor to call `/api/pdp/v1/decisions/evaluate` (or your in-VPC sidecar at `http://127.0.0.1:4100/v1/decisions/evaluate`), inspect `decision`, enforce `allowed_tools` / `sql_policy` / `argument_rules`, and reject requests fail-closed unless `decision === "allow"`.
 
-For exact `agentgateway` YAML templates, Bedrock interceptor payloads, `ext_authz` headers, `act.sub` / `X-Agent-Token` / `X-Stepup-Token` JWT schemas, and sidecar gRPC contracts, see [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/).
+For exact `agentgateway` YAML templates, Bedrock interceptor payloads, `ext_authz` headers, `act.sub` / WAG `oauth-wag+jwt` / RFC 9068 `at+jwt` / `X-Stepup-Token` JWT schemas, and sidecar gRPC contracts, see [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/).
 
 ## Verify
 

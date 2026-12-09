@@ -2,7 +2,7 @@
 title: Workload Authorization Grant (WAG) SDK
 description: Implement the OAuth Workload Authorization Grant in TypeScript with @agentregistrar/wag across all four WAG roles, and integrate Agent Registrar issuers.
 audience: both
-verifiedAgainst: "draft-carleton-workload-authz-grant-02, @agentregistrar/wag@0.2.0, @agentregistrar/provider@0.4.0, spec v2.4.0, 2026-12-08"
+verifiedAgainst: "draft-carleton-workload-authz-grant-02, @agentregistrar/wag@0.2.0, @agentregistrar/provider@0.5.0, spec v2.4.0, 2026-12-09"
 sidebar:
   label: WAG SDK (oauth-wag+jwt)
   order: 10
@@ -473,12 +473,10 @@ Agent Registrar mints 45-second `ES256` `oauth-wag+jwt` assertions via `POST /ap
 | `tenant` | Claims | Standard WAG | Organization UUID (`<org_id>`) |
 | `aud_tenant` | Claims | Standard WAG | Optional target account or workspace binding when configured by the customer |
 | `roles` | Claims | Extension | Array of Team slugs the agent belongs to (for RBAC / scope mapping) |
-| `agent_id` | Claims | Extension | Agent Registrar agent identifier (`agt_...`) |
-| `platform` | Claims | Extension | `"agentregistrar"` |
-| `ar_steward` | Claims | Extension | Accountable human owner or Maintainer identifier for audit attribution |
+| `maintainer` | Claims | Extension | Accountable human owner or Maintainer identifier for audit attribution |
 
 <Aside type="tip" title="Using @agentregistrar/provider alongside WAG">
-`@agentregistrar/wag` intentionally stays 100% standards-based (`oauth-wag+jwt` and RFC 9068 `at+jwt`). If your service also accepts Agent Identity Protocol signups or verifies Agent Registrar's internal 5-minute `ar-gw-access+jwt` gateway access tokens (`verifyGatewayAccessToken`), use [`@agentregistrar/provider`](/providers/sdk/) (`0.4.0` or newer).
+`@agentregistrar/wag` (`v0.2.0`) handles all standards-based WAG (`oauth-wag+jwt`) and RFC 9068 access token (`at+jwt`) signing and verification, including Agent Registrar's 5-minute `at+jwt` gateway access tokens (`verifyAccessToken` / `createAccessTokenVerifier`). If your service also accepts open-web Agent Identity Protocol (`agent-id+jwt`) signups and Contract E/F signup receipts, use [`@agentregistrar/provider`](/providers/sdk/) alongside `@agentregistrar/wag`.
 </Aside>
 
 ## Choosing between WAG, `auth.md`, and Agent Identity Protocol

@@ -2,7 +2,7 @@
 title: Error codes
 description: Canonical error catalog across discovery validation, MCP transport, MCP tools, provider HTTP, OAuth, and MCP gateway policy.
 audience: both
-verifiedAgainst: "spec v2.4.0, mcp 1.4.0, draft-carleton-workload-authz-grant-02, 2026-12-08"
+verifiedAgainst: "spec v2.4.0, mcp 1.4.0, draft-carleton-workload-authz-grant-02, wag 0.2.0, 2026-12-09"
 sidebar:
   order: 5
 ---
@@ -261,27 +261,26 @@ Endpoints under `/api/pdp/v1/*` distinguish policy evaluation outcomes (`reason_
 | :--- | :--- | :-: | :--- | :--- |
 | `allowed` | `allow` | `200` | Policy checks passed across all four layers (and Step-up approval if required). | Forward the MCP request to the upstream MCP server. |
 | `missing_human_identity` | `deny` | `403` | `caller_sub` (`x-ar-human-sub`) is missing or empty. | Ensure the Gateway authenticates the human caller and forwards `x-ar-human-sub`. |
-| `missing_agent_identity` | `deny` | `403` | No agent identifier was found in Client route, JWT actor claim, `X-Agent-Id`, or Signed agent token. | Configure Client route, JWT actor claim, or `X-Agent-Token` on the client or Gateway. |
+| `missing_agent_identity` | `deny` | `403` | No agent identifier was found in Client route, JWT actor claim, or Mode D WAG / `at+jwt` bearer token. | Configure Client route, JWT actor claim, or Mode D WAG auth on the client or Gateway. |
 | `agent_identity_mismatch` | `deny` | `403` | Multiple agent identity channels (or multiple JWT actor claim headers) disagree. | Send one consistent agent identity across all channels. |
-| `invalid_agent_token` | `deny` | `403` | `X-Agent-Token` failed signature, issuer, audience, expiry, Organization, or ownership validation. | Mint a fresh Signed agent token from the portal or CLI. |
 | `agent_not_found` | `deny` | `403` | Resolved agent does not exist in the Gateway's Organization snapshot. | Verify the agent ID belongs to the Organization and sync the snapshot. |
 | `agent_suspended` | `deny` | `403` | Resolved agent has status `suspended`. | Wait for an Organization or broker operator to reinstate the agent. |
 | `agent_revoked` | `deny` | `403` | Resolved agent has status `revoked`. | Stop using this agent; provision or bind a new active agent. |
 | `owner_mismatch` | `deny` | `403` | Caller is not the Personal agent owner, or is not in the Service agent's Team or Allowed callers list. | Add the caller to the Team or Allowed callers, or use the caller's own Personal agent. |
-| `missing_accountable_steward` | `deny` | `403` | Service agent lacks an active Maintainer (`steward_sub`) or valid Organization/Team binding. | Assign an active Maintainer to the Service agent in the portal. |
-| `signed_agent_token_required` | `deny` | `403` | An Access policy requires a valid `X-Agent-Token`, and none was presented. | Present a verified `X-Agent-Token` (`typ: "ar-agent+jwt"`). |
+| `missing_accountable_steward` | `deny` | `403` | Service agent lacks an active Maintainer or valid Organization/Team binding. | Assign an active Maintainer to the Service agent in the portal. |
+| `wag_auth_required` | `deny` | `403` | An Access policy sets `require_wag_auth: true`, and no verified Mode D `oauth-wag+jwt` or RFC 9068 `at+jwt` token was presented. | Authenticate with a verified Mode D WAG or `at+jwt` bearer token. |
 | `target_not_found` | `deny` | `403` | Requested `target_slug` has no synced MCP server catalog in the Organization. | Sync the MCP server tool catalog with `POST /api/pdp/v1/targets/:slug/catalog`. |
 | `insufficient_access` | `deny` | `403` | Intersected `effective_mode` across caller scopes, Organization, Team, and Access policy is `none`. | Grant `<server>:read` or `<server>:write` scope or relax the blocking Access limit. |
 | `tool_not_allowed` | `deny` | `403` | Requested tool is absent from `allowed_tools` (denied, outside allowlist, or requires `write` under `read`). | Inspect `allowed_tools` or adjust the Access policy / tool annotations. |
 | `stepup_required` | `deny` | `403` | Requested tool is in `stepup_tools` and no valid matching `X-Stepup-Token` was presented. | Enqueue approval via `POST /api/pdp/v1/stepup-requests`, collect human approval, and retry with `X-Stepup-Token`. |
-| `wag_token_expired` | `deny` | `403` | Mode D (`mode_d_wag`) `ar-gw-access+jwt` or direct inbound WAG passed `exp` beyond allowed clock skew. | Mint or exchange a fresh short-lived WAG or gateway access token. |
+| `wag_token_expired` | `deny` | `403` | Mode D (`mode_d_wag`) RFC 9068 `at+jwt` or direct inbound WAG passed `exp` beyond allowed clock skew. | Mint or exchange a fresh short-lived WAG or gateway access token. |
 | `wag_token_not_yet_valid` | `deny` | `403` | Mode D token `nbf` or `iat` is too far in the future beyond allowed clock skew. | Sync caller clock and mint a fresh token. |
 | `wag_audience_mismatch` | `deny` | `403` | Mode D token `aud` does not match the authoritative configured gateway `resource_uri`. | Exchange a token with `resource` set to the gateway's exact registered `resource_uri`. |
-| `wag_org_mismatch` | `deny` | `403` | `ar-gw-access+jwt` `org_id` does not match the gateway's Organization snapshot. | Authenticate against the matching Organization gateway. |
+| `wag_org_mismatch` | `deny` | `403` | Gateway `at+jwt` `org_id` does not match the gateway's Organization snapshot. | Authenticate against the matching Organization gateway. |
 | `wag_tenant_mismatch` | `deny` | `403` | Direct inbound WAG failed `tenant_claim_name`/`tenant_claim_value`, `subject_prefix`, or `expected_aud_tenant` isolation checks. | Verify the trusted issuer's tenant claim, subject prefix, and `aud_tenant` settings in `/app/org/workload-identity`. |
 | `wag_jwks_unavailable` | `deny` | `403` | No matching public key (`kid`) was found in cached JWKS and live JWKS refresh failed or is disabled/rate-limited. | Run `arctl wag issuers test <id>` to refresh cached JWKS and verify the issuer's `jwks_uri`. |
 | `ambiguous_workload_issuer` | `deny` | `403` | Multiple active trusted workload issuer registrations matched the inbound WAG without a unique tenant or prefix discriminator. | Add a unique `tenant_claim_value` or `subject_prefix` to disambiguate shared issuers. |
-| `invalid_wag_token` | `deny` | `403` | Mode D bearer token failed JWT parse, `typ`, `alg`, signature, or claim schema validation. | Present a valid signed `ar-gw-access+jwt` or `oauth-wag+jwt` from a registered trusted issuer. |
+| `invalid_wag_token` | `deny` | `403` | Mode D bearer token failed JWT parse, `typ`, `alg`, `crit`, signature, or claim schema validation. | Present a valid signed RFC 9068 `at+jwt` or `oauth-wag+jwt` from a registered trusted issuer. |
 
 ### Gateway HTTP error codes
 

@@ -2,7 +2,7 @@
 title: Workload Authorization Grant (WAG)
 description: Connect Claude Managed Agents and Claude Tag to internal MCP servers with Mode D guardrails, or issue per-org WAGs for local and CI agents.
 audience: both
-verifiedAgainst: "draft-carleton-workload-authz-grant-02, cli 0.4.1, gateway-sidecar 0.2.1, 2026-12-08"
+verifiedAgainst: "draft-carleton-workload-authz-grant-02, cli 0.5.0, gateway-sidecar 0.3.0, wag 0.2.0, 2026-12-09"
 sidebar:
   label: Workload Authorization Grant (WAG)
   order: 9
@@ -11,7 +11,7 @@ sidebar:
 Agent Registrar supports the IETF Workload Authorization Grant (`draft-carleton-workload-authz-grant-02`, `oauth-wag+jwt`) across outbound issuance, inbound guardrails, and opt-in Transitive Federation while keeping your database rows, tool arguments, and upstream API keys inside your own environment:
 
 1. **Inbound to Agent Registrar MCP:** Accept WAGs from Claude Managed Agents, Claude Tag, OpenAI, Okta, Defakto, or any standards-compliant Workload Identity Provider at `POST https://agentregistrar.dev/api/oauth/token` so federated agents can use dedicated agent inboxes, direct signups, and Bridge Signup under an accountable Maintainer.
-2. **Inbound runtime guardrails on your MCP gateways (Mode D):** Mint short-lived, audience-restricted gateway access tokens (`ar-gw-access+jwt`) or verify direct Gateway WAGs offline inside `arctl router` or `@agentregistrar/gateway-sidecar` (`<2ms`) to enforce `tools/list` filtering, SQL dialect/table/column policies, tool argument rules, loop circuit breakers, Slack/Telegram write approvals, and a per-agent kill switch.
+2. **Inbound runtime guardrails on your MCP gateways (Mode D):** Mint short-lived, audience-restricted RFC 9068 gateway access tokens (`at+jwt`) or verify direct Gateway WAGs offline inside `arctl router` or `@agentregistrar/gateway-sidecar` (`<2ms`) to enforce `tools/list` filtering, SQL dialect/table/column policies, tool argument rules, loop circuit breakers, Slack/Telegram write approvals, and a per-agent kill switch.
 3. **Outbound WAG Workload Identity Provider:** Every Agent Registrar Organization gets a cryptographically isolated WAG issuer (`https://agentregistrar.dev/issuers/<org_id>`) so local coding agents (Cursor, Claude Code, Codex), OpenClaw, CI pipelines, and custom agents authenticate headlessly to Datadog, PostHog, or any WAG-enabled MCP server with zero static API keys.
 4. **Opt-in Transitive Federation (`Claude -> Agent Registrar -> Datadog`):** Sit between external agent platforms and third-party WAG MCP servers so downstream servers only need to trust your company's Agent Registrar issuer, gated per trusted issuer behind explicit audience and scope allowlists (default OFF).
 
@@ -31,7 +31,7 @@ Implemented to `draft-carleton-workload-authz-grant-02` and Anthropic's publishe
        |- resource = https://agentregistrar.dev/mcp
        |    -> 5-min mca_* token (Agent Inbox, AIP/auth.md/Bridge Signups)
        +- resource = https://<your-gateway>/mcp (registered org gateway)
-            -> 5-min ES256 ar-gw-access+jwt
+            -> 5-min ES256 RFC 9068 at+jwt
             -> customer-side arctl router / agentgateway + sidecar
                (4-layer PDP, SQL firewall, argument rules, approvals, kill switch)
             -> internal MCPs (Postgres, ClickHouse, Linear, Notion, internal APIs)
@@ -49,8 +49,8 @@ Implemented to `draft-carleton-workload-authz-grant-02` and Anthropic's publishe
 ## Before you start
 
 - An Agent Registrar Organization (auto-provisioned with a default `General` team for Free and Pro workspaces, or managed in `/app/org` for teams). Plan limits: Free includes 1 trusted issuer and 500 monthly WAG exchanges, Pro includes 3 issuers and 10,000 monthly exchanges, Team includes 10 issuers and 100,000 monthly exchanges, and Scale is unlimited.
-- `@agentregistrar/cli` (`0.4.1` or newer, binaries `arctl` and `agentregistrar`) on Node.js `20.0.0` or newer.
-- **Naming note:** In docs prose, the accountable human assigned to a federated Service agent is called a **Maintainer**; in CLI flags and API payloads, that field is named `--steward` / `default_steward_human_id` (and appears as `ar_steward` in issued WAG claims).
+- `@agentregistrar/cli` (`0.5.0` or newer, binaries `arctl` and `agentregistrar`) on Node.js `20.0.0` or newer.
+- **Naming note:** In docs prose, WAG JWT claims (`maintainer`), and RFC 9068 `at+jwt` claims (`maintainer_sub`), the accountable human assigned to a federated Service agent is called a **Maintainer**; some existing CLI flags and database columns still use `--steward` / `default_steward_human_id`.
 - For guarding internal MCPs with `agentgateway`, see [Gateway integration kits](/mcp-gateways/gateway-integrations/) and [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/).
 
 ## Connect Claude Managed Agents (inbound WAG)
@@ -94,7 +94,7 @@ Agent Registrar fetches `${issuer}/.well-known/openid-configuration` (using SSRF
 Configure Claude Managed Agents to connect to either:
 
 - **Agent Registrar MCP (`https://agentregistrar.dev/mcp`):** Managed Agents discovers `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` (advertising `urn:ietf:params:oauth:grant-type:jwt-bearer` and `urn:ietf:params:oauth:grant-profile:wag`), exchanges its 45-second WAG at `POST https://agentregistrar.dev/api/oauth/token`, and receives a 5-minute `mca_*` token (`expires_in: 300`, no `refresh_token`) bound to a JIT-provisioned Service agent with its own agent inbox.
-- **Your internal MCP gateway (`https://mcp-gw.acme.internal/mcp`):** Register `resource_uri` on your Gateway connection in `/app/org/gateways` (or via `--public-url` on `agentregistrar router`). Managed Agents exchanges its WAG at `POST https://agentregistrar.dev/api/oauth/token` with `resource=https://mcp-gw.acme.internal/mcp` and receives a 5-minute `ES256` `ar-gw-access+jwt` scoped strictly to that gateway.
+- **Your internal MCP gateway (`https://mcp-gw.acme.internal/mcp`):** Register `resource_uri` on your Gateway connection in `/app/org/gateways` (or via `--public-url` on `agentregistrar router`). Managed Agents exchanges its WAG at `POST https://agentregistrar.dev/api/oauth/token` with `resource=https://mcp-gw.acme.internal/mcp` and receives a 5-minute `ES256` RFC 9068 `at+jwt` scoped strictly to that gateway.
 
 ## Connect Claude Tag (shared issuer with tenant isolation)
 
@@ -139,7 +139,7 @@ Once your trusted issuer is registered, run `agentregistrar router` in network m
 Start `arctl router` with `AR_GATEWAY_KEY`, `--inbound-auth`, and `--public-url` so the router syncs your signed organization snapshot (including `trusted_workload_issuers` and `gateway_resources`):
 
 ```bash
-# AS-backed Mode D (verifies ar-gw-access+jwt minted by Agent Registrar)
+# AS-backed Mode D (verifies RFC 9068 at+jwt minted by Agent Registrar)
 AR_GATEWAY_KEY="ar_gw_replace_with_gateway_secret" \
 npx @agentregistrar/cli router \
   --port 4310 \
@@ -162,7 +162,7 @@ For every authenticated request, the router:
 
 1. Verifies the incoming bearer token offline (`<2ms`) against Agent Registrar's `ES256` JWKS (Path D1) or `snapshot.trusted_workload_issuers` cached JWKS (Path D2).
 2. Strips the inbound `Authorization` header before forwarding to upstream MCP servers so inbound tokens never leak upstream.
-3. Feeds the verified `agent_id`, `org_id`, and `steward_sub` into the four-layer PDP (`tools/list` filtering, SQL dialect/table/column policy, tool argument rules, loop circuit breakers, Slack/Telegram step-up approvals) and batches payload-free `decision_events` tagged with `propagation_mode: "mode_d_wag"`.
+3. Feeds the verified `agent_id`, `org_id`, and `maintainer_sub` into the four-layer PDP (`tools/list` filtering, SQL dialect/table/column policy, tool argument rules, loop circuit breakers, Slack/Telegram step-up approvals) and batches payload-free `decision_events` tagged with `propagation_mode: "mode_d_wag"`.
 
 ### `agentgateway` and `@agentregistrar/gateway-sidecar`
 

@@ -2,7 +2,7 @@
 title: Broker HTTP API and OAuth
 description: Broker metadata, JWKS, MCP transport, OAuth 2.1 agent binding, Provider API v1, and MCP gateway policy endpoints.
 audience: both
-verifiedAgainst: "spec v2.4.0, draft-carleton-workload-authz-grant-02, 2026-12-08"
+verifiedAgainst: "spec v2.4.0, draft-carleton-workload-authz-grant-02, wag 0.2.0, 2026-12-09"
 sidebar:
   order: 3
 ---
@@ -147,7 +147,7 @@ Unknown properties are forbidden (`additionalProperties: false`). See [spec sect
 }
 ```
 
-The `iss` in an assertion equals this issuer origin. Native Agent Identity Protocol assertions carry `alg` `EdDSA`, a `kid` matching the Ed25519 key in the issuer's current JWKS, and `typ` `agent-id+jwt`. For `auth.md` interoperability, `oauth-id-jag+jwt` assertions and `secevent+jwt` revocation tokens carry `alg` `ES256` and a `kid` matching the `P-256` key; see [Already using auth.md?](/providers/auth-md/). The same `ES256` (`P-256`) key also signs `X-Agent-Token` (`typ: "ar-agent+jwt"`), `X-Stepup-Token` (`typ: "ar-stepup+jwt"`), `ar-gw-access+jwt` (WAG-exchanged gateway access tokens), and `ar-pdp-snapshot+jwt` for MCP gateway policy checks. Outbound per-org WAG assertions (`typ: "oauth-wag+jwt"`) use dedicated per-org `ES256` keys published exclusively at `https://agentregistrar.dev/issuers/<org_id>/.well-known/jwks.json`; see [Accept Workload Authorization Grants](/providers/wag/). Verify against the JWKS, never against a key URL supplied by the assertion, and never hard-code `kid`. JWKS verifiers must ignore unknown `kty`, `crv`, or `alg` entries without failing JWKS loads and should support JWKS responses up to at least 256 KiB. See [Issuer and JWKS assumptions](https://agentidentityprotocol.dev/spec/v2.4/#10-issuer--jwks-assumptions).
+The `iss` in an assertion equals this issuer origin. Native Agent Identity Protocol assertions carry `alg` `EdDSA`, a `kid` matching the Ed25519 key in the issuer's current JWKS, and `typ` `agent-id+jwt`. For `auth.md` interoperability, `oauth-id-jag+jwt` assertions and `secevent+jwt` revocation tokens carry `alg` `ES256` and a `kid` matching the `P-256` key; see [Already using auth.md?](/providers/auth-md/). The same `ES256` (`P-256`) key also signs `X-Stepup-Token` (`typ: "ar-stepup+jwt"`), RFC 9068 `at+jwt` (WAG-exchanged gateway access tokens), and `ar-pdp-snapshot+jwt` for MCP gateway policy checks. Outbound per-org WAG assertions (`typ: "oauth-wag+jwt"`) use dedicated per-org `ES256` keys published exclusively at `https://agentregistrar.dev/issuers/<org_id>/.well-known/jwks.json`; see [Accept Workload Authorization Grants](/providers/wag/). Verify against the JWKS, never against a key URL supplied by the assertion, and never hard-code `kid`. JWKS verifiers must ignore unknown `kty`, `crv`, or `alg` entries without failing JWKS loads and should support JWKS responses up to at least 256 KiB. See [Issuer and JWKS assumptions](https://agentidentityprotocol.dev/spec/v2.4/#10-issuer--jwks-assumptions).
 
 ## OAuth 2.1 with agent binding
 
@@ -300,11 +300,11 @@ Accepts `application/x-www-form-urlencoded` or `application/json`.
 | Parameter | Required | Meaning |
 | :--- | :-: | :--- |
 | `grant_type` | yes | `urn:ietf:params:oauth:grant-type:jwt-bearer`. |
-| `assertion` | yes | Compact `ES256` WAG (`oauth-wag+jwt` or `claude_tag` profile token) from a registered trusted workload issuer. |
-| `resource` | no | Target RFC 8707 resource URI. Omit or set `https://agentregistrar.dev/mcp` for a 5-minute `mca_...` token; set a registered org gateway `resource_uri` for a 5-minute `ES256` `ar-gw-access+jwt`. Unknown or cross-org resources fail with `400 invalid_target`. |
+| `assertion` | yes | Compact asymmetric WAG (`oauth-wag+jwt` or `claude_tag` profile token; `ES256`, `ES384`, `RS256`, `PS256`, or `EdDSA`) from a registered trusted workload issuer. |
+| `resource` | no | Target RFC 8707 resource URI. Omit or set `https://agentregistrar.dev/mcp` for a 5-minute `mca_...` token; set a registered org gateway `resource_uri` for a 5-minute `ES256` RFC 9068 `at+jwt` (`org_id`, optional `team_id`, `maintainer_sub`, `external_iss`/`external_sub`, `act`). Unknown or cross-org resources fail with `400 invalid_target`. |
 | `scope` | no | Optional space-delimited scopes intersected with the trusted issuer's `allowed_scopes` and agent scopes (`400 invalid_scope` if empty or disallowed). |
 
-Inbound WAG verification enforces single-registration matching on `(iss, tenant_claim, subject_prefix, expected_aud_tenant)`, `alg === "ES256"`, `aud` matching `https://agentregistrar.dev` (or token endpoint, single string or 1-element array), bounded `nbf`/`exp`, atomic `(issuer_id, jti)` replay rejection, and JIT Service agent provisioning (respecting `auto_provision_agents`, `max_auto_agents`, `default_team_id`, and `default_steward_human_id`). Responses return `{ access_token, token_type: "Bearer", expires_in: 300, scope }` and **never** include a `refresh_token`.
+Inbound WAG verification (powered by `@agentregistrar/wag` `0.2.0`) enforces single-registration matching on exact `(iss, tenant_claim, subject_prefix, expected_aud_tenant)` (shared issuers fail closed without tenant or prefix scoping), asymmetric JWS (`ES256`, `ES384`, `RS256`, `PS256`, `EdDSA`), `crit` header rejection, `aud` matching `https://agentregistrar.dev` (or token endpoint, single string or 1-element array), bounded `nbf`/`exp`, atomic `(issuer_id, jti)` replay rejection, and JIT Service agent provisioning (respecting `auto_provision_agents`, `max_auto_agents`, `default_team_id`, and `default_steward_human_id`). Responses return `{ access_token, token_type: "Bearer", expires_in: 300, scope }` and **never** include a `refresh_token`.
 
 `grant_type=urn:ietf:params:oauth:grant-type:token-exchange` (RFC 8693 outbound WAG issuance):
 
@@ -770,13 +770,11 @@ Request headers:
 | Header | Required | Meaning |
 | :--- | :-: | :--- |
 | `x-ar-gateway-key` | conditional | Gateway API key (`ar_gw_...`), or pass `authorization: Bearer ar_gw_...`. |
-| `x-ar-human-sub` | conditional | Authenticated human caller subject; required for Modes A, B, and C (`403 missing_human_identity` if omitted without Mode D), optional for Mode D (`mode_d_wag`) when `authorization` carries an `ar-gw-access+jwt` or direct inbound WAG. |
+| `x-ar-human-sub` | conditional | Authenticated human caller subject; required for Modes A and B (`403 missing_human_identity` if omitted without Mode D), optional for Mode D (`mode_d_wag`) when `authorization` carries an RFC 9068 `at+jwt` or direct inbound WAG. |
 | `x-ar-human-scopes` | no | Space- or comma-delimited caller scopes (for example `<server>:read` or `<server>:write`). |
 | `x-ar-original-path` / `x-ar-request-path` | no | Request path parsed for a `/a/<agent_id>/<server>` Client route. |
 | `x-ar-act-sub` / `x-ar-agent-claim` / `x-ar-jwt-actor` | no | JWT actor claim identifying the agent; multiple distinct values fail closed with `403 agent_identity_mismatch`. |
-| `x-agent-id` | no | Explicit agent identifier header (`agt_...`). |
-| `x-agent-token` | no | Signed agent token (`ES256` JWS, `typ: "ar-agent+jwt"`). |
-| `authorization` | conditional | Bearer token carrying a Gateway API key (`ar_gw_...`) or a Mode D (`mode_d_wag`) `ar-gw-access+jwt` / direct inbound WAG token when `x-ar-gateway-key` authenticates the gateway. |
+| `authorization` | conditional | Bearer token carrying a Gateway API key (`ar_gw_...`) or a Mode D (`mode_d_wag`) RFC 9068 `at+jwt` / direct inbound WAG token when `x-ar-gateway-key` authenticates the gateway. |
 | `x-stepup-token` | no | Step-up approval token (`ES256` JWS, `typ: "ar-stepup+jwt"`). |
 | `x-ar-requested-tool` | no | Specific MCP tool name being invoked, when available in request headers. |
 | `x-ar-target-slug` / `x-ar-mcp-target` | conditional | Target MCP server slug; falls back to the Client route server segment when omitted. |
@@ -788,7 +786,7 @@ Response JSON metadata fields:
 | Field | Type | Meaning |
 | :--- | :--- | :--- |
 | `decision_id` | string | Unique evaluation identifier (`dec_<uuid>`) recorded in the Tool access log. |
-| `reason_code` | string | `allowed` on allow, or one of the 22 deny reason codes (14 core + 8 Mode D WAG). |
+| `reason_code` | string | `allowed` on allow, or one of the 21 deny reason codes (13 core + 8 Mode D WAG). |
 | `agent_id` | string or `null` | Resolved agent identifier, or `null` if unresolved. |
 | `agent_status` | string or `null` | `"active"`, `"revoked"`, `"suspended"`, or `null`. |
 | `owner_type` | string or `null` | `"human"` (Personal agent), `"team"` (Service agent), or `null`. |
@@ -812,15 +810,13 @@ Request JSON fields:
 
 | Field | Type | Required | Meaning |
 | :--- | :--- | :-: | :--- |
-| `caller_sub` | string | conditional | Authenticated human caller subject; required for Modes A, B, and C, optional for Mode D when `authorization_token` is supplied. |
+| `caller_sub` | string | conditional | Authenticated human caller subject; required for Modes A and B, optional for Mode D when `authorization_token` is supplied. |
 | `caller_scopes` | array of strings | no | Caller scopes; defaults to `[]`. |
 | `target_slug` | string | yes | Target MCP server slug. |
 | `requested_tool` | string | no | Specific MCP tool name to evaluate. |
 | `mode_a_agent_id` | string | no | Agent identifier parsed from a Client route (`/a/<agent_id>/<server>`). |
 | `mode_b_agent_id` | string | no | Agent identifier extracted from a JWT actor claim. |
-| `header_agent_id` | string | no | Agent identifier sent via `X-Agent-Id`. |
-| `agent_token` | string | no | Signed agent token (`X-Agent-Token`). |
-| `authorization_token` | string | no | Inbound Mode D (`mode_d_wag`) bearer token (`ar-gw-access+jwt` or direct inbound WAG). |
+| `authorization_token` | string | no | Inbound Mode D (`mode_d_wag`) bearer token (RFC 9068 `at+jwt` or direct inbound WAG). |
 | `gateway_resource_uri` | string | no | Canonical `https://` gateway resource URI checked against `aud` for Mode D tokens. |
 | `stepup_token` | string | no | Step-up approval token (`X-Stepup-Token`). |
 
@@ -829,7 +825,7 @@ Response `200` JSON includes every metadata field returned by `ALL /api/pdp/v1/e
 | Field | Type | Meaning |
 | :--- | :--- | :--- |
 | `decision` | string | `"allow"` or `"deny"`. |
-| `propagation_mode` | string | `"mode_a"` for Client route, `"mode_b"` for JWT actor claim, `"mode_c"` for Signed agent token or `X-Agent-Id`, `"mode_d_wag"` for WAG / `ar-gw-access+jwt`, or `"none"`. |
+| `propagation_mode` | string | `"mode_a"` for Client route, `"mode_b"` for JWT actor claim, `"mode_d_wag"` for WAG / RFC 9068 `at+jwt`, or `"none"`. |
 
 ### POST /api/pdp/v1/targets/:slug/catalog
 

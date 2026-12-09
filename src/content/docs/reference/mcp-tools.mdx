@@ -2,7 +2,7 @@
 title: MCP server and tools
 description: All nine broker MCP tools with input and output schemas, annotations, side effects, retry rules, errors, and static resources.
 audience: both
-verifiedAgainst: "spec v2.4.0, mcp 1.4.0, draft-carleton-workload-authz-grant-02, 2026-12-08"
+verifiedAgainst: "spec v2.4.0, mcp 1.4.0, draft-carleton-workload-authz-grant-02, wag 0.2.0, 2026-12-09"
 sidebar:
   order: 2
 ---
@@ -544,7 +544,7 @@ Returned as both JSON text and `structuredContent`:
 | `org_id` | string | Organization UUID (`<org_id>`). |
 | `agent_id` | string | Active agent identifier (`agt_...`). |
 | `roles` | array of strings | Team slugs the agent belongs to. |
-| `ar_steward` | string | Accountable human owner or Maintainer UUID (`human_profiles.id`). |
+| `maintainer` | string | Accountable human owner or Maintainer UUID (`human_profiles.id`). |
 | `scope` | string (optional) | Intersected space-delimited OAuth scopes, when granted. |
 | `resource` | string (optional) | Target RFC 8707 resource URI, when provided. |
 | `aud_tenant` | string (optional) | Target tenant/workspace binding, when provided. |

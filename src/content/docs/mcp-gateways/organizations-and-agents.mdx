@@ -2,7 +2,7 @@
 title: Organizations, teams, and agents
 description: Manage organizations, teams, personal and service agents, maintainers, Org API keys, and four-layer permission intersections.
 audience: both
-verifiedAgainst: "cli 0.4.1, gateway-sidecar 0.2.1, draft-carleton-workload-authz-grant-02, 2026-12-08"
+verifiedAgainst: "cli 0.5.0, gateway-sidecar 0.3.0, wag 0.2.0, draft-carleton-workload-authz-grant-02, 2026-12-09"
 sidebar:
   order: 5
 ---
@@ -82,10 +82,9 @@ Both customer-side `agentregistrar router` and Scale in-VPC gateways identify th
 | :--- | :--- | :--- |
 | **Client route / Router profile (`mode_a`)** | `--agent <id>` in `arctl router` or path prefix `/a/<agent_id>/<server>` | Interactive coding tools (`cursor`, `claude-code`, `codex`, `openclaw`) |
 | **JWT actor claim (`mode_b`)** | Actor claim inside your corporate IdP token | Enterprise IdP token exchange |
-| **Signed agent token (`mode_c`)** | Short-lived signed agent header + `X-Agent-Id` | Headless runners, CI jobs, and shared gateway routes |
-| **Workload Authorization Grant (`mode_d_wag`)** | `Authorization: Bearer <jwt>` carrying a 5-minute `ar-gw-access+jwt` (Path D1) or direct inbound WAG such as Claude Tag Gateway (Path D2) | External cloud platforms (Claude Managed Agents, Claude Tag, Okta, Defakto) calling guarded internal MCP gateways |
+| **Workload Authorization Grant (`mode_d_wag`)** | `Authorization: Bearer <jwt>` carrying a 5-minute RFC 9068 `at+jwt` (Path D1) or direct inbound WAG such as Claude Tag Gateway (Path D2) | External cloud platforms (Claude Managed Agents, Claude Tag, Okta, Defakto) and headless runners calling guarded internal MCP gateways |
 
-For exact JWT headers, claims (`act.sub`, `X-Agent-Token`, `ar-gw-access+jwt`, `oauth-wag+jwt`), and RFC references, see [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/) and [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/).
+For exact JWT headers, claims (`act.sub`, RFC 9068 `at+jwt`, `oauth-wag+jwt`), and RFC references, see [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/) and [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/).
 
 ## Single-agent kill switch
 
