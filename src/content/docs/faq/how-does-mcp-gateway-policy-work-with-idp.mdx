@@ -1,31 +1,29 @@
 ---
 title: MCP gateway policy with corporate IdP
-description: Pair Okta, Microsoft Entra, WorkOS, or Auth0 SSO with per-agent MCP ceilings, SQL guards, Maintainer ownership, and Slack approvals.
+description: Combine corporate SSO, Workload Authorization Grants, and customer-side MCP policies with per-agent ceilings, Maintainer accountability, and approvals.
 audience: both
-lastUpdated: 2026-12-07
+lastUpdated: 2026-12-09
 sidebar:
   order: 5
 ---
 
-[MCP access and teams](/mcp-gateways/) works alongside corporate identity providers such as Okta, Microsoft Entra, WorkOS, and Auth0 without replacing SSO or SCIM. Your corporate identity provider authenticates human callers and issues user or workload tokens, customer-side `agentregistrar router` or your in-VPC Gateway (`agentgateway` or AWS Bedrock AgentCore Gateway) routes requests and holds upstream credentials, and Agent Registrar evaluates per-agent access policies.
+[MCP access and teams](/mcp-gateways/) works alongside corporate identity providers such as Okta, Microsoft Entra, WorkOS, and Auth0 without replacing SSO or directory sync. Each layer owns a distinct part of every tool call across human authentication, short-lived agent credentials, and customer-side MCP access control.
 
-## How it works
+## How the three-layer stack works
 
-Each layer owns a distinct part of every tool call:
+- **Corporate identity provider (Okta, Microsoft Entra, WorkOS, Auth0):** Authenticates employees, owns SSO and directory sync, and issues caller tokens carrying human roles and scopes.
+- **Workload Authorization Grant (WAG):** Carries short-lived cryptographic proof of an agent's identity, tenant, and Maintainer across local routers, in-VPC gateways, and external runtimes such as Claude Managed Agents. WAG is a credential; Agent Registrar owns the identity.
+- **Agent Registrar (`arctl router`, in-VPC sidecar, and control plane):** Validates caller and WAG credentials locally, merges repo-committed `.agentregistrar.yaml` with signed policy snapshots, enforces four-layer ceilings across callers, Organizations, Teams, and individual agents (including Shadow Mode rollouts), strips disallowed tools, inspects SQL dialects and arguments locally in under 2ms, pauses sensitive writes for approval where your team works (including Slack), enforces the instant per-agent kill switch, and records payload-free decision metadata in the audit log.
 
-- **Corporate identity provider (Okta, Microsoft Entra, WorkOS, Auth0):** Owns corporate SSO and SCIM directory sync, authenticates human callers, and issues user or workload tokens carrying caller scopes.
-- **Customer-side router or in-VPC gateway (`agentregistrar router` / `@agentregistrar/gateway-sidecar`):** Validates caller tokens locally, merges repo-committed `.agentregistrar.yaml` with signed policy snapshots, strips disallowed tools, inspects SQL dialects/columns and arguments locally in under 2ms, and keeps upstream MCP server credentials inside your environment.
-- **Agent Registrar control plane:** Enforces four-layer monotonic intersections across allowed callers, Organization ceilings, Team limits, and agent policies (including Shadow Mode `mode: "monitor"` rollouts), verifies Personal agent ownership or Service agent Maintainer accountability, gates sensitive writes behind Slack or Telegram step-up approvals, enforces the per-agent kill switch, and records payload-free decision metadata (`7` days Free, `30` days Pro, `90` days Team, `1` year Scale).
-
-To start locally, follow [MCP access quickstart](/mcp-gateways/quickstart/). To deploy behind a VPC gateway, see [Gateway integration kits](/mcp-gateways/gateway-integrations/).
+To start locally, follow [MCP access quickstart](/mcp-gateways/quickstart/). To deploy behind a VPC gateway or configure WAG, see [Gateway integration kits](/mcp-gateways/gateway-integrations/) and [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/).
 
 ## Limits
 
-Agent Registrar does not replace corporate identity provider authentication, SSO, or SCIM, and never proxies upstream traffic. Policy evaluation never uploads raw SQL queries, tool arguments, tool responses, caller IdP tokens, or upstream MCP credentials to Agent Registrar servers. See [Trust and limits](/start/trust-and-limits/).
+Agent Registrar does not replace corporate identity provider authentication, SSO, or directory sync, and never proxies upstream traffic. Policy evaluation never uploads raw SQL queries, tool arguments, tool responses, caller IdP tokens, or upstream MCP credentials to Agent Registrar servers. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
 - [Local MCP router vs hosted MCP proxy](/faq/local-mcp-router-vs-hosted-mcp-proxy/)
+- [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/)
 - [Gateway integration kits](/mcp-gateways/gateway-integrations/)
-- [Organizations, teams, and agents](/mcp-gateways/organizations-and-agents/)
 - [Agent identity vs enterprise IAM](/faq/brokered-identity-vs-enterprise-workload-iam/)

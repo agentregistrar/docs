@@ -1,25 +1,27 @@
 ---
 title: Is Agent Registrar in my request path
-description: Why customer-side agentregistrar router and in-VPC sidecars keep MCP traffic, DB rows, and provider API calls off Agent Registrar servers.
+description: Why customer-side arctl router and in-VPC sidecars keep MCP traffic, database rows, and provider API calls off Agent Registrar servers.
 audience: both
-lastUpdated: 2026-12-07
+lastUpdated: 2026-12-09
 sidebar:
   order: 10
 ---
 
-No. Agent Registrar never proxies your upstream MCP tool traffic, database queries, or post-signup third-party API calls. The MCP data plane runs strictly in your environment via Apache-2.0 `agentregistrar router` or `@agentregistrar/gateway-sidecar`, and external providers serve all post-signup API traffic directly on their own domains.
+No. Agent Registrar never proxies your upstream MCP tool traffic, database queries, or post-signup third-party API calls. The MCP data plane runs strictly in your environment via `arctl router` or the in-VPC gateway sidecar, and external providers serve all post-signup API traffic directly on their own domains.
 
 ## How traffic flows
 
-- **Internal MCP routing:** Your coding tool or team bot sends MCP JSON-RPC calls to local `agentregistrar router` (or your in-VPC Gateway + sidecar). Tool-list filtering, SQL dialect/column inspection, and argument rules evaluate locally in under 2ms using `.agentregistrar.yaml` and cached signed policy snapshots (`ar-pdp-snapshot+jwt`). Only sanitized decision metadata is shipped asynchronously to `/app/org/audit`.
-- **External service signups (Pillar 3):** During signup or Day-2 login, Agent Registrar mints a short-lived signed identity token for one target service. Your agent submits that token directly to the provider's domain and receives credentials directly from the provider.
+- **Internal MCP routing:** Your coding tool or team bot sends MCP calls to local `arctl router` or your in-VPC gateway sidecar. Tool filtering, SQL dialect and column inspection, and argument rules evaluate locally in under 2ms using `.agentregistrar.yaml` and cached signed policy snapshots. Only sanitized decision metadata is shipped asynchronously to the audit log.
+- **Outbound and inbound WAG credentials:** When an agent connects to a WAG-enabled MCP server, Agent Registrar mints a short-lived outbound WAG credential or exchanges an inbound WAG credential from an external runtime such as Claude Managed Agents. Upstream servers and your in-VPC sidecar verify those credentials locally against published public keys while tool payloads stay in your environment.
+- **External service signups:** During direct signup or Day-2 login, Agent Registrar mints a short-lived signed identity token for one target service. Your agent submits that token directly to the provider's domain and receives credentials directly from the provider.
 
 ## Limits
 
-Because Agent Registrar never proxies upstream requests or holds upstream credentials, it cannot recover lost third-party API keys or intercept calls that bypass `agentregistrar router` or your fail-closed Gateway. See [Trust and limits](/start/trust-and-limits/).
+Because Agent Registrar never proxies upstream requests or holds upstream credentials, it cannot recover lost third-party API keys or intercept calls that bypass `arctl router` or your fail-closed gateway. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
 - [Local MCP router vs hosted MCP proxy](/faq/local-mcp-router-vs-hosted-mcp-proxy/)
+- [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/)
 - [How it works](/start/how-it-works/)
 - [Trust and limits](/start/trust-and-limits/)

@@ -1,8 +1,8 @@
 ---
 title: SQL and argument policies
-description: Enforce Postgres, ClickHouse, MySQL, and SQLite SQL guards, denied columns, and argument rules locally inside agentregistrar router.
+description: Enforce Postgres, ClickHouse, MySQL, and SQLite SQL guards, denied columns, and argument rules locally inside arctl router.
 audience: both
-verifiedAgainst: "cli 0.2.0, 2026-12-07"
+verifiedAgainst: "cli 0.5.0, gateway-sidecar 0.3.0, 2026-12-09"
 lastUpdated: 2026-12-07
 sidebar:
   order: 4
@@ -10,13 +10,13 @@ sidebar:
 
 Most real MCP servers expose broad multi-purpose tools such as `run_query(sql)` on Postgres or ClickHouse, or `git_push` on GitHub. Tool-name allowlists alone force an all-or-nothing choice: allowing `run_query` risks `DROP TABLE` or `SELECT * FROM billing.credit_cards`, while denying it breaks read analytics.
 
-Agent Registrar solves this inside customer-side `agentregistrar router` (and `@agentregistrar/gateway-sidecar`) by inspecting SQL statements, dialects, referenced tables, columns, and tool arguments locally before a call ever reaches your upstream MCP server.
+Agent Registrar solves this inside customer-side `arctl router` (and `@agentregistrar/gateway-sidecar`) by inspecting SQL statements, dialects, referenced tables, columns, and tool arguments locally before a call ever reaches your upstream MCP server.
 
 ## How SQL statement, table, and column scoping works
 
-When `agentregistrar targets add` (or `agentregistrar wrap`) discovers a generic SQL tool (`run_query`, `query`, `execute_sql`, `sql_query`, `run_sql`, `exec_sql`, `db_query`), it tags the tool as a SQL query capability and records its query and optional database argument paths.
+When `arctl targets add` (or `arctl wrap`) discovers a generic SQL tool (`run_query`, `query`, `execute_sql`, `sql_query`, `run_sql`, `exec_sql`, `db_query`), it tags the tool as a SQL query capability and records its query and optional database argument paths.
 
-In `read` mode, `agentregistrar router` keeps `run_query` visible to the model (appending a read-only SQL scope note) and runs a fail-closed SQL inspector locally on every call:
+In `read` mode, `arctl router` keeps `run_query` visible to the model (appending a read-only SQL scope note) and runs a fail-closed SQL inspector locally on every call:
 
 | SQL statement class | Included statements | Typical policy |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Three rule actions are supported:
 
 - **`deny`:** Rejects matching calls immediately (returning the rule's `reason` so the agent can adjust cleanly instead of looping).
 - **`allow_only`:** Fail-closed constraint requiring every matching condition to evaluate true (missing argument paths fail closed).
-- **`stepup`:** Pauses the call and triggers a Slack, Telegram, or web approval card before forwarding.
+- **`stepup`:** Pauses the call and triggers a Slack, Telegram, webhook, or web approval card before forwarding.
 
 ### Practical examples across common stacks
 
@@ -131,7 +131,7 @@ When scoping sensitive Notion pages by ID, guard `page_id`, `block_id`, and `par
 
 ## Audit privacy boundary
 
-Only sanitized metadata is emitted to `/app/org/audit`: the matched rule ID, `mode` (`enforce` or `monitor`), `would_deny` flag in Shadow Mode, SQL statement class (`read_only`, `write`, `ddl_destructive`), and normalized table names. Raw SQL text, literal values, and tool arguments remain exclusively inside your local `agentregistrar router` memory.
+Only sanitized metadata is emitted to `/app/org/audit`: the matched rule ID, `mode` (`enforce` or `monitor`), `would_deny` flag in Shadow Mode, SQL statement class (`read_only`, `write`, `ddl_destructive`), and normalized table names. Raw SQL text, literal values, and tool arguments remain exclusively inside your local `arctl router` memory.
 
 ## Verify and test interactively
 
@@ -140,5 +140,5 @@ Test Postgres, ClickHouse, GitHub, Linear, Stripe, and Slack rules directly in t
 ## Next
 
 - [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/): load starter packs (`postgres-readonly`, `clickhouse-readonly`, `github-dev`, `linear-triage`, `notion-docs`, `slack-alerts`, `stripe-support`, `filesystem-scoped`) and commit `.agentregistrar.yaml`.
-- [Approvals, breakers, and audit](/mcp-gateways/approvals-and-audit/): wire Slack or Telegram step-up cards for `stepup` rules and inspect circuit breakers.
+- [Approvals, breakers, and audit](/mcp-gateways/approvals-and-audit/): wire Slack, Telegram, or webhook step-up approvals for `stepup` rules and inspect circuit breakers.
 - [Organizations, teams, and agents](/mcp-gateways/organizations-and-agents/): see how org, team, and agent policies intersect.

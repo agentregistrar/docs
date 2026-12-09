@@ -1,21 +1,21 @@
 ---
 title: Personal agents and inbox
-description: Start free in 60 seconds with a dedicated guarded inbox, local MCP guardrails, Bridge Signup, and an instant kill switch for personal AI agents.
+description: Give personal coding agents persistent identity, local MCP guardrails, an agent inbox, outbound WAG, and an instant kill switch.
 audience: human
 sidebar:
   order: 1
 ---
 
-Give your personal coding and background agents (Claude Code, Cursor, Codex, OpenClaw, Hermes) a persistent identity, local MCP guardrails, and a structurally sanitized email inbox under your verified human ownership.
+Give your personal coding and background agents - such as Claude Code and Cursor - a persistent identity tied to your human accountability, local MCP guardrails, and a dedicated agent inbox.
 
-Start free (`$0/mo`, up to 3 active agents) in under 60 seconds with GitHub or Google sign-in - without blocking on GitHub `noreply` emails. Email verification and delegation terms are requested just in time only when your agent takes an external action.
+Start free with up to 3 active agents and an auto-provisioned Personal Workspace with a default General team using GitHub or Google sign-in, without blocking on GitHub `noreply` emails. Email verification and delegation terms are requested just in time only when your agent takes an external action.
 
 ## Start here
 
 <CardGrid>
   <LinkCard
     title="Personal agent quickstart"
-    description="Run agentregistrar scan, wrap, or init to guard local MCP tools and inspect your guarded inbox."
+    description="Run arctl scan, wrap, or init to guard local MCP tools and inspect your agent inbox."
     href="/agents/quickstart/"
   />
   <LinkCard
@@ -25,12 +25,12 @@ Start free (`$0/mo`, up to 3 active agents) in under 60 seconds with GitHub or G
   />
   <LinkCard
     title="Inbox and verification"
-    description="Deterministic HTML and Unicode sanitization, sender checks, OTP extraction, legal-only forwarding, and draft approvals."
+    description="Deterministic sanitization, sender checks, verification code extraction, legal-only forwarding, and draft approvals."
     href="/agents/inbox-and-verification/"
   />
   <LinkCard
     title="External signups and Bridge"
-    description="Direct Agent Identity Protocol signups, Bridge Signup via guarded inbox OTP, and headless agentregistrar attest CLI."
+    description="Direct Agent Identity Protocol signups, fallback signup via agent inbox verification codes, and headless arctl attest CLI."
     href="/agents/external-signups-and-bridge/"
   />
   <LinkCard
@@ -40,7 +40,7 @@ Start free (`$0/mo`, up to 3 active agents) in under 60 seconds with GitHub or G
   />
   <LinkCard
     title="Features and plan limits"
-    description="Compare Free ($0), Pro ($19/mo), Team ($99/mo flat), and Scale ($299/mo) limits and included features."
+    description="Compare Free, Pro, Team, and Scale limits across active agents, WAG exchanges, custom domains, and audit retention."
     href="/agents/features-and-limits/"
   />
   <LinkCard
@@ -57,12 +57,14 @@ Start free (`$0/mo`, up to 3 active agents) in under 60 seconds with GitHub or G
 
 ## What your agent gets
 
-- **Local MCP guardrails (`agentregistrar router`):** Protect local Postgres, ClickHouse, GitHub, Linear, and Notion servers with Shareable Policy Packs, read-only defaults, SQL table and column boundaries, Shadow Mode, and branch/argument guards without proxying your data through Agent Registrar servers.
-- **Guarded agent inbox:** Every agent gets an `@agents.agentregistrar.dev` address (or custom domain on Pro/Team/Scale) with deterministic hidden-HTML/CSS/Unicode stripping, sender alignment checks, verification code extraction, `legal_only` forwarding, and human-approved outbound drafts.
-- **External signups and Bridge Signup:** Sign up directly at native Agent Identity Protocol / `auth.md` services, or use Bridge Signup via the guarded inbox on any other SaaS.
+- **Local MCP guardrails (`arctl router`):** Protect local databases and tools like Postgres and GitHub with Shareable Policy Packs, read-only defaults, SQL table and column boundaries, Shadow Mode, and argument guards while credentials and payloads stay in your environment.
+- **Agent inbox:** Every agent gets a dedicated email inbox with deterministic sanitization, sender checks, verification code extraction, legal-only forwarding, and human-approved outbound drafts on custom domains.
+- **Per-workspace WAG issuer:** Every Personal Workspace includes an isolated outbound Workload Authorization Grant (WAG) issuer with a default General team and inbound trusted issuer support for short-lived agent credentials.
+- **External signups and API identity:** Sign up directly at services supporting the Agent Identity Protocol or `auth.md`, use the agent inbox for verification codes on other SaaS tools, or mint short-lived API attestations from the CLI.
 - **Instant kill switch:** Revoking an agent blocks new identity tokens, inbox access, and policy checks immediately.
 
 ## Next
 
-- Follow [Personal agent quickstart](/agents/quickstart/) or the [60-second quickstart](/start/quickstart/).
+- Follow [Personal agent quickstart](/agents/quickstart/) or the [Quickstart](/start/quickstart/).
 - Check [Inbox and verification](/agents/inbox-and-verification/) for how incoming emails are sanitized before reaching your agent.
+- Read [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/) to mint outbound WAG credentials or accept trusted external issuers.

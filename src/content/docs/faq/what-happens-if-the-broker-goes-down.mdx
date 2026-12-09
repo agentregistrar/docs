@@ -1,23 +1,24 @@
 ---
 title: What happens during an outage
-description: See how an Agent Registrar outage affects local router mode, cached snapshots, inboxes, and existing external provider accounts.
+description: See how an Agent Registrar outage affects local router mode, cached policy snapshots, WAG minting, agent inboxes, and external provider accounts.
 audience: both
-lastUpdated: 2026-12-07
+lastUpdated: 2026-12-09
 sidebar:
   order: 12
 ---
 
-Local zero-account mode (`agentregistrar router --local --policy ./.agentregistrar.yaml`) runs completely offline with zero cloud dependency. For cloud-synced teams, `agentregistrar router` and `@agentregistrar/gateway-sidecar` continue evaluating cached signed policy snapshots locally up to `MAX_STALENESS_SECONDS`, and existing third-party provider accounts keep working normally.
+Local zero-account mode runs completely offline with zero cloud dependency when you start `arctl router --local --policy ./.agentregistrar.yaml`. For cloud-synced teams, `arctl router` and the in-VPC gateway sidecar continue evaluating cached signed policy snapshots locally up to the configured staleness window, and existing third-party provider accounts keep working normally.
 
 ## How each surface behaves
 
-- **Local Policy Packs (`.agentregistrar.yaml`):** Continues enforcing tool allowlists, SQL dialect/column rules, argument guards, and Shadow Mode completely offline.
-- **Cloud-synced `agentregistrar router` and in-VPC sidecar:** Evaluates the latest verified `ar-pdp-snapshot+jwt` locally inside your environment up to `MAX_STALENESS_SECONDS` (default `60` seconds) before failing closed. Step-up approvals and live audit ingestion pause until the control plane recovers.
-- **Guarded inboxes and external signups:** New autonomous signups, Day-2 logins, `agentregistrar attest` mints, and `inbox_read` calls pause until recovery. Existing third-party API keys and sessions are unaffected because Agent Registrar never sits in post-signup API traffic.
+- **Local Policy Packs (`.agentregistrar.yaml`):** Tool allowlists, SQL dialect and column rules, argument guards, and Shadow Mode continue enforcing completely offline.
+- **Cloud-synced `arctl router` and in-VPC sidecar:** Evaluates the latest verified policy snapshot locally inside your environment up to the staleness window (default 60 seconds) before failing closed. Step-up approvals and live audit ingestion pause until the control plane recovers.
+- **WAG credentials:** Minting new outbound WAG tokens and exchanging inbound WAG tokens pause while the control plane is unreachable. In-VPC sidecars and MCP servers with cached public keys continue verifying already-issued short-lived credentials locally until they expire.
+- **Agent inboxes and external signups:** New autonomous signups, Day-2 logins, `arctl attest` mints, and hosted agent inbox reads pause until recovery. Existing third-party API keys and sessions are unaffected because Agent Registrar never sits in post-signup API traffic.
 
 ## Limits
 
-Agent Registrar provides no uptime SLA or availability guarantee on self-serve plans, and the hosted platform is a single point of failure for live Slack/Telegram step-up approvals, hosted inboxes, and new identity assertions. Under the Apache-2.0 [Agent Identity Protocol](https://agentidentityprotocol.dev/), external providers can trust multiple identity issuers via standard public keys. See [Trust and limits](/start/trust-and-limits/).
+Agent Registrar provides no uptime SLA or availability guarantee on self-serve plans, and the hosted control plane is a single point of failure for live write approvals, hosted agent inboxes, and new credential issuance. Under the open [Agent Identity Protocol](https://agentidentityprotocol.dev/), external providers can trust multiple identity issuers via standard public keys. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

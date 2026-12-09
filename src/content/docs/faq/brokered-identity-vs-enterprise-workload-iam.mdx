@@ -1,33 +1,35 @@
 ---
 title: Agent identity vs enterprise IAM
-description: How Agent Registrar complements SPIFFE, Okta, Entra, WorkOS, and Auth0 with per-agent MCP policies, guarded inboxes, and external signups.
+description: How Agent Registrar complements Okta, Entra, and SPIFFE with persistent agent identities, WAG credentials, MCP policies, and agent inboxes.
 audience: both
-lastUpdated: 2026-12-07
+lastUpdated: 2026-12-09
 sidebar:
   order: 6
 ---
 
-Enterprise IAM and workload identity tools such as SPIFFE, Okta, Microsoft Entra, WorkOS, and Auth0 authenticate employees, internal microservices, and pre-registered apps. Agent Registrar complements that stack with three agent-specific capabilities enterprise IAM does not own: customer-side MCP tool/SQL/argument policies (`agentregistrar router`), structurally sanitized agent inboxes, and open external third-party agent signups.
+Enterprise IAM and workload identity tools such as Okta, Microsoft Entra, and SPIFFE authenticate employees, internal microservices, and pre-registered apps. Agent Registrar is the developer-first Agent Identity Provider: Okta for employees, Auth0 for end users, and Agent Registrar for AI agents. It complements your IAM stack with persistent per-agent identities tied to an accountable human, Workload Authorization Grant (WAG) credentials, customer-side MCP policies (`arctl router`), dedicated agent inboxes, and direct external signups.
 
-## Inside your organization (MCP access and teams)
+## Inside your organization
 
-[MCP access and teams](/mcp-gateways/) runs alongside Okta, Microsoft Entra, WorkOS, Auth0, and SPIFFE without replacing corporate SSO, SCIM, or your service mesh:
+[MCP access and teams](/mcp-gateways/) runs alongside Okta, Microsoft Entra, WorkOS, Auth0, and SPIFFE without replacing corporate SSO, directory sync, or your service mesh:
 
-- **Per-agent ownership and ceilings:** Structure your Organization and Teams around Personal agents linked to individual developers and Service agents (`oncall-triage`, `pr-reviewer`) assigned to an accountable human Maintainer.
-- **Tool, SQL, and argument enforcement:** Strip disallowed MCP tools before model context, enforce Postgres/ClickHouse/MySQL/SQLite statement and column rules locally in `<2ms`, and pause writes for Slack or Telegram step-up approvals.
-- **Unified visibility and kill switch:** Record payload-free decision metadata in `/app/org/audit` and stop any agent across MCP routing, inbox access, and external API attestations in one click without disrupting the Maintainer's corporate IdP session.
+- **Per-agent ownership and ceilings:** Organize Personal agents tied to individual developers and Service agents (`oncall-triage`, `pr-reviewer`) assigned to an accountable human Maintainer inside Organizations and Teams.
+- **Customer-side tool, SQL, and argument enforcement:** Strip disallowed MCP tools before model context, enforce Postgres, ClickHouse, MySQL, and SQLite statement and column rules locally in under 2ms, and pause sensitive writes for approval where your team works (including Slack).
+- **Unified visibility and kill switch:** Record payload-free decision metadata in the audit log and stop any agent across MCP routing, inbox access, and credential issuance in one click without disrupting the Maintainer's corporate IdP session.
 
-## Outside your organization (open external signups)
+## WAG and external agents
 
-SPIFFE and corporate IdPs authenticate workloads inside your own trust boundary; they are not designed for an AI agent signing up at a third-party SaaS provider. Under the open [Agent Identity Protocol](https://agentidentityprotocol.dev/) (or `auth.md` / Bridge Signup via guarded inbox), agents authenticate to external services with verified human ownership and hash-pinned terms acceptance while providers keep their own domain, accounts, and pricing.
+WAG is a credential; Agent Registrar owns the identity. Short-lived WAG tokens carry verifiable proof of an agent and its Maintainer across local routers, in-VPC gateways, and external runtimes such as Claude Managed Agents, while Agent Registrar owns the persistent agent lifecycle, per-org outbound WAG issuer, inbound trust mapping, and instant revocation.
+
+Outside your trust boundary, SPIFFE and corporate IdPs are not built for an AI agent signing up at a third-party SaaS provider. Under the open [Agent Identity Protocol](https://agentidentityprotocol.dev/) or `auth.md` (alongside verification via an agent inbox), agents authenticate to external services with human accountability and hash-pinned terms acceptance while providers keep their own domain, accounts, and pricing.
 
 ## Where each layer stops
 
-Enterprise IAM owns human SSO, directory sync, and service-to-service workload authentication. Agent Registrar owns per-agent identity, customer-side MCP policies, guarded agent inboxes, and accountable external signups. See [Trust and limits](/start/trust-and-limits/).
+Enterprise IAM owns human SSO, directory sync, and service-to-service workload authentication. Agent Registrar owns persistent per-agent identity, WAG issuance and verification, customer-side MCP access control, agent inboxes, and accountable external signups. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
 - [MCP gateway policy with corporate IdP](/faq/how-does-mcp-gateway-policy-work-with-idp/)
+- [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/)
 - [MCP access and teams](/mcp-gateways/)
 - [What is Agent Registrar](/start/what-is-agent-registrar/)
-- [Protocol specification](https://agentidentityprotocol.dev/spec/v2.4/)

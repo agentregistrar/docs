@@ -7,11 +7,11 @@ sidebar:
   order: 4
 ---
 
-This Layer 3 reference documents the policy distribution, JWT verification, SQL/argument rule schemas, Shadow Mode metadata, and Envoy `ext_authz` HTTP and gRPC wire contracts shared by `agentregistrar router` and `@agentregistrar/gateway-sidecar`.
+This Tier 3 reference documents the policy distribution, JWT verification, SQL/argument rule schemas, Shadow Mode metadata, and Envoy `ext_authz` HTTP and gRPC wire contracts shared by `arctl router` and `@agentregistrar/gateway-sidecar`.
 
 ## Signed policy snapshots (`ar-pdp-snapshot+jwt`)
 
-`agentregistrar router` and `@agentregistrar/gateway-sidecar` fetch signed snapshots from `GET /api/pdp/v1/sync/snapshot` (supporting `If-None-Match` ETag polling) and verify the `ES256` JWS signature against `/.well-known/jwks.json`:
+`arctl router` and `@agentregistrar/gateway-sidecar` fetch signed snapshots from `GET /api/pdp/v1/sync/snapshot` (supporting `If-None-Match` ETag polling) and verify the `ES256` JWS signature against `/.well-known/jwks.json`:
 
 - **Token header:** `typ: "ar-pdp-snapshot+jwt"`, `alg: "ES256"`, `kid` matching the active broker `P-256` key.
 - **Additive WAG fields:** Snapshots optionally carry `trusted_workload_issuers[]` (including `cached_jwks` public keys, `profile`, `tenant_claim_name`, `tenant_claim_value`, `subject_prefix`, `expected_aud_tenant`, `default_team_id`, `default_steward_human_id`, `allowed_scopes`), `gateway_resources[]` (registered gateway `resource_uri` values), and per-agent `external_issuer_id` and `external_sub`. Existing sidecars that ignore these fields remain backward-compatible.
@@ -30,7 +30,7 @@ Conflicting agent identity signals in the same request fail closed with `agent_i
 
 ## Mode D: Workload Authorization Grant and gateway access tokens
 
-When Mode A and B signals are absent (or when an inbound `Authorization: Bearer <jwt>` carries an Agent Registrar-issued RFC 9068 `typ: "at+jwt"`, `typ: "oauth-wag+jwt"`, or a registered trusted workload issuer), the hosted PDP, `agentregistrar router`, and `@agentregistrar/gateway-sidecar` evaluate **Mode D (`propagation_mode: "mode_d_wag"`)**:
+When Mode A and B signals are absent (or when an inbound `Authorization: Bearer <jwt>` carries an Agent Registrar-issued RFC 9068 `typ: "at+jwt"`, `typ: "oauth-wag+jwt"`, or a registered trusted workload issuer), the hosted PDP, `arctl router`, and `@agentregistrar/gateway-sidecar` evaluate **Mode D (`propagation_mode: "mode_d_wag"`)**:
 
 - **Path D1 (RFC 9068 gateway access token, `at+jwt`):** Minted by `POST /api/oauth/token` after verifying an inbound WAG for a registered Organization gateway `resource_uri`. Carries standard RFC 9068 claims (`iss`, `sub`, `aud`, `jti`, `iat`, `nbf`, `exp`, `scope`, `act`) plus `org_id`, optional `team_id`, `maintainer_sub`, and `external_iss`/`external_sub`. Verified offline via `@agentregistrar/wag` `verifyAccessToken` against Agent Registrar's `ES256` JWKS; enforces `org_id === snapshot.org.id`, `aud` matching the gateway's `resource_uri` (when configured), and `agent.status === "active"` in the current snapshot so revoking the agent blocks in-flight tokens on snapshot refresh or invalidation. Only `at+jwt` tokens whose `iss` matches the Agent Registrar broker route to Path D1 (corporate human IdP `at+jwt` tokens pass through to Mode A/B).
 - **Path D2 (Direct inbound WAG, such as Claude Tag Gateway mode):** Matches exact `iss` plus any configured `tenant_claim_name`/`tenant_claim_value`, `subject_prefix`, and `expected_aud_tenant` against `snapshot.trusted_workload_issuers` (shared issuers such as `https://identity.anthropic.com/agents` fail closed without tenant or prefix scoping), verifies multi-algorithm asymmetric signatures (`ES256`, `ES384`, `RS256`, `PS256`, `EdDSA`) offline via `cached_jwks` (with bounded live JWKS refresh on unknown `kid` where network egress is enabled), rejects JWS `crit` headers, checks `aud` and `exp`, and resolves `(external_issuer_id, external_sub)` to the matching snapshot agent. If the external subject is unseen and `auto_provision_agents === true`, evaluates fail-closed in read-safe mode under `default_team_id`, `default_steward_human_id`, and Organization ceilings until synced. Revoked agents fail closed immediately (`403 agent_revoked`).
@@ -88,7 +88,7 @@ Policy rules support `mode?: "enforce" | "monitor"` (default `"enforce"`). In `"
 
 ### `sql_policy`
 
-Evaluated locally by the pure-TypeScript SQL tokenizer inside `agentregistrar router` and `@agentregistrar/gateway-sidecar` (never logged or shipped to `POST /api/pdp/v1/events/ingest`):
+Evaluated locally by the pure-TypeScript SQL tokenizer inside `arctl router` and `@agentregistrar/gateway-sidecar` (never logged or shipped to `POST /api/pdp/v1/events/ingest`):
 
 - `dialect`: `"auto"` (default), `"postgres"`, `"clickhouse"`, `"mysql"`, or `"sqlite"`. Enables dialect-specific tokenization and smuggling blocks (ClickHouse `PREWHERE`/`FORMAT`/`url()`/`s3()`/`file()`/`remote()`/`remoteSecure()`/`hdfs()`/`INSERT INTO FUNCTION`, Postgres dollar-quoting and writable CTEs, MySQL `/*!50000 ... */` executable comments, SQLite `PRAGMA`/`ATTACH`).
 - `allowed_statement_classes`: subset of `["read_only", "write", "ddl_destructive"]`.
@@ -174,4 +174,4 @@ routes:
 - [Broker HTTP and OAuth](/reference/broker-http/): `/api/pdp/v1/*`, `/api/org/v1/*`, `/issuers/:orgId/*`, and WAG OAuth endpoints.
 - [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/): operator guide for Claude Managed Agents, Claude Tag, and Mode D gateways.
 - [Error codes](/reference/error-codes/): canonical decision and HTTP error codes.
-- [Gateway integration kits](/mcp-gateways/gateway-integrations/): operator setup for `agentregistrar gateway eject`.
+- [Gateway integration kits](/mcp-gateways/gateway-integrations/): operator setup for `arctl gateway eject`.

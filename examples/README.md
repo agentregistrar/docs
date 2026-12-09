@@ -37,7 +37,7 @@ npm run dev
 In another terminal, run the conformance validator:
 
 ```bash
-npx @agentregistrar/discovery@2.3.0 validate http://127.0.0.1:3003/.well-known/agent-signup.json --probe-endpoints --json
+npx @agentregistrar/discovery@2.4.0 validate http://127.0.0.1:3003/.well-known/agent-signup.json --probe-endpoints --json
 ```
 
 Expected: exit code `0`, `"valid": true`, and zero errors.

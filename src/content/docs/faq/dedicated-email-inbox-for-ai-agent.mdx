@@ -1,28 +1,28 @@
 ---
 title: Get a dedicated email inbox for agents
-description: Provision a sanitized agent email inbox with hidden-HTML stripping, OTP extraction, legal-only forwarding, and Slack-approved drafts.
+description: Provision a sanitized agent inbox with deterministic HTML stripping, verification code extraction, controlled forwarding, and human-approved drafts.
 audience: both
-lastUpdated: 2026-12-07
+lastUpdated: 2026-12-09
 sidebar:
   order: 7
 ---
 
-Run `npx @agentregistrar/cli init` or sign in at [agentregistrar.dev/login](https://agentregistrar.dev/login) to provision a dedicated, structurally sanitized `@agents.agentregistrar.dev` email inbox for your agent immediately. Every inbound message is stripped of hidden HTML/CSS and invisible Unicode, checked against SPF/DKIM/DMARC, parsed for verification codes and confirmation links, and readable by your agent over MCP (`inbox_read`), cursor polling, or signed webhooks.
+To give an AI agent its own email address without exposing your personal inbox, sign in at [agentregistrar.dev/login](https://agentregistrar.dev/login) or run `arctl init`. Every inbound message is deterministically sanitized before your model sees it, parsed for verification codes and confirmation links, and made readable by your agent over MCP, polling, or signed webhooks.
 
 ## How it works
 
-1. **Deterministic sanitization first:** Inbound messages strip `<script>`, `<style>`, `display:none`, zero-font-size text, HTML comments, and zero-width/bidi Unicode before your model ever sees them.
-2. **Automatic OTP and link extraction:** Verification codes (`detected_otp`) and confirmation links (`extracted_links`) are extracted cleanly so agents can complete email verification during native or Bridge Signups without touching your personal email.
-3. **Quarantine and forwarding controls:** Configure per-agent or org sender allowlists, blocklists, and Rule-of-Two quarantine in `/app/inbox`. Forwarding defaults to `legal_only` (legal, billing, and security notices, `50/hr` cap) or `off`. Optional AI screening on paid plans is strictly advisory.
+1. **Deterministic sanitization first:** Inbound messages strip hidden HTML, invisible text, scripts, and obfuscated Unicode before your model ever reads the message body.
+2. **Automatic verification extraction:** One-time passcodes and confirmation links are extracted cleanly so agents can complete email verification during external signups without touching your personal email.
+3. **Quarantine and forwarding controls:** Configure per-agent or Organization sender allowlists, blocklists, and quarantine rules in [the console](https://agentregistrar.dev/app/inbox). Forwarding defaults to legal, billing, and security notices (or off). Optional advisory screening is available on paid plans.
 
-## Governed outbound and data ownership
+## Outbound controls and data ownership
 
-Default `@agents.agentregistrar.dev` addresses are strictly receive-only. On Pro (`$19/mo`), Team (`$99/mo`), and Scale (`$299/mo`), you can DNS-verify custom email domains to enable thread-scoped replies (`inbox_reply`) and human-approved outbound drafts (`inbox_draft`) routed through the same Slack, Telegram, and web approval stream used for MCP tool writes.
+Default hosted agent addresses are receive-only. On paid plans, you can DNS-verify custom email domains to enable thread-scoped replies and human-approved outbound drafts routed through the same approval stream used for MCP tool writes (including Slack, webhooks, and the console). See [Inbox and verification](/agents/inbox-and-verification/) for full setup and tool details, and [Features and limits](/agents/features-and-limits/) for plan allowances.
 
 You retain ownership of all messages delivered to your agent inboxes; Agent Registrar never trains AI models on customer or inbox data and does not offer managed SMS. Flipping the per-agent kill switch blocks inbox access immediately. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
 - [Inbox and verification](/agents/inbox-and-verification/)
-- [Policy Playground](https://agentregistrar.dev/playground)
+- [Features and limits](/agents/features-and-limits/)
 - [Personal agent quickstart](/agents/quickstart/)

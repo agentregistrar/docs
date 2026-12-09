@@ -28,7 +28,7 @@ string, and no example contains a real token.
 | `POST /api/oauth/register` | MCP client | None (RFC 7591 dynamic client registration) |
 | `POST /api/oauth/token` | MCP client or WAG workload | PKCE `S256` code, rotating refresh token, RFC 7523 `jwt-bearer` WAG assertion (no client auth required), or RFC 8693 `token-exchange` (`mca_...`, `ar_cli_...`, or 1-step transitive `urn:ietf:params:oauth:token-type:wag` subject token) |
 | `GET /api/broker/provider-verification` | Anyone | None (public, read-only; `origin` and `audience` only) |
-| `GET /api/cli/v1/session` | CLI (`agentregistrar init`) | `Authorization: Bearer mca_...` OAuth 2.1 access token |
+| `GET /api/cli/v1/session` | CLI (`arctl init`) | `Authorization: Bearer mca_...` OAuth 2.1 access token |
 | `POST /api/broker/attest` | Agent harness | `Authorization: Bearer mca_...` OAuth 2.1 access token (active agent, verified human, current Master Agreement) |
 | `POST /api/broker/wag` | Agent harness, CLI, or gateway | `Authorization: Bearer mca_...`, `ar_cli_...`, or `ar_gw_...` (with `agent_id`) to mint a 45-second `oauth-wag+jwt` |
 | `POST /api/broker/report-abuse` | Relying party | RP attestation + signed 5-minute report JWS |
@@ -36,7 +36,7 @@ string, and no example contains a real token.
 | `POST /api/broker/signup-receipt` | Relying party server | Exact historical RP attestation + RP-signed `signup_token` |
 | `/api/org/v1/*` (including `/api/org/v1/wag/*`) | CLI or org automation | Scoped Org API key (`Authorization: Bearer ar_org_...`) |
 | `/api/provider/v1/*` | Provider portal or automation | Provider session or scoped provider API key (`Authorization: Bearer`) |
-| `/api/pdp/v1/*` | Gateway, in-VPC sidecar, or solo `agentregistrar router` | `Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key` (`GET /api/pdp/v1/sync/snapshot` also accepts personal `Authorization: Bearer mca_...`) |
+| `/api/pdp/v1/*` | Gateway, in-VPC sidecar, or solo `arctl router` | `Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key` (`GET /api/pdp/v1/sync/snapshot` also accepts personal `Authorization: Bearer mca_...`) |
 | `POST /api/webhooks/nightmail` | Mail provider only | Provider webhook signature (operator surface) |
 
 ## Discovery and metadata
@@ -147,7 +147,7 @@ Unknown properties are forbidden (`additionalProperties: false`). See [spec sect
 }
 ```
 
-The `iss` in an assertion equals this issuer origin. Native Agent Identity Protocol assertions carry `alg` `EdDSA`, a `kid` matching the Ed25519 key in the issuer's current JWKS, and `typ` `agent-id+jwt`. For `auth.md` interoperability, `oauth-id-jag+jwt` assertions and `secevent+jwt` revocation tokens carry `alg` `ES256` and a `kid` matching the `P-256` key; see [Already using auth.md?](/providers/auth-md/). The same `ES256` (`P-256`) key also signs `X-Stepup-Token` (`typ: "ar-stepup+jwt"`), RFC 9068 `at+jwt` (WAG-exchanged gateway access tokens), and `ar-pdp-snapshot+jwt` for MCP gateway policy checks. Outbound per-org WAG assertions (`typ: "oauth-wag+jwt"`) use dedicated per-org `ES256` keys published exclusively at `https://agentregistrar.dev/issuers/<org_id>/.well-known/jwks.json`; see [Accept Workload Authorization Grants](/providers/wag/). Verify against the JWKS, never against a key URL supplied by the assertion, and never hard-code `kid`. JWKS verifiers must ignore unknown `kty`, `crv`, or `alg` entries without failing JWKS loads and should support JWKS responses up to at least 256 KiB. See [Issuer and JWKS assumptions](https://agentidentityprotocol.dev/spec/v2.4/#10-issuer--jwks-assumptions).
+The `iss` in an assertion equals this issuer origin. Native Agent Identity Protocol assertions carry `alg` `EdDSA`, a `kid` matching the Ed25519 key in the issuer's current JWKS, and `typ` `agent-id+jwt`. For `auth.md` interoperability, `oauth-id-jag+jwt` assertions and `secevent+jwt` revocation tokens carry `alg` `ES256` and a `kid` matching the `P-256` key; see [Already using auth.md?](/providers/auth-md/). The same `ES256` (`P-256`) key also signs `X-Stepup-Token` (`typ: "ar-stepup+jwt"`), RFC 9068 `at+jwt` (WAG-exchanged gateway access tokens), and `ar-pdp-snapshot+jwt` for MCP gateway policy checks. Outbound per-org WAG assertions (`typ: "oauth-wag+jwt"`) use dedicated per-org `ES256` keys published exclusively at `https://agentregistrar.dev/issuers/<org_id>/.well-known/jwks.json`; see [Workload Authorization Grant (WAG) SDK](/providers/wag/). Verify against the JWKS, never against a key URL supplied by the assertion, and never hard-code `kid`. JWKS verifiers must ignore unknown `kty`, `crv`, or `alg` entries without failing JWKS loads and should support JWKS responses up to at least 256 KiB. See [Issuer and JWKS assumptions](https://agentidentityprotocol.dev/spec/v2.4/#10-issuer--jwks-assumptions).
 
 ## OAuth 2.1 with agent binding
 
@@ -212,7 +212,7 @@ The browser consent page. Query parameters:
 
 Behavior:
 
-- Served by the portal SPA (`agentregistrar-portal`), which redirects unauthenticated users client-side to `/login?next=<encoded authorize URL>` and unverified-email users to `/app/onboarding/verify-email?next=<encoded authorize URL>`.
+- Served by the Developer Portal, which redirects unauthenticated users client-side to `/login?next=<encoded authorize URL>` and unverified-email users to `/app/onboarding/verify-email?next=<encoded authorize URL>`.
 - Invalid parameters render an HTML error card and never redirect to an
   unvalidated `redirect_uri` (`invalid_client`, `invalid_redirect_uri`,
   `unsupported_response_type`, or `invalid_request`).
@@ -311,7 +311,8 @@ Inbound WAG verification (powered by `@agentregistrar/wag` `0.2.0`) enforces sin
 | Parameter | Required | Meaning |
 | :--- | :-: | :--- |
 | `grant_type` | yes | `urn:ietf:params:oauth:grant-type:token-exchange`. |
-| `subject_token` | yes | Active `mca_...` or `ar_cli_...` token identifying the calling agent. |
+| `subject_token` | yes | Active `mca_...` or `ar_cli_...` token identifying the calling agent, or an inbound `oauth-wag+jwt` assertion for 1-step Transitive Federation. |
+| `subject_token_type` | yes | `urn:ietf:params:oauth:token-type:access_token` (for `mca_...` or `ar_cli_...`) or `urn:ietf:params:oauth:token-type:wag` (for 1-step Transitive Federation). |
 | `requested_token_type` | yes | `urn:ietf:params:oauth:token-type:wag`. |
 | `audience` | yes | Target Authorization Server issuer URL (`https://...`, no query or fragment). |
 | `resource` | no | Optional target MCP resource URI. |
@@ -457,7 +458,7 @@ for `mppx` server and client setup.
 
 ### POST /api/broker/wag
 
-Mints a 45-second `ES256` Workload Authorization Grant (`typ: "oauth-wag+jwt"`) signed by the calling agent's Organization key (`iss: "https://agentregistrar.dev/issuers/<org_id>"`). Authenticates `Authorization: Bearer mca_...`, `ar_cli_...`, or `ar_gw_...` (when using a gateway key, supply `agent_id` in the body). Always sets `Cache-Control: no-store`. See [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/) and [Accept Workload Authorization Grants](/providers/wag/).
+Mints a 45-second `ES256` Workload Authorization Grant (`typ: "oauth-wag+jwt"`) signed by the calling agent's Organization key (`iss: "https://agentregistrar.dev/issuers/<org_id>"`). Authenticates `Authorization: Bearer mca_...`, `ar_cli_...`, or `ar_gw_...` (when using a gateway key, supply `agent_id` in the body). Always sets `Cache-Control: no-store`. See [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/) and [Workload Authorization Grant (WAG) SDK](/providers/wag/).
 
 ```json
 {
@@ -494,7 +495,7 @@ Success is `200` JSON:
 
 ### GET /api/cli/v1/session
 
-CLI bootstrap endpoint used by `agentregistrar init` to resolve the signed-in human owner, bound active agent, and organization memberships from an agent-bound OAuth 2.1 Bearer token (`Authorization: Bearer mca_...`). Always sets `Cache-Control: no-store`.
+CLI bootstrap endpoint used by `arctl init` to resolve the signed-in human owner, bound active agent, and organization memberships from an agent-bound OAuth 2.1 Bearer token (`Authorization: Bearer mca_...`). Always sets `Cache-Control: no-store`.
 
 Success is `200` JSON:
 
@@ -712,7 +713,7 @@ six scopes:
 
 ### Provider Webhooks API (`/api/provider/v1/webhooks/*`)
 
-All webhook endpoints are included on the `$0` Free forever Provider plan (subject to `max_webhook_endpoints`, `15` endpoints).
+All webhook endpoints are included for providers with no platform fees (subject to `max_webhook_endpoints`, `15` endpoints).
 Mutations require an active provider organization (`provider_accounts.status = "active"`).
 Session callers need `owner` or `admin` for mutations and any role (`owner`,
 `admin`, `member`) for reads; API key callers require `webhooks:write`.
@@ -739,7 +740,7 @@ Outbound webhook delivery contract (see [Receive signed webhooks](/providers/web
 
 ### Pull Events API (`GET /api/provider/v1/events`)
 
-Cursor-paginated read endpoint over `provider_events` (included on the `$0` Free forever Provider plan). Accessible with a provider API key carrying `events:read` or a provider session (`owner`, `admin`, or `member`).
+Cursor-paginated read endpoint over `provider_events` (included for providers with no platform fees). Accessible with a provider API key carrying `events:read` or a provider session (`owner`, `admin`, or `member`).
 
 | Query parameter | Type | Default | Constraint |
 | :--- | :--- | :--- | :--- |
@@ -759,7 +760,7 @@ never stored or returned.
 
 ## MCP gateway policy API
 
-Endpoints under `/api/pdp/v1/*` enforce Organization Access policies, Team Access limits, Personal agent and Service agent identities, and Guardrails for [Agent Registrar for MCP Gateways](/mcp-gateways/). Organization Gateways and in-VPC sidecars authenticate using `Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key`; `GET /api/pdp/v1/sync/snapshot` also accepts a personal `Authorization: Bearer mca_...` token for solo `agentregistrar router` profiles. All responses set `Cache-Control: no-store` except `GET /api/pdp/v1/sync/snapshot`, and HTTP errors return `{ error, code, message }`. See [MCP gateway policy reason codes and errors](/reference/error-codes/#mcp-gateway-policy-reason-codes-and-errors) for every decision reason and error code.
+Endpoints under `/api/pdp/v1/*` enforce Organization Access policies, Team Access limits, Personal agent and Service agent identities, and Guardrails for [MCP access and teams](/mcp-gateways/). Organization Gateways and in-VPC sidecars authenticate using `Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key`; `GET /api/pdp/v1/sync/snapshot` also accepts a personal `Authorization: Bearer mca_...` token for solo `arctl router` profiles. All responses set `Cache-Control: no-store` except `GET /api/pdp/v1/sync/snapshot`, and HTTP errors return `{ error, code, message }`. See [MCP gateway policy reason codes and errors](/reference/error-codes/#mcp-gateway-policy-reason-codes-and-errors) for every decision reason and error code.
 
 ### ALL /api/pdp/v1/ext-authz/check
 
@@ -867,7 +868,7 @@ Response `200` JSON:
 
 ### GET /api/pdp/v1/sync/snapshot
 
-Accepts either `Authorization: Bearer ar_gw_...` / `X-Ar-Gateway-Key` (organization gateway or in-VPC sidecar) or a personal `Authorization: Bearer mca_...` token (solo `agentregistrar router` profile). Returns `200` JSON `{ snapshot_jwt, policy_version, etag, generated_at }`, where `snapshot_jwt` is an `ES256`-signed `ar-pdp-snapshot+jwt` JWS containing the policy snapshot.
+Accepts either `Authorization: Bearer ar_gw_...` / `X-Ar-Gateway-Key` (organization gateway or in-VPC sidecar) or a personal `Authorization: Bearer mca_...` token (solo `arctl router` profile). Returns `200` JSON `{ snapshot_jwt, policy_version, etag, generated_at }`, where `snapshot_jwt` is an `ES256`-signed `ar-pdp-snapshot+jwt` JWS containing the policy snapshot.
 
 - Sets `ETag: W/"org-<org_id>-v<policy_version>"` and `Cache-Control: private, max-age=0, must-revalidate`.
 - Supports `If-None-Match` conditional polling and returns `304 Not Modified` when the policy version is unchanged.
@@ -891,6 +892,7 @@ Enqueues an asynchronous human Step-up approval request for an active Organizati
 | `tool_name` | string | yes | Tool name requiring Step-up approval (`1-128` chars). |
 | `caller_sub` | string | yes | Authenticated human caller subject (`1-256` chars). |
 | `reason` | string | no | Context shown to the reviewer (`1-500` chars). |
+| `ttl_seconds` | integer | no | Approved `X-Stepup-Token` lifetime (`60-300`, default `180`). |
 
 ## Organization WAG administration API (`/api/org/v1/wag/*`)
 
@@ -903,14 +905,13 @@ Authenticated via scoped Org API keys (`Authorization: Bearer ar_org_...`). Read
 | `POST` | `/api/org/v1/wag/keys/:kid/revoke` | `gateways:write` | Immediately marks key `:kid` as `revoked` (removing it from public JWKS immediately) and activates a replacement key if the revoked key was active. |
 | `GET` | `/api/org/v1/wag/trusted-issuers` | `org:read` | Lists registered inbound trusted workload issuers (`org_trusted_workload_issuers`), including cached JWKS metadata, transitive federation fields (`allow_outbound_wag`, `allowed_outbound_audiences`, `allowed_outbound_scopes`), and provisioned agent counts. |
 | `POST` | `/api/org/v1/wag/trusted-issuers` | `gateways:write` | Registers a new inbound trusted workload issuer (`label`, `profile`, `issuer_url`, optional `jwks_uri`, `tenant_claim_name`/`tenant_claim_value`, `subject_prefix`, `expected_aud_tenant`, UUID `default_team_id` and `default_steward_human_id`, `allowed_scopes`, `auto_provision_agents`, `max_auto_agents`, `claim_team_map`, and optional opt-in transitive federation fields `allow_outbound_wag`, `allowed_outbound_audiences`, `allowed_outbound_scopes`). Enforces plan issuer limits (`403 plan_limit_reached`) and shared-issuer anti-squatting rules. |
-| `PATCH` | `/api/org/v1/wag/trusted-issuers/:id` | `gateways:write` | Updates an existing trusted workload issuer's label, team, steward, scopes, status (`active` / `disabled`), or transitive federation settings. Disabling an issuer revokes its federated agents and OAuth tokens. |
+| `PATCH` | `/api/org/v1/wag/trusted-issuers/:id` | `gateways:write` | Updates an existing trusted workload issuer's label, Team, Maintainer, scopes, status (`active` / `disabled`), or transitive federation settings. Disabling an issuer revokes its federated agents and OAuth tokens. |
 | `DELETE` | `/api/org/v1/wag/trusted-issuers/:id` | `gateways:write` | Deletes a trusted workload issuer and revokes federated agents and OAuth tokens provisioned under it. |
 | `POST` | `/api/org/v1/wag/trusted-issuers/:id/test` | `gateways:write` | Performs an SSRF-safe live OIDC / RFC 8414 discovery probe, verifies `metadata.issuer === issuer_url`, validates supported asymmetric public JWKs (`ES256`, `ES384`, `RS256`, `PS256`, `EdDSA`), and refreshes `cached_jwks`. |
-| `ttl_seconds` | integer | no | Approved `X-Stepup-Token` lifetime (`60-300`, default `180`). |
 
 ## Related
 
-- [Agent Registrar for MCP Gateways](/mcp-gateways/) for gateway integrations, policy hierarchy, and in-VPC sidecar guides.
+- [MCP access and teams](/mcp-gateways/) for gateway integrations, policy hierarchy, and in-VPC sidecar guides.
 
 - [Receive signed webhooks](/providers/webhooks/) for HMAC verification code and secret rotation.
 - [Pull events and audit log](/providers/events-and-audit/) for cursor backfill examples and the full event catalog.

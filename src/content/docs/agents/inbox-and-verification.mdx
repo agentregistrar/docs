@@ -2,7 +2,7 @@
 title: Inbox and verification
 description: Inspect dedicated agent inboxes, deterministic HTML and Unicode sanitization, sender checks, OTP extraction, and outbound drafts.
 audience: both
-verifiedAgainst: "spec v2.4.0, mcp 1.2.0, 2026-12-06"
+verifiedAgainst: "spec v2.4.0, mcp 1.4.0, 2026-12-09"
 sidebar:
   order: 3
 ---
@@ -34,7 +34,7 @@ Deterministic structural sanitization and sender checks are the primary defense 
 Default `@agents.agentregistrar.dev` addresses are strictly receive-only. On **Pro (`1` custom domain)**, **Team (`3` domains)**, and **Scale (`10` domains)**, owners and organization admins can DNS-verify custom email domains to enable governed outbound mail:
 
 - **Direct thread replies (`inbox_reply`):** Agents with `inbox:reply` scope can reply to accepted inbound threads (`reply_to_message_id`) subject to a per-agent hourly cap (`0-500/hr`, default `10`).
-- **Human-approved drafts (`inbox_draft`):** Agents with `inbox:draft` compose an outbound draft that expires after 24 hours and sends an interactive approval card to **Slack, Telegram, or `/app/approvals/inbox-draft/[id]`** - sharing the exact same approval bus and kill switch as MCP write approvals.
+- **Human-approved drafts (`inbox_draft`):** Agents with `inbox:draft` compose an outbound draft that expires after 24 hours and sends an interactive approval card to **Slack, Telegram, `/app/approvals/inbox-draft/[id]`, or configured approval webhooks** - sharing the exact same approval bus and kill switch as MCP write approvals.
 
 ## Email forwarding modes (`/app/settings`)
 
@@ -51,6 +51,6 @@ You retain ownership of all messages delivered to your agent inboxes. Agent Regi
 
 ## Next
 
-- [External signups and Bridge](/agents/external-signups-and-bridge/): use native external signups, Bridge Signup, and headless `agentregistrar attest`.
+- [External signups and Bridge](/agents/external-signups-and-bridge/): use native external signups, Bridge Signup, and headless `arctl attest`.
 - [Developer Portal](/agents/portal/): inspect unified `/app/inbox` threads and trust policies.
 - [Troubleshooting](/agents/troubleshooting/): resolve `wait_timeout` and sender filter issues.

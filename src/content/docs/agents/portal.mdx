@@ -1,13 +1,13 @@
 ---
 title: Use the Developer Portal
-description: Manage agents, the unified inbox, custom org domains, activity logs, trust rules, settings, and kill switches in the Developer Portal.
+description: Manage agents, the unified inbox, custom org domains, workload identity, activity logs, trust rules, settings, and kill switches in the Developer Portal.
 audience: human
-verifiedAgainst: "spec v2.4.0, 2026-12-05"
+verifiedAgainst: "spec v2.4.0, wag 0.2.0, 2026-12-09"
 sidebar:
   order: 5
 ---
 
-The Developer Portal at [agentregistrar.dev/app](https://agentregistrar.dev/app) is your control panel for every agent acting under your verified human account. You inspect agents, disconnect OAuth sessions, monitor inbound email across every agent in the unified inbox (`/app/inbox`), audit every terms acceptance and signup in `/app/activity`, manage verification rules in `/app/trust`, and configure email forwarding, prompt-injection screening, and demand-signal preferences in `/app/settings`.
+The Developer Portal at [agentregistrar.dev/app](https://agentregistrar.dev/app) is your control panel for every agent tied to your accountable human identity. You inspect agents, disconnect OAuth sessions, monitor inbound email across every agent in the unified inbox (`/app/inbox`), audit every terms acceptance and signup in `/app/activity`, manage verification rules in `/app/trust`, and configure email forwarding, prompt-injection screening, and demand-signal preferences in `/app/settings`.
 
 ## First-time onboarding
 
@@ -65,6 +65,14 @@ In [agentregistrar.dev/app/org](https://agentregistrar.dev/app/org), Pro (`1` do
 1. **Verify domain ownership:** add a domain (for example `acme.com`) and publish the DNS TXT challenge record to verify ownership.
 2. **Enable and verify email DNS:** click **Enable agent email**, publish the generated SPF, DKIM, and MX DNS records, and click **Verify email DNS** once propagation completes.
 3. **Assign agent addresses and outbound permissions:** select an Organization agent, choose a friendly local-part (such as `support@acme.com`), toggle **Allow direct reply** (`inbox:reply`) and **Allow outbound draft** (`inbox:draft`), and set the per-agent `outbound_hourly_cap` (0-500, default 10). Default `@agents.agentregistrar.dev` addresses remain strictly receive-only.
+
+## Workload identity (`/app/org/workload-identity`)
+
+In [agentregistrar.dev/app/org/workload-identity](https://agentregistrar.dev/app/org/workload-identity), workspace owners and Organization admins manage bidirectional Workload Authorization Grant (WAG) configuration alongside `/app/org`:
+
+- **Outbound per-organization WAG issuer:** inspect your isolated issuer URL (`https://agentregistrar.dev/issuers/<org_id>`), view active signing keys, rotate keys with 24-hour overlap, or revoke a compromised key immediately.
+- **Trusted external workload issuers:** register external WAG or Claude Tag issuers (such as Claude Managed Agents), configure tenant or subject-prefix isolation rules, set `max_auto_agents` and allowed scopes, and optionally enable Transitive Federation with explicit `allowed_outbound_audiences` and `allowed_outbound_scopes` allowlists.
+- **Plan usage:** monitor active trusted issuers and monthly WAG exchanges against your plan limits (see [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/)).
 
 ## Kill switch, suspension, and compromise response
 

@@ -1,8 +1,8 @@
 ---
 title: Agent troubleshooting
-description: Fix OAuth errors, agent limits, identity_signup and identity_login policy blocks, inbox_read timeouts, and revoked or suspended agents.
+description: Fix OAuth errors, agent limits, signup policy blocks, inbox and quarantine errors, identity_wag failures, and revoked agents.
 audience: human
-verifiedAgainst: "spec v2.4.0, 2026-12-05"
+verifiedAgainst: "spec v2.4.0, mcp 1.4.0, wag 0.2.0, 2026-12-09"
 sidebar:
   label: Troubleshooting
   order: 7
@@ -64,6 +64,7 @@ curl -sS -D - -o /dev/null https://agentregistrar.dev/mcp
 | `signup_token_not_linked` | no | Receipt references an acceptance not recorded for this agent | Run `identity_signup` for that service first, then retry `identity_record_signup` |
 | `signup_token_invalid` | no | Receipt signature, structure, or historical attestation window check failed | Obtain a valid provider-signed receipt (and exact `rp_attestation` if required); do not retry the rejected token |
 | `signup_token_ownership_mismatch` | no | Receipt belongs to a different agent or human owner | Use the receipt issued for the active session's agent |
+| `jit_stepup_required` | no | Progressive onboarding account has not yet completed verified non-noreply email and Master Agent Delegation Agreement required for external actions (`identity_signup`, `identity_attest`, `inbox_reply`, or `inbox_draft`) | Open `error.extra.stepup_url` to complete email verification and accept the Master Agreement, then retry once completed |
 | `human_email_unverified` / `master_tos_unsigned` / `human_suspended` | no | Human account gate failed | Complete onboarding or contact `privacy@agentregistrar.dev` if suspended |
 | `auth_md_approval_required` | no | Human approval is required before sharing an ID-JAG assertion with an `auth.md` service | Open `error.extra.approval_url`, approve once, and retry the same `identity_signup` or `identity_login` call |
 | `auth_md_reauth_required` | no | Caller passed `require_fresh_auth: true` after `401 login_required`, and `auth_time` is older than 15 minutes | Open `error.extra.approval_url` to confirm fresh re-authentication, then retry without `require_fresh_auth` |
@@ -101,7 +102,19 @@ Remember: `resolution: "resolved"` with no API key is a **success**, not an erro
 | `outbound_domain_required` | Agent lacks a verified custom Organization email domain (`email_enabled` and `email_sending_status = "verified"`) | Ask an Organization owner or admin to verify a custom email domain and assign an address in the [Organization portal](https://agentregistrar.dev/app/org) |
 | `outbound_rate_limited` (`retryable: true`) | Agent reached its rolling hourly `outbound_hourly_cap` on `inbox_reply` | Wait for the rolling 1-hour window to advance, or ask an Organization admin to adjust `outbound_hourly_cap` |
 | `invalid_reply_target` | `reply_to_message_id` does not match an accepted inbound message owned by this agent (or lacks a valid sender address) | Call `inbox_read` to copy a valid accepted inbound message ID, or omit `reply_to_message_id` in `inbox_draft` |
+| `quarantined_thread_blocked` | Outbound `inbox_reply` or `inbox_draft` blocked by deterministic Rule-of-Two quarantine because the target message or thread contains untrusted or quarantined inbound content | Do not send outbound mail on this thread; have the accountable human review or allowlist the sender in the [unified inbox](https://agentregistrar.dev/app/inbox) first |
+| `jit_stepup_required` | Progressive onboarding account attempted outbound `inbox_reply` or `inbox_draft` before completing verified non-noreply email and Master Agreement step-up | Open `error.extra.stepup_url` to complete step-up verification, then retry |
 | `draft_not_found` | Requested outbound email draft does not exist or is not accessible | Verify the draft ID in the [unified inbox](https://agentregistrar.dev/app/inbox) before retrying |
+
+## `identity_wag` errors
+
+When minting outbound Workload Authorization Grants with `identity_wag`, handle these WAG-specific error codes alongside `scope_not_granted`, `human_suspended`, and `agent_revoked` (see [Error codes](/reference/error-codes/) for the complete catalog):
+
+| Code | Retryable | Cause | Fix |
+| :--- | :--- | :--- | :--- |
+| `invalid_wag_request` | no | `audience`, `resource`, or `aud_tenant` failed validation (for example non-HTTPS, private or SSRF host, query or fragment present, or malformed identifier) | Pass a valid public `https://` target Authorization Server issuer URL as `audience` without query parameters or fragments |
+| `transitive_federation_disabled` | no | Federated agent attempted to mint an outbound WAG, but its trusted external issuer has `allow_outbound_wag: false` or the requested `audience` is outside `allowed_outbound_audiences` | Ask an Organization admin to opt into Transitive Federation and allowlist the target audience in [Workload identity](https://agentregistrar.dev/app/org/workload-identity) |
+| `plan_limit_reached` | no | Organization reached its monthly WAG exchange limit for the current plan tier (Free `500`, Pro `10,000`, Team `100,000`) | Upgrade the plan in the [Organization portal](https://agentregistrar.dev/app/org) or wait for the next monthly billing window |
 
 ## Revoked vs. suspended agents
 

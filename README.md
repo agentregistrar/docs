@@ -12,7 +12,7 @@ output.
 - Specification repository: <https://github.com/agentregistrar/spec>
 
 The site ships the Start Here overview, Team MCP guides, the Agents
-and Providers guides, and the Reference catalog (8 MCP tools, HTTP/OAuth, error
+and Providers guides, and the Reference catalog (9 MCP tools, HTTP/OAuth, error
 codes, glossary). The content source is `src/content/docs/`. The canonical JSON
 Schemas are served by the protocol site; this site does not host or sync them,
 and the protocol pages are not mirrored here.
@@ -96,17 +96,18 @@ Current docs sections and external links:
 
 - `/` - docs home
 - `/start/` - overview, how it works, trust and limits
-- `/mcp-gateways/` - customer-side MCP router, policy packs, SQL and argument rules, approvals
+- `/mcp-gateways/` - customer-side MCP router, policy packs, SQL and argument rules, approvals, Workload Authorization Grants (WAG)
 - `/agents/` - agent quickstart, harness install, Developer Portal, inbox and
   verification, credentials and recovery, troubleshooting
 - `/providers/` - provider quickstart, Provider Portal, hosting recipes,
-  implementation guides, troubleshooting
+  implementation guides, Workload Authorization Grants (WAG), troubleshooting
+- `/faq/` - frequently asked questions on agent identity, MCP access control, and WAG
 - `https://agentidentityprotocol.dev/` - the external Protocol link in the
   sidebar; the specification, implementation guide, validator, scope boundaries,
   and release notes live there
 - `https://agentidentityprotocol.dev/schemas/agent-signup.schema.json` - the
   canonical discovery JSON Schema, served by the protocol site
-- `/reference/` - four MCP tools, broker HTTP and OAuth, canonical error codes,
+- `/reference/` - 9 MCP tools, broker HTTP and OAuth, canonical error codes,
   and glossary
 - `/404.html` - not-found page
 

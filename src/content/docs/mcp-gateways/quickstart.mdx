@@ -1,26 +1,26 @@
 ---
 title: MCP access quickstart
-description: Scan local MCP configs with wrap or onboard any MCP server in 10 seconds with targets add, router, and sync.
+description: Scan and wrap local MCP configs, or onboard any HTTP or stdio MCP server with arctl targets add, router, and sync.
 audience: both
-verifiedAgainst: "cli 0.2.0, gateway-sidecar 0.1.0, 2026-12-07"
+verifiedAgainst: "cli 0.5.0, gateway-sidecar 0.3.0, 2026-12-09"
 sidebar:
   order: 2
 ---
 
-Connect any remote or local MCP server in seconds with zero custom adapters and zero cloud payload proxying. `@agentregistrar/cli` (`agentregistrar`, short alias `arctl`) audits local editor configs with zero account (`scan` and `wrap`), discovers tools locally, classifies reads vs. writes fail-closed, detects SQL tools automatically, and enforces policies inside customer-side `agentregistrar router`.
+Connect any remote or local MCP server with zero custom adapters while credentials and payloads stay in your environment. `@agentregistrar/cli` (canonical binary `arctl`, full-name alias `agentregistrar`) audits local editor configs with zero account (`arctl scan` and `arctl wrap`), discovers tools locally, classifies reads vs. writes fail-closed, detects SQL tools automatically, and enforces policies inside customer-side `arctl router`.
 
 ## Prerequisites
 
-- Node.js `20.0.0` or newer with `npx` (to run `@agentregistrar/cli`, binaries `agentregistrar` and `arctl`).
+- Node.js `20.0.0` or newer with `npx` (to run `@agentregistrar/cli`, canonical binary `arctl`).
 - Any MCP server (for example Postgres, ClickHouse, Linear, Notion, GitHub, Slack, Sentry, Stripe, or an internal Streamable HTTP or stdio MCP server).
-- Optional: an Agent Registrar account (create one in 60 seconds with `npx @agentregistrar/cli init` or at [agentregistrar.dev/login](https://agentregistrar.dev/login)) when you want cloud policy sync, team ceilings, or Slack/Telegram approvals.
+- Optional: an Agent Registrar account (create one with `arctl init` or at [agentregistrar.dev/login](https://agentregistrar.dev/login)) when you want cloud policy sync, team ceilings, or Slack, Telegram, and webhook approvals.
 
 ## Fast track: zero-account local wrap
 
-If your MCP servers are already configured in Cursor, Claude Code, Codex, or VS Code, start without creating an account:
+To audit existing MCP servers configured in Cursor, Claude Code, Codex, or VS Code without creating an account, run `arctl scan` and `arctl wrap`. You can also grade any MCP server for policy-readiness with `arctl score` or browse ready-made `.agentregistrar.yaml` configs in the [MCP Scorecard](https://agentregistrar.dev/scorecard):
 
 ```bash
-# Audit tool counts, context tokens, blast radius, and recommended Policy Packs
+# Audit tool counts, context tokens, blast radius, WAG support, and recommended Policy Packs
 npx @agentregistrar/cli scan
 
 # Wrap your local MCP config in Shadow Mode (writes .agentregistrar.yaml and backs up your config)
@@ -32,43 +32,50 @@ Run `npx @agentregistrar/cli unwrap` anytime to restore your editor MCP config b
 ## Team and cloud-synced setup
 
 <Steps>
-<Step title="Onboard any MCP server in ~10 seconds">
+<Step title="Onboard any MCP server">
 
-Point `agentregistrar targets add` at a remote Streamable HTTP MCP server or a local stdio MCP server:
+Point `arctl targets add` at a remote Streamable HTTP MCP server (with headers, local vault URIs, `--oauth`, or zero-key `--wag`) or a local stdio MCP server:
 
 ```bash
-# Remote Streamable HTTP MCP (Linear, Notion, GitHub, internal SaaS MCP)
+# Remote Streamable HTTP MCP with a local secret vault URI (1Password, Keychain, or Bitwarden)
 npx @agentregistrar/cli targets add linear https://mcp.linear.app/mcp \
-  --header "Authorization: Bearer <LINEAR_API_KEY>"
+  --header "Authorization: Bearer op://Engineering/Linear/api_key"
+
+# Remote OAuth 2.1 SaaS MCP (Notion, Linear, Sentry)
+npx @agentregistrar/cli targets add notion https://mcp.notion.com/mcp --oauth
+
+# Remote WAG-enabled MCP server (zero static API keys stored on disk)
+npx @agentregistrar/cli targets add datadog https://mcp.datadoghq.com/mcp --wag --scope "logs:read"
 
 # Local stdio MCP (Postgres, ClickHouse, Git, custom internal tools)
 npx @agentregistrar/cli targets add postgres \
-  --stdio "npx -y @modelcontextprotocol/server-postgres <DATABASE_URL>"
+  --stdio "npx -y @modelcontextprotocol/server-postgres keychain://agentregistrar/postgres-url"
 ```
 
-During `targets add`, `@agentregistrar/cli` runs `initialize` and `tools/list` locally on your machine:
+During `targets add`, `arctl` runs `initialize` and `tools/list` locally on your machine:
 
 - **Fail-closed read vs. write classification:** Tools marked read-only (and not destructive) classify as `read`; all other tools default fail-closed to `write`.
 - **Automatic SQL tool detection:** Generic database tools such as `run_query`, `query`, or `execute_sql` are tagged automatically so SQL dialect, table, and column policies can inspect queries locally while keeping the tool usable in read-only mode.
-- **Zero secrets uploaded:** Your upstream headers and database URLs stay in `~/.agentregistrar/targets.json` (`0600` permissions) on your machine. Only sanitized tool names and capability metadata sync to Agent Registrar.
+- **Zero secrets uploaded:** Your upstream headers and database URLs stay in `~/.agentregistrar/targets.json` (`0600` permissions) or resolve in memory from OS Keychain, 1Password, or Bitwarden via `arctl secrets` (`arctl secrets migrate`). Only sanitized tool names and capability metadata sync to Agent Registrar.
 
 </Step>
 
 <Step title="Review safe defaults, SQL guards, and Shadow Mode">
 
-Every newly registered server immediately inherits your Personal Workspace or Organization baseline (read-only defaults, SQL dialect guards, denied databases/tables/columns, and tool argument rules). Open [agentregistrar.dev/app/org](https://agentregistrar.dev/app/org) to edit rules inline, test payloads in the portal Policy Simulator, toggle Shadow Mode (`mode: "monitor"` vs `"enforce"`), or wire Slack and Telegram `stepup` approvals.
+Every newly registered server immediately inherits your Personal Workspace or Organization baseline (read-only defaults, SQL dialect guards, denied databases/tables/columns, and tool argument rules). Open [agentregistrar.dev/app/org](https://agentregistrar.dev/app/org) to edit rules inline, test payloads in the portal Policy Simulator, toggle Shadow Mode (`mode: "monitor"` vs `"enforce"`), or wire 1-click Add to Slack OAuth 2.0, Telegram, and webhook `stepup` approvals.
 
 </Step>
 
-<Step title="Sync your coding tool or launch agentregistrar router">
+<Step title="Sync your coding tool or launch arctl router">
 
-Run `agentregistrar sync` to configure Cursor, Claude Code, Codex, or OpenClaw cleanly without exposing upstream tokens in dotfiles:
+Run `arctl sync` to configure Cursor, Claude Code, Codex, VS Code, or OpenClaw cleanly without exposing upstream tokens in dotfiles, and optionally run `arctl hook install` to enforce the same `.agentregistrar.yaml` rules on local shell commands (`psql`, `git`, `gh`, `aws`, `kubectl`):
 
 ```bash
 npx @agentregistrar/cli sync --client cursor --agent agt_your_agent_id
+npx @agentregistrar/cli hook install --client cursor
 ```
 
-For shared team bots or Docker containers, run customer-side `agentregistrar router` directly over `--stdio` or Streamable HTTP `--port 4310`:
+For shared team bots or Docker containers, run customer-side `arctl router` directly over `--stdio` or Streamable HTTP `--port 4310`:
 
 ```bash
 npx @agentregistrar/cli router --agent agt_your_agent_id --port 4310
@@ -81,14 +88,15 @@ When you graduate to Scale (`$299/mo`) in-VPC gateways (`agentgateway` or AWS Be
 
 ## Verify
 
-1. Open your MCP client and list available tools. Confirm disallowed write tools are stripped from the model context to cut token bloat, and scoped SQL tools remain visible with their read-only scope note.
-2. Run a read call (such as a `SELECT` with `LIMIT` on `analytics.events` or listing Linear issues) and confirm `agentregistrar router` completes it locally in milliseconds.
-3. Attempt a blocked call (such as `DROP TABLE` or a `DELETE` without `WHERE`) and confirm `agentregistrar router` denies it fail-closed (or logs `would_deny` in Shadow Mode), then check `/app/org/audit` or run `npx @agentregistrar/cli audit decisions --follow` to confirm only sanitized metadata was logged.
+1. Open your MCP client and list available tools. Confirm disallowed write tools are stripped from the model context when `mode: "enforce"` is active (cutting token bloat), and scoped SQL tools remain visible with their read-only scope note.
+2. Run a read call (such as a `SELECT` with `LIMIT` on `analytics.events` or listing Linear issues) and confirm `arctl router` completes it locally in milliseconds.
+3. Attempt a blocked call (such as `DROP TABLE` or a `DELETE` without `WHERE`) and confirm `arctl router` denies it fail-closed (or logs `would_deny` in Shadow Mode), then check `/app/org/audit` or run `npx @agentregistrar/cli audit decisions --follow` to confirm only sanitized metadata was logged.
 4. Toggle the agent's kill switch in the portal (or run `npx @agentregistrar/cli agents revoke <id>`) and confirm subsequent calls fail immediately.
 
 ## Next
 
-- [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/): use `scan`, `wrap`/`unwrap`, built-in Policy Packs, `.agentregistrar.yaml`, and Shadow Mode.
+- [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/): use `arctl scan`, `arctl score`, `wrap`/`unwrap`, built-in Policy Packs, `.agentregistrar.yaml`, and Shadow Mode.
 - [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/): restrict `run_query` by dialect, statement, table, and column, and add GitHub, Linear, Stripe, Notion, or Slack argument guards.
-- [Policy Playground](https://agentregistrar.dev/playground) and [Compatibility Matrix](https://agentregistrar.dev/compatibility): test policies live in your browser and inspect tested MCP servers.
-- [CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/): explore all `@agentregistrar/cli` commands, `gateway eject`, and sidecar deployment.
+- [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/): issue per-org WAGs (`--wag`) or enforce Mode D guardrails on Claude Managed Agents and Claude Tag.
+- [Policy Playground](https://agentregistrar.dev/playground), [Compatibility Matrix](https://agentregistrar.dev/compatibility), and [MCP Scorecard](https://agentregistrar.dev/scorecard): test policies live in your browser and inspect scored MCP server configs.
+- [CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/): explore `arctl secrets`, `arctl hook`, `gateway eject`, and sidecar deployment.

@@ -11,7 +11,7 @@ sidebar:
 
 If your service already supports [auth.md](https://github.com/workos/auth.md) (RFC 9728 Protected Resource Metadata, RFC 8414 `agent_auth`, and IETF `oauth-id-jag+jwt`), you do not need to replace your auth stack or implement `/.well-known/agent-signup.json`. Add `https://agentregistrar.dev` to your service's `trusted_issuers` list so agents connected to Agent Registrar can sign up and exchange identity assertions for bearer tokens directly on your domain.
 
-Agent Registrar still recommends the native [Agent Identity Protocol](/providers/quickstart/) (`/.well-known/agent-signup.json`) for services that want mandatory hash-pinned terms acceptance, provider-signed signup receipts, and a minimal ~25-line handler without an OAuth Authorization Server. The `auth.md` plug-in path lets existing `auth.md` services accept Agent Registrar's verified human owners with zero code changes.
+Agent Registrar still recommends the native [Agent Identity Protocol](/providers/quickstart/) (`/.well-known/agent-signup.json`) for services that want mandatory hash-pinned terms acceptance, provider-signed signup receipts, and a minimal ~25-line handler without an OAuth Authorization Server. The `auth.md` plug-in path lets existing `auth.md` services accept Agent Registrar's accountable humans with zero code changes.
 
 ## 1. Zero-code plug-in setup
 
@@ -46,13 +46,13 @@ When `agent_auth` metadata is present and the human owner approves sharing ident
 | `alg` | Header | `"ES256"` |
 | `kid` | Header | Active `P-256` key id published at `/.well-known/jwks.json` |
 | `iss` | Claims | `"https://agentregistrar.dev"` |
-| `sub` | Claims | Verified human owner id (`hum_...`) |
+| `sub` | Claims | Accountable human id (`hum_...`) |
 | `aud` | Claims | Exact RFC 8414 Authorization Server `issuer` (`as.issuer`) |
 | `resource` | Claims | Exact RFC 9728 Protected Resource `resource` (`prm.resource`) |
 | `client_id` | Claims | `agent_auth.client_id`, `agent_auth.default_client_id`, or normalized origin |
 | `jti` | Claims | Unique token id (`idjag_...`) |
 | `iat`, `exp` | Claims | Unix epoch seconds (`exp = iat + 300`) |
-| `email` | Claims | Verified human owner email address |
+| `email` | Claims | Accountable human email address |
 | `email_verified` | Claims | `true` |
 | `auth_time` | Claims | Unix epoch seconds of the human's real authentication or approval event |
 | `name` | Claims | Optional human display name |
@@ -115,6 +115,8 @@ To prevent unintended collateral lockouts:
 | Kill-switch notification | Optional signed HMAC-SHA256 `agent.status_changed` webhook | Optional RFC 8935 `secevent+jwt` push (with multi-agent `sub` guard) |
 | Best fit | New agent signup endpoints or providers wanting mandatory hashed ToS receipts | Services already running `auth.md` or WorkOS AuthKit |
 
+For organizational workload-to-service federation via Workload Authorization Grants (`oauth-wag+jwt` and RFC 9068 `at+jwt`) rather than human-delegated `auth.md` or open-web AIP signups, see [Workload Authorization Grant (WAG) SDK](/providers/wag/) (`@agentregistrar/wag@0.2.0`) for a three-protocol comparison.
+
 ## 7. Verify JWKS and check compatibility
 
 Confirm that Agent Registrar publishes an active `ES256` (`P-256`) key for `oauth-id-jag+jwt` and `secevent+jwt` verification:
@@ -127,6 +129,7 @@ To inspect MCP policy evaluation in your browser with zero login, open the [Poli
 
 ## Next steps
 
+- [Workload Authorization Grant (WAG) SDK](/providers/wag/): accept `oauth-wag+jwt` and RFC 9068 `at+jwt` tokens with `@agentregistrar/wag@0.2.0`.
 - [Copy this prompt](/providers/prompt-kit/): generate a native discovery handler plus an optional `/auth.md` reverse-discovery stub.
 - [MCP server and tools](/reference/mcp-tools/): inspect the `auth.md` tool output shape and fresh-auth parameters.
 - [Trust and limits](/start/trust-and-limits/): review known limits for both native and `auth.md` interop flows.

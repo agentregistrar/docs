@@ -1,8 +1,8 @@
 ---
 title: Does Agent Registrar store API keys
-description: Agent Registrar never stores or proxies upstream MCP tokens, database URLs, or third-party provider API keys; all credentials stay local.
+description: Agent Registrar never stores or proxies upstream MCP tokens, database URLs, or third-party provider API keys; credentials stay in your environment.
 audience: both
-lastUpdated: 2026-12-07
+lastUpdated: 2026-12-09
 sidebar:
   order: 11
 ---
@@ -11,15 +11,17 @@ No. Agent Registrar never stores, proxies, or receives your upstream MCP server 
 
 ## Where credentials stay
 
-- **Upstream MCP servers and databases:** When you run `agentregistrar targets add` or `agentregistrar wrap`, upstream headers and database URLs stay in `~/.agentregistrar/targets.json` (`0600` permissions) on your machine or inside your own VPC secret manager (`agentgateway` / Kubernetes External Secrets / HashiCorp Vault). Only sanitized tool names and capability metadata sync to the control plane.
-- **External service signups (Pillar 3):** When an agent signs up or logs in at a provider supporting the open [Agent Identity Protocol](https://agentidentityprotocol.dev/) or `auth.md`, the provider returns show-once credentials directly to your agent at handoff. Agent Registrar records only signed confirmation receipts, never API keys.
+- **Local config and OS vaults:** When you register or wrap an MCP server with `arctl targets add` or `arctl wrap`, upstream headers and database URLs stay in `~/.agentregistrar/targets.json` (`0600` permissions) on your machine or resolve at runtime from your OS keychain, 1Password, or Bitwarden through `arctl secrets` (`keychain://`, `op://`, `bw://`). In production VPCs, your gateway pulls credentials from your own secret store. Only sanitized tool names and capability metadata sync to the control plane.
+- **Zero-static-key WAG authentication:** For MCP servers that accept Workload Authorization Grants, register the server with `arctl targets add --wag` so `arctl router` injects short-lived per-agent WAG credentials automatically with zero static API keys on disk.
+- **External service signups:** When an agent signs up or logs in at a provider supporting the open [Agent Identity Protocol](https://agentidentityprotocol.dev/) or `auth.md`, the provider returns show-once credentials directly to your agent at handoff. Agent Registrar records only signed confirmation receipts, never API keys.
 
 ## Limits
 
-Because Agent Registrar is not a credential vault, it cannot recover or rotate a lost upstream token or third-party API key. Use the provider's own rotation or recovery flow and never route long-lived API keys through an agent email inbox. See [Trust and limits](/start/trust-and-limits/).
+Because Agent Registrar is not a credential vault, it cannot recover or rotate a lost upstream token or third-party API key. Use the provider's own rotation or recovery flow and never route long-lived API keys through an agent inbox. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 
 - [Local MCP router vs hosted MCP proxy](/faq/local-mcp-router-vs-hosted-mcp-proxy/)
+- [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/)
 - [Credentials and recovery](/agents/credentials-and-recovery/)
 - [Protocol security](https://agentidentityprotocol.dev/spec/v2.4/#20-security-considerations)

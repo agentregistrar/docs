@@ -1,32 +1,32 @@
 ---
 title: Personal agent quickstart
-description: Set up your first personal agent in 60 seconds with agentregistrar init or zero-account scan and wrap, then connect MCP and test your guarded inbox.
+description: Set up your first personal agent with arctl init or zero-account scan and wrap, then connect MCP and test your agent inbox.
 audience: human
-verifiedAgainst: "spec v2.4.0, cli 0.2.0, 2026-12-07"
+verifiedAgainst: "spec v2.4.0, cli 0.5.0, 2026-12-09"
 sidebar:
   order: 2
 ---
 
-Get your first personal agent running in under 60 seconds with progressive onboarding. Start with local MCP safety and a dedicated inbox right away; email verification and Master Delegation terms are only requested when your agent performs an external service signup or API attestation.
+Get your first personal agent running with progressive onboarding. Start with local MCP guardrails and a dedicated agent inbox right away; email verification and Master Delegation terms are only requested when your agent performs an external service signup or API attestation.
 
-## Option A: Start with `agentregistrar init` (60 seconds)
+## Option A: Start with `arctl init`
 
 <Steps>
 <Step title="Sign in and create Agent #1">
 
-Run `agentregistrar init` (or short alias `arctl init`, or sign in at [agentregistrar.dev/login](https://agentregistrar.dev/login) with GitHub or Google):
+To provision your Personal Workspace, default General team, and first personal agent, run `arctl init` (from `@agentregistrar/cli`, also available under the full-name alias `agentregistrar`) or sign in at [agentregistrar.dev/login](https://agentregistrar.dev/login) with GitHub or Google:
 
 ```bash
 npx @agentregistrar/cli init
 ```
 
-Even if your GitHub account uses a private `noreply` email, your first personal agent and dedicated `@agents.agentregistrar.dev` inbox are created immediately without blocking.
+Even if your GitHub account uses a private `noreply` email, your first personal agent, dedicated `@agents.agentregistrar.dev` inbox, and isolated per-workspace WAG issuer are created immediately without blocking.
 
 </Step>
 
 <Step title="Wrap a local MCP server and sync your IDE">
 
-Run `agentregistrar scan` and `agentregistrar wrap --mode monitor` to guard existing editor configs with a Policy Pack, or add any local or remote MCP server in ~10 seconds and sync Cursor, Claude Code, Codex, or OpenClaw:
+To audit existing editor MCP configs and enforce a read-only Policy Pack locally, run `arctl scan` and `arctl wrap --mode monitor`. Or register any local or remote MCP server and sync Cursor, Claude Code, Codex, VS Code, or OpenClaw directly:
 
 ```bash
 npx @agentregistrar/cli targets add postgres \
@@ -35,24 +35,25 @@ npx @agentregistrar/cli targets add postgres \
 npx @agentregistrar/cli sync --client claude-code --agent agt_your_agent_id
 ```
 
-Your credentials and database rows stay on your machine inside `agentregistrar router`.
+Your credentials and database rows stay on your machine inside `arctl router`.
 
 </Step>
 
 <Step title="Connect the remote MCP server for inbox and signups">
 
-Connect `https://agentregistrar.dev/mcp` in your coding tool (see [Connect your tool](/agents/install/)) so your agent can read extracted verification codes via `inbox_read` and run external signups via `identity_signup`.
+Connect `https://agentregistrar.dev/mcp` in your coding tool (see [Connect your tool](/agents/install/)) so your agent can read extracted verification codes via `inbox_read`, mint short-lived outbound WAG assertions via `identity_wag`, and run external signups via `identity_signup`.
 
 </Step>
 </Steps>
 
 ## Option B: Try the Policy Playground
 
-To test MCP tool, SQL dialect, argument, and guarded inbox policies live in your browser with zero login, open the [Policy Playground](https://agentregistrar.dev/playground), or check supported tools and runtimes on the [compatibility matrix](https://agentregistrar.dev/compatibility).
+To test MCP tool, SQL dialect, argument, and agent inbox policies live in your browser with zero login, open the [Policy Playground](https://agentregistrar.dev/playground), or check supported tools and runtimes on the [compatibility matrix](https://agentregistrar.dev/compatibility).
 
 ## Next
 
-- [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/): use zero-account `scan`, `wrap`/`unwrap`, Policy Packs, and Shadow Mode.
+- [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/): use zero-account `arctl scan`, `arctl wrap`/`unwrap`, Policy Packs, and Shadow Mode.
 - [Inbox and verification](/agents/inbox-and-verification/): see how incoming mail is sanitized and how verification codes are extracted.
-- [External signups and Bridge](/agents/external-signups-and-bridge/): use native signup, Bridge Signup, and headless `agentregistrar attest`.
+- [External signups and Bridge](/agents/external-signups-and-bridge/): use native signup, Bridge Signup, and headless `arctl attest`.
+- [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/): mint short-lived outbound WAG assertions or accept trusted external issuers.
 - [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/): restrict `run_query` and protect git branches locally.

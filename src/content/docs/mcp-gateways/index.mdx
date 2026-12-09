@@ -1,51 +1,51 @@
 ---
 title: MCP access and teams
-description: Scan local MCP configs, apply Shareable Policy Packs, enforce SQL dialect rules, Slack approvals, and team ceilings locally.
+description: Enforce customer-side MCP access control with Policy Packs, SQL and argument rules, shell hooks, approvals, and team ceilings.
 audience: both
 sidebar:
   order: 1
 ---
 
-Agent Registrar gives solo builders and engineering teams per-agent identity and safe MCP access across Postgres, ClickHouse, GitHub, Linear, Notion, Slack, Sentry, Stripe, and any internal MCP server - without sending your database rows, tool payloads, or upstream API tokens through Agent Registrar servers.
+Agent Registrar is the developer-first Agent Identity Provider. It gives solo builders and engineering teams persistent per-agent identities and customer-side MCP access control across databases, SaaS tools, and internal MCP servers - credentials and payloads stay in your environment.
 
-Start locally with zero account using `npx @agentregistrar/cli scan` and `agentregistrar wrap` (short alias `arctl`), roll out across your entire engineering team at `$99/mo` flat (unlimited developers, up to 50 agents), or graduate to self-hosted in-VPC gateways on Scale (`$299/mo`).
+Start locally with zero account using `arctl` (full-name alias `agentregistrar`, distributed via `@agentregistrar/cli`), roll out across your engineering team on flat-rate Team plans, or graduate to self-hosted in-VPC gateways on Scale.
 
 ## Core capabilities
 
-- **Zero-account `scan`, `wrap`, and Policy Packs:** Run `agentregistrar scan` to measure tool counts, context token overhead, and blast radius across Cursor, Claude Code, Codex, and VS Code. Apply Shareable Policy Packs (`agentregistrar packs list`, `--pack`) with `agentregistrar wrap`, commit `.agentregistrar.yaml` to git, and roll out safely in Shadow Mode (`mode: "monitor"`).
-- **Universal 10-second MCP onboarding:** Run `agentregistrar targets add` against any remote or local MCP server. The CLI inspects tools live, classifies reads vs. writes fail-closed, auto-detects generic SQL tools like `run_query`, and hides disallowed tools to cut context token bloat.
-- **Customer-side `agentregistrar router`:** Runs locally (`--local`, `--stdio`) or inside your own container/VPC (`--port 4310`). Upstream credentials, database rows, and tool arguments never leave your environment.
-- **SQL dialect and tool argument scoping:** Restrict `run_query` across `postgres`, `clickhouse`, `mysql`, and `sqlite` with `require_where_on_write`, `require_limit_on_select`, `denied_columns`, and table boundaries. Guard `git_push` branches, Linear deletes, Notion workspaces, Stripe refunds, and Slack channels.
-- **Slack and Telegram approvals + loop breakers:** Pause sensitive writes for one-click Slack or Telegram approval on the same stream used for outbound email drafts, trip circuit breakers on runaway loops, and stop any agent instantly with one kill switch.
-- **Four-layer permission intersection:** Intersect your human caller (Okta, Google Workspace, GitHub, or email) with organization, team, agent, and repo `.agentregistrar.yaml` policies so permissions can only narrow.
-- **Bidirectional WAG and Transitive Federation:** Issue isolated per-org Workload Authorization Grants (`arctl targets add --wag`), govern inbound Claude Managed Agents and Claude Tag inside `arctl router --inbound-auth` or `@agentregistrar/gateway-sidecar`, and opt into transitive federation (`Claude -> Agent Registrar -> Datadog`) with explicit audience and scope allowlists.
+- **Local audit, scoring, and Policy Packs:** Measure tool counts, context token overhead, and blast radius across local editors with `arctl scan`, grade any MCP server for policy-readiness with `arctl score` (or browse ready-made configs in the [MCP Scorecard](https://agentregistrar.dev/scorecard)), and apply Shareable Policy Packs (`arctl packs list`) with `arctl wrap` in Shadow Mode before enforcing.
+- **Universal MCP onboarding:** Connect any remote or local MCP server with `arctl targets add`. The CLI inspects tools locally, classifies reads vs. writes fail-closed, auto-detects generic SQL tools like `run_query`, and hides disallowed tools when enforcing to cut context token bloat.
+- **Customer-side `arctl router` and local vaults:** Run `arctl router` locally or inside your own container or VPC. Resolve upstream credentials in memory from OS Keychain, 1Password, or Bitwarden with `arctl secrets`, or authenticate with short-lived Workload Authorization Grants so static keys never sit on disk.
+- **SQL, argument, and shell CLI scoping:** Restrict `run_query` across Postgres, ClickHouse, MySQL, and SQLite with statement, table, and column rules, guard tool arguments across services like GitHub and Stripe, and apply the same `.agentregistrar.yaml` engine to local shell commands with `arctl hook`.
+- **Write approvals, loop breakers, and kill switch:** Pause sensitive writes for one-click approval where your team works (such as Slack) on the same stream used for outbound email drafts, trip circuit breakers on runaway loops, and stop any agent immediately with one kill switch.
+- **Four-layer permission intersection:** Intersect your human caller (such as Okta or Google Workspace) with Organization, Team, agent, and repo `.agentregistrar.yaml` policies so permissions can only narrow.
+- **Bidirectional WAG and Transitive Federation:** Issue isolated per-org Workload Authorization Grants for local and CI agents, enforce runtime guardrails on inbound Claude Managed Agents and Claude Tag through `arctl router` or the in-VPC sidecar, and opt into transitive federation with explicit audience and scope allowlists.
 
 ## How customer-side routing works
 
 ```text
 Coding client or team agent (Cursor, Claude Code, Codex, OpenClaw)
-  -> Customer-side agentregistrar router (local stdio or your container/VPC)
+  -> Customer-side arctl router (local stdio or your container/VPC)
      1. Loads repo .agentregistrar.yaml and signed policy snapshot
-     2. Strips disallowed tools from the model context
+     2. Strips disallowed tools from the model context when enforcing
      3. Evaluates SQL dialects, columns, tables, and arguments locally (<2ms)
-     4. Supports Shadow Mode (mode: "monitor") before enforcing
-     5. Checks loop circuit breakers and Slack/Telegram step-up approvals
-  -> Upstream MCP server (using your local tokens)
+     4. Supports Shadow Mode before enforcing
+     5. Checks loop circuit breakers and step-up approvals
+  -> Upstream MCP server (using your local credentials or short-lived WAGs)
 ```
 
-Only metadata-only decision records (agent, target, tool name, SQL statement class, normalized table names, `mode`, and decision code) are sent to the audit log - zero raw SQL queries, zero tool arguments, and zero upstream credentials.
+Only metadata-only decision records (agent, target, tool name, SQL statement class, normalized table names, enforcement mode, and decision code) are sent to the audit log - zero raw SQL queries, zero tool arguments, and zero upstream credentials.
 
 ## Explore MCP access guides
 
 <CardGrid>
   <LinkCard
     title="MCP access quickstart"
-    description="Scan and wrap local configs or onboard any MCP server in ~10 seconds with targets add, router, and sync."
+    description="Scan and wrap local configs or onboard any MCP server with arctl targets add, router, and sync."
     href="/mcp-gateways/quickstart/"
   />
   <LinkCard
     title="Policy packs and local mode"
-    description="Run zero-account scan and wrap, load Shareable Policy Packs, commit .agentregistrar.yaml, and enable Shadow Mode."
+    description="Run zero-account scan, score, and wrap, load Shareable Policy Packs, commit .agentregistrar.yaml, and enable Shadow Mode."
     href="/mcp-gateways/policy-packs-and-local-mode/"
   />
   <LinkCard
@@ -60,12 +60,12 @@ Only metadata-only decision records (agent, target, tool name, SQL statement cla
   />
   <LinkCard
     title="Approvals, breakers, and audit"
-    description="Configure Slack and Telegram write approvals, runaway loop circuit breakers, and audit exports."
+    description="Configure write approvals where your team works, runaway loop circuit breakers, and audit exports."
     href="/mcp-gateways/approvals-and-audit/"
   />
   <LinkCard
     title="CLI and in-VPC sidecar"
-    description="Use the unified agentregistrar CLI (arctl) for scan, wrap, local routing, org admin, and sidecars."
+    description="Use the arctl CLI for scan, score, wrap, local vaults, shell hooks, routing, org admin, and sidecars."
     href="/mcp-gateways/cli-and-sidecar/"
   />
   <LinkCard
@@ -75,7 +75,7 @@ Only metadata-only decision records (agent, target, tool name, SQL statement cla
   />
   <LinkCard
     title="Workload Authorization Grant (WAG)"
-    description="Connect Claude Managed Agents and Claude Tag with Mode D guardrails, issue per-org WAGs, or enable transitive federation."
+    description="Connect Claude Managed Agents and Claude Tag with inbound guardrails, issue per-org WAGs, or enable transitive federation."
     href="/mcp-gateways/workload-authorization-grant/"
   />
   <LinkCard
@@ -87,5 +87,5 @@ Only metadata-only decision records (agent, target, tool name, SQL statement cla
 
 ## Scope boundaries
 
-- **Never stores or proxies upstream tokens or payloads:** `agentregistrar router` and in-VPC sidecars keep API keys, database rows, and tool arguments inside your own machines.
+- **Never stores or proxies upstream tokens or payloads:** `arctl router` and in-VPC sidecars keep API keys, database rows, and tool arguments inside your own machines.
 - **Never replaces your login provider:** Okta, Google Workspace, Microsoft Entra, WorkOS, and Auth0 keep employee SSO and SCIM. See [Trust and limits](/start/trust-and-limits/).

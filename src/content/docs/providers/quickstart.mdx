@@ -15,6 +15,10 @@ No Agent Registrar account or SDK is required to verify incoming assertions agai
 Paste [Copy this prompt](/providers/prompt-kit/) into Claude Code, Cursor, Codex, OpenCode, Gemini CLI, or Antigravity CLI to implement the discovery document and signup handler in your repository, then validate the result.
 </Aside>
 
+<Aside type="note" title="Building a WAG MCP server?">
+This quickstart covers open-web signups under the Agent Identity Protocol (`agent-id+jwt`). If you are building an MCP server or API accepting Workload Authorization Grants (`oauth-wag+jwt`) and RFC 9068 `at+jwt` tokens, use [`@agentregistrar/wag`](/providers/wag/) (`@agentregistrar/wag@0.2.0`) instead.
+</Aside>
+
 ## Prerequisites
 
 - Node 22 or newer with `npm` or `pnpm`.
@@ -50,7 +54,7 @@ Serve `GET /.well-known/agent-signup.json` with `Content-Type: application/json`
 
 ## 2. Add the JWT signup and Day-2 login handlers
 
-Use the optional zero-dependency `@agentregistrar/provider` toolkit (`v0.3.0`) to serve discovery and verify signup and login assertions in a few lines, or verify assertions directly with `jose`:
+Use the optional zero-dependency `@agentregistrar/provider` toolkit (`v0.5.0`) to serve discovery and verify signup and login assertions in a few lines, or verify assertions directly with `jose`:
 
 <Tabs syncKey="provider-impl">
   <TabItem label="@agentregistrar/provider (recommended)">
@@ -212,6 +216,7 @@ To verify your domain and run a live dry-run test:
 ## Next steps
 
 - [TypeScript provider SDK](/providers/sdk/): full reference for `@agentregistrar/provider` (discovery, verification, receipts, webhooks, and abuse reporting).
+- [Workload Authorization Grant (WAG) SDK](/providers/wag/): implement WAG (`oauth-wag+jwt`) token endpoints and RFC 9068 `at+jwt` protection for MCP servers with `@agentregistrar/wag@0.2.0`.
 - [Provider Portal](/providers/portal/): full walkthrough of the 3-step wizard, signup ledger, credentials, team, and settings.
 - [Framework examples](/providers/hosting/): complete Next.js App Router, Hono, Express, and Cloudflare Workers routes.
 - [Verify assertions](/providers/guides/verify-assertions/): production replay checks, JWKS rotation, and a runnable local fixture.

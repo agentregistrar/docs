@@ -2,7 +2,7 @@
 title: Connect your tool
 description: Add https://agentregistrar.dev/mcp to Claude Code, Cursor, OpenCode, Codex, Gemini, Antigravity, VS Code, Zed, OpenClaw, Hermes, Cline, Goose, or ChatGPT.
 audience: human
-verifiedAgainst: "spec v2.4.0, 2026-12-05"
+verifiedAgainst: "spec v2.4.0, mcp 1.4.0, 2026-12-09"
 sidebar:
   label: Connect your tool
   order: 3
@@ -272,7 +272,7 @@ Use the exact URL above with no trailing slash, and never add a static `Authoriz
 
     1. Open ChatGPT settings and enable **Developer mode** under your account or workspace connector settings.
     2. Open the **Apps / Connectors** panel, click **+**, and choose **Add custom MCP server**.
-    3. Enter the name `Agent Registrar`, connection URL `https://agentregistrar.dev/mcp`, and description `Persistent agent identity, delegated terms acceptance, signup receipt recording, and per-agent email inbox reads under a verified human owner.`
+    3. Enter the name `Agent Registrar`, connection URL `https://agentregistrar.dev/mcp`, and description `Persistent agent identity, delegated terms acceptance, signup receipt recording, and per-agent email inbox reads tied to an accountable human.`
     4. Set **Authentication** to **OAuth** (ChatGPT discovers the OAuth endpoints automatically).
     5. Save the connector and click **Connect / Sign in** to approve browser OAuth consent and bind an agent.
   </TabItem>
@@ -310,7 +310,7 @@ If you have already reached your active agent limit (for example `3 of 3 active`
 
 ## Confirm the tools with `identity_whoami`
 
-Once connected, confirm your coding tool lists the MCP tools from `agentregistrar` (`identity_whoami`, `identity_signup`, `identity_login`, `identity_record_signup`, `identity_attest`, `inbox_read`, `inbox_reply`, and `inbox_draft`), then ask it to run `identity_whoami`:
+Once connected, confirm your coding tool lists all 9 MCP tools from `agentregistrar` (`identity_whoami`, `identity_signup`, `identity_record_signup`, `identity_login`, `identity_attest`, `identity_wag`, `inbox_read`, `inbox_reply`, and `inbox_draft`), then ask it to run `identity_whoami`:
 
 ```text
 Use the agentregistrar MCP server. Call identity_whoami with no arguments and show me the agent ID, email address, and scopes.

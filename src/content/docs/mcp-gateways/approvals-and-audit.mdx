@@ -1,38 +1,38 @@
 ---
 title: Approvals, breakers, and audit
-description: Configure Slack and Telegram approvals for MCP writes and email drafts, Shadow Mode logging, loop circuit breakers, and audit exports.
+description: Configure Slack, Telegram, and webhook approvals for MCP writes and email drafts, Shadow Mode logging, loop breakers, and audit exports.
 audience: both
-verifiedAgainst: "cli 0.2.0, gateway-sidecar 0.1.0, 2026-12-07"
+verifiedAgainst: "cli 0.5.0, gateway-sidecar 0.3.0, 2026-12-09"
 sidebar:
   order: 6
 ---
 
-Agent Registrar routes sensitive MCP tool calls, outbound email drafts, and external `auth.md` connections through one unified human approval stream (web portal, Slack, or Telegram), enforces runaway loop circuit breakers inside `agentregistrar router`, supports Shadow Mode (`mode: "monitor"`), and records a payload-free audit log.
+Agent Registrar routes sensitive MCP tool calls, outbound email drafts, and external `auth.md` connections through one unified human approval stream (web portal, Slack, Telegram, or webhooks), enforces runaway loop circuit breakers inside `arctl router`, supports Shadow Mode (`mode: "monitor"`), and records a payload-free audit log.
 
-## Unified Slack and Telegram approval stream
+## Unified Slack, Telegram, and webhook approval stream
 
-Connect Slack (using a Slack Bot Token `xoxb-...` and Channel ID `C0...`) or Telegram in [agentregistrar.dev/app/org](https://agentregistrar.dev/app/org) (or `/app/settings` on Pro) and verify delivery with the built-in test notification button. One channel handles all three approval types:
+Connect Slack with **1-click Add to Slack (OAuth 2.0)** and the built-in channel picker (or supply a manual Slack Bot Token `xoxb-...` and Channel ID `C0...`), connect Telegram, or configure outbound approval webhooks in [agentregistrar.dev/app/org](https://agentregistrar.dev/app/org) (or `/app/settings` on Pro). Verify delivery with the built-in test notification button. One stream handles all three approval types:
 
 1. **MCP write step-up (`stepup`):** Triggered when a tool matches `stepup_tools`, `sql_policy.stepup_tables`, `sql_policy.stepup_statement_classes`, or a `stepup` argument rule.
 2. **Outbound email draft (`inbox_draft`):** Triggered when an agent creates an outbound email draft on a verified custom domain.
 3. **External `auth.md` consent (`auth_md`):** Triggered on first-time or expired consent for an external `auth.md` provider.
 
-Each interactive Slack or Telegram card displays the approval type, approval ID, agent slug, human caller, target slug, and a sanitized summary (for example `SQL write on analytics.events` or `linear_delete_issue`), with zero raw secrets or payloads, and provides three actions:
+Each interactive Slack or Telegram card (and webhook payload) displays the approval type, approval ID, agent slug, human caller, target slug, and a sanitized summary (for example `SQL write on analytics.events` or `linear_delete_issue`), with zero raw secrets or payloads, and provides three actions:
 
 - **Approve:** Unblocks the single call (minting a short-lived approval token bound to the exact SHA-256 `args_hash` of the approved call) or sends the queued email draft. Resolved cards disable their action buttons immediately and record the real approver identity.
 - **Deny:** Rejects the request cleanly (`403`).
-- **Kill agent:** Triggers the instant single-agent kill switch across MCP routing, inbox access, and external signups.
+- **Kill agent:** Triggers the instant single-agent kill switch across MCP routing, agent inbox access, and external signups.
 
-### Non-hanging IDE short wait in `agentregistrar router`
+### Non-hanging IDE short wait in `arctl router`
 
-When an MCP tool requires step-up approval, `agentregistrar router` opens (or reuses an existing active/approved request for the same `(org_id, agent_id, tool_name, args_hash)`) and waits up to `--stepup-wait 25` seconds by default so interactive IDE timeouts are not hit. If approved within 25 seconds, `agentregistrar router` retries immediately with `X-Stepup-Token`; if still pending, it returns a structured `pending_approval` response with `approval_id`, `approval_url`, and a retry hint.
+When an MCP tool requires step-up approval, `arctl router` opens (or reuses an existing active/approved request for the same `(org_id, agent_id, tool_name, args_hash)`) and waits up to `--stepup-wait 25` seconds by default so interactive IDE timeouts are not hit. If approved within 25 seconds, `arctl router` retries immediately with `X-Stepup-Token`; if still pending, it returns a structured `pending_approval` response with `approval_id`, `approval_url`, and a retry hint.
 
 ### Local instant approvals (`--local-approve`)
 
-For solo developers and zero-account local mode (`agentregistrar router --local`), `--local-approve auto|elicitation|os|off` provides instant local human confirmation without waiting on Slack or Telegram:
+For solo developers and zero-account local mode (`arctl router --local`), `--local-approve auto|elicitation|os|off` provides instant local human confirmation without waiting on Slack, Telegram, or webhooks:
 
-- **MCP Elicitation (`elicitation/create`):** When the connected IDE advertises `capabilities.elicitation`, `agentregistrar router` prompts directly inside the IDE UI with a sanitized SQL/arguments preview and `args_hash` prefix.
-- **Zero-self-approval OS GUI dialog (`os`):** When the client does not support elicitation on a desktop session, `agentregistrar router` launches an out-of-band native OS dialog (macOS `osascript`, Linux `zenity`/`kdialog`, Windows WinForms) with default Deny and a 60-second timeout. No agent-callable shell command or localhost approval URL is ever exposed, and headless/SSH/CI sessions fail closed (`stepup_unavailable`).
+- **MCP Elicitation (`elicitation/create`):** When the connected IDE advertises `capabilities.elicitation`, `arctl router` prompts directly inside the IDE UI with a sanitized SQL/arguments preview and `args_hash` prefix.
+- **Zero-self-approval OS GUI dialog (`os`):** When the client does not support elicitation on a desktop session, `arctl router` launches an out-of-band native OS dialog (macOS `osascript`, Linux `zenity`/`kdialog`, Windows WinForms) with default Deny and a 60-second timeout. No agent-callable shell command or localhost approval URL is ever exposed, and headless/SSH/CI sessions fail closed (`stepup_unavailable`).
 
 ### Who can approve
 
@@ -44,7 +44,7 @@ Other members receive `403 not_authorized`. Once resolved, an approval cannot be
 
 ## Runaway loop circuit breakers
 
-`agentregistrar router` enforces a sliding-window per-agent circuit breaker in local RAM to stop stuck or looping agents before they exhaust upstream API quotas:
+`arctl router` enforces a sliding-window per-agent circuit breaker in local RAM to stop stuck or looping agents before they exhaust upstream API quotas:
 
 | Limit | Default | Behavior when exceeded |
 | :--- | :--- | :--- |
@@ -56,15 +56,15 @@ Configure custom thresholds per Organization, Team, or agent policy. Reset a tri
 
 ## Instant kill switch
 
-Revoking or suspending an agent in `/app/agents/<id>`, `/app/org`, or `agentregistrar agents revoke <id>` blocks new identity assertions, inbox reads and sends, and policy approvals immediately across `agentregistrar router` and in-VPC gateways.
+Revoking or suspending an agent in `/app/agents/<id>`, `/app/org`, or `arctl agents revoke <id>` blocks new identity assertions, agent inbox reads and sends, and policy approvals immediately across `arctl router` and in-VPC gateways.
 
 ## Tool access log
 
-Inspect authorization decisions in [agentregistrar.dev/app/org/audit](https://agentregistrar.dev/app/org/audit), directly on `/app/agents/<id>`, or live in your terminal with `agentregistrar audit decisions --follow` (or `--json`):
+Inspect authorization decisions in [agentregistrar.dev/app/org/audit](https://agentregistrar.dev/app/org/audit), directly on `/app/agents/<id>`, or live in your terminal with `arctl audit decisions --follow` (or `--json`):
 
-- **Shadow Mode (`mode: "monitor"`):** When a rule runs in `monitor` mode, the router evaluates the policy normally, records `would_deny` metadata on the decision event, and allows the tool call through so teams can validate rules before switching to `mode: "enforce"`.
-- **Retention:** `7` days on Free (`$0`), `30` days on Pro (`$19/mo`), `90` days on Team (`$99/mo` flat), and `1` year (`365` days) with compliance evidence export on Scale (`$299/mo`).
-- **Deduplicated ingestion:** Every event is keyed by `decision_id`; `agentregistrar router` and in-VPC sidecars batch sanitized metadata asynchronously to the audit ingest endpoint.
+- **Shadow Mode (`mode: "monitor"`):** When a rule runs in `monitor` mode, the router evaluates the policy without filtering disallowed tools from the model context, records `would_deny` metadata on the decision event, and allows the tool call through so teams can validate rules before switching to `mode: "enforce"`.
+- **Retention:** `7` days on Free (`$0/mo`), `30` days on Pro (`$19/mo`), `90` days on Team (`$99/mo` flat) with CSV export, and `1` year (`365` days) with compliance evidence export on Scale (`$299/mo`).
+- **Deduplicated ingestion:** Every event is keyed by `decision_id`; `arctl router` and in-VPC sidecars batch sanitized metadata asynchronously to the audit ingest endpoint.
 - **Indexed fields:** `decision_id`, `agent_id`, `owner_type`, Maintainer, `caller_sub`, `target_slug`, `requested_tool`, `decision` (`allow` or `deny`), `mode` (`enforce` or `monitor`), `would_deny`, `reason_code`, `effective_mode`, `matched_rule_id`, `sql_statement_class`, normalized `referenced_tables`, `policy_version`, and `evaluated_at`.
 
 ### Strict privacy boundary
@@ -76,8 +76,8 @@ The tool access log stores only sanitized decision metadata:
 
 ## Verify
 
-1. Trigger a tool or argument rule marked `stepup` through `agentregistrar router` and confirm a Slack or Telegram card arrives with **Approve**, **Deny**, and **Kill agent** actions.
-2. Approve the request and confirm `agentregistrar router` completes the tool call cleanly and records both `stepup_required` and `allowed` in `/app/org/audit` (or `agentregistrar audit decisions --follow`) with zero raw arguments or SQL text.
+1. Trigger a tool or argument rule marked `stepup` through `arctl router` and confirm a Slack card, Telegram card, or webhook notification arrives with **Approve**, **Deny**, and **Kill agent** actions.
+2. Approve the request and confirm `arctl router` completes the tool call cleanly and records both `stepup_required` and `allowed` in `/app/org/audit` (or `arctl audit decisions --follow`) with zero raw arguments or SQL text.
 3. For exact step-up token JWT claims and sidecar protocol details, see [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/).
 
-Next: explore all `agentregistrar` (`arctl`) CLI commands in [CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/).
+Next: explore all `arctl` CLI commands in [CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/).

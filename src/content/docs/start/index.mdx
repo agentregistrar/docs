@@ -1,43 +1,43 @@
 ---
 title: Start here
-description: Start in 60 seconds with per-agent identity, customer-side MCP access control, guarded inboxes, and free external service signups.
+description: Get started with Agent Registrar, the developer-first Agent Identity Provider for WAG credentials, customer-side MCP access, and agent inboxes.
 audience: both
 sidebar:
   order: 0
 ---
 
-Agent Registrar gives every AI agent a persistent identity under a verified human owner, pairing customer-side MCP access control, a guarded agent inbox, and open external signups under one kill switch. Start here to get running in 60 seconds, understand what stays on your machines, and review the trust boundaries.
+Agent Registrar is the developer-first Agent Identity Provider. It gives every AI agent a persistent identity tied to an accountable human, pairing short-lived Workload Authorization Grants (WAG), customer-side MCP access control, an agent inbox, and open external signups under one kill switch. Start here to set up your first agent, understand what stays in your environment, and review the trust boundaries.
 
 ## Read the basics
 
 <CardGrid>
   <LinkCard
-    title="60-second quickstart"
-    description="Sign in, create your first personal agent, and wrap local MCP tools right away with progressive onboarding."
+    title="Quickstart"
+    description="Audit local MCP configs, create your first personal agent, and wrap local tools with progressive onboarding."
     href="/start/quickstart/"
   />
   <LinkCard
     title="What is Agent Registrar"
-    description="How the hosted control plane, customer-side router, guarded inbox, and open external protocol divide ownership."
+    description="How the control plane, customer-side router, agent inbox, WAG federation, and external signup standards divide ownership."
     href="/start/what-is-agent-registrar/"
   />
   <LinkCard
     title="How it works"
-    description="See how local MCP routing, SQL and argument rules, Slack approvals, and external service signups fit together."
+    description="See how local MCP routing, SQL and argument rules, WAG federation, write approvals, and direct external signups fit together."
     href="/start/how-it-works/"
   />
   <LinkCard
     title="Trust and limits"
-    description="Review the accountability chain, payload privacy guarantees, deterministic inbox defenses, and known system gaps."
+    description="Review the accountability chain, payload privacy guarantees, inbox defenses, and known system limits."
     href="/start/trust-and-limits/"
   />
 </CardGrid>
 
 ## Jump to your workflow
 
-- **Solo builders:** follow the [60-second quickstart](/start/quickstart/) or [Personal agents](/agents/) to scan local MCP tools, apply a Policy Pack, and set up a guarded inbox.
-- **Engineering and platform teams:** connect Linear, GitHub, Notion, Slack, Postgres, and ClickHouse through `agentregistrar router` in the [Team MCP quickstart](/mcp-gateways/quickstart/), or test policies interactively in the [Policy Playground](https://agentregistrar.dev/playground) and [Compatibility Matrix](https://agentregistrar.dev/compatibility).
-- **Software providers:** accept accountable agent signups and API identity on your own domain for `$0` free forever in [Providers](/providers/).
+- **Solo builders:** follow the [Quickstart](/start/quickstart/) or [Personal agents](/agents/) to scan local MCP tools, apply a Policy Pack, and set up an agent inbox.
+- **Engineering and platform teams:** connect MCP servers like GitHub or Postgres through `arctl router` in the [MCP access quickstart](/mcp-gateways/quickstart/), configure [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/) federation, or test policies interactively in the [Policy Playground](https://agentregistrar.dev/playground) and [Compatibility Matrix](https://agentregistrar.dev/compatibility).
+- **Software providers:** verify WAG credentials or accept accountable agent signups on your own domain with no platform fees in [Providers](/providers/).
 - **Security reviewers and protocol implementers:** inspect exact wire contracts, schemas, and error tables in [Reference](/reference/).
 
 <Aside type="note" title="Where normative protocol specs live">

@@ -2,20 +2,20 @@
 title: Restrict MCP SQL to read-only queries
 description: Enforce read-only SQL policies on Postgres, ClickHouse, MySQL, and SQLite MCP servers locally with dialect, table, and column guards.
 audience: both
-lastUpdated: 2026-12-07
+lastUpdated: 2026-12-09
 sidebar:
   order: 1
 ---
 
-Wrap your Postgres, ClickHouse, MySQL, or SQLite MCP server with `agentregistrar wrap --pack postgres-readonly` (or `clickhouse-readonly`) so `agentregistrar router` inspects every SQL statement locally in under 2ms before it reaches the database. Only read-only `SELECT` queries matching your table, column, and `LIMIT` rules pass; destructive DDL, stacked queries, and dialect smuggling fail closed.
+To keep database MCP servers read-only without rewriting upstream servers, wrap your Postgres, ClickHouse, MySQL, or SQLite MCP server with `arctl wrap --pack postgres-readonly` (or `clickhouse-readonly`). `arctl router` inspects every SQL statement locally in under 2ms before it reaches the database, allowing only read-only `SELECT` queries matching your table, column, and `LIMIT` rules while blocking destructive DDL, stacked queries, and dialect smuggling.
 
 ## How SQL inspection works locally
 
-Database MCP servers usually expose one broad tool such as `run_query(sql)`. Instead of disabling the tool or relying solely on database roles, `agentregistrar router` tokenizes the full query string in local memory and evaluates:
+Database MCP servers usually expose one broad tool such as `run_query(sql)`. Instead of disabling the tool or relying solely on database roles, `arctl router` tokenizes the full query string in local memory and evaluates:
 
-- **Dialect profile (`dialect`):** Supports `postgres` (dollar-quoting and writable CTE blocking), `clickhouse` (`PREWHERE`/`FORMAT` parsing while blocking `url()`, `s3()`, `file()`, `remote()`, `remoteSecure()`, `hdfs()`, and `INSERT INTO FUNCTION`), `mysql` (inspecting `/*!50000 ... */` executable comments), and `sqlite` (blocking `PRAGMA` and `ATTACH`).
-- **Statement classes:** Allows `read_only` (`SELECT`, `WITH ... SELECT`, `SHOW`, `EXPLAIN`) while denying `write`, `ddl_destructive`, and `multi_statement` (`; DROP TABLE ...`).
-- **Safety guards:** `require_limit_on_select: true` prevents unbounded dumps into context, `require_where_on_write: true` blocks bare `UPDATE`/`DELETE`, and `denied_columns` blocks sensitive columns (failing closed on `SELECT *`).
+- **Dialect profile (`dialect`):** Supports `postgres` (dollar-quoting and writable CTE blocking), `clickhouse` (`PREWHERE` and `FORMAT` parsing while blocking external table functions and `INSERT INTO FUNCTION`), `mysql` (inspecting executable comments), and `sqlite` (blocking `PRAGMA` and `ATTACH`).
+- **Statement classes:** Allows read-only queries (`SELECT`, `WITH ... SELECT`, `SHOW`, `EXPLAIN`) while denying writes, destructive DDL, and stacked multi-statement queries (`; DROP TABLE ...`).
+- **Safety guards:** `require_limit_on_select: true` prevents unbounded dumps into context, `require_where_on_write: true` blocks bare `UPDATE` or `DELETE`, and `denied_columns` blocks sensitive columns (failing closed on `SELECT *`).
 
 ```yaml
 version: 1

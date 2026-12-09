@@ -1,34 +1,34 @@
 ---
 title: Frequently asked questions
-description: Direct answers on customer-side MCP routing, SQL policies, Slack approvals, Policy Packs, guarded inboxes, and open external signups.
+description: Direct answers on Agent Identity Provider setup, WAG credentials, customer-side MCP routing, Slack approvals, agent inboxes, and external signups.
 audience: both
-lastUpdated: 2026-12-07
+lastUpdated: 2026-12-09
 sidebar:
   order: 0
 ---
 
-Direct answers for engineering leads, developers, security reviewers, and software providers evaluating Agent Registrar's customer-side MCP router, SQL and argument policies, guarded agent inboxes, and open external signups.
+Direct answers for engineering leads, developers, security reviewers, and software providers evaluating Agent Registrar, the developer-first Agent Identity Provider: persistent agent identities, Workload Authorization Grants (WAG), customer-side MCP routing, SQL and argument policies, agent inboxes, and direct external signups.
 
 ## MCP routing, SQL policies, and approvals
 
 - [Restrict MCP SQL to read-only queries](/faq/restrict-postgres-clickhouse-mcp-to-read-only-sql/) - Enforce Postgres, ClickHouse, MySQL, and SQLite statement, table, column, `WHERE`, and `LIMIT` guards locally in under 2ms.
-- [Require Slack approval for MCP tools](/faq/require-slack-or-telegram-approval-for-mcp-tools/) - Pause sensitive writes for one-click Slack or Telegram approval with `args_hash`-bound step-up tokens and fail-closed timeouts.
-- [Cut MCP context bloat with policy packs](/faq/cut-mcp-context-token-bloat-with-policy-packs/) - Audit local configs with `agentregistrar scan`, strip disallowed tools using Shareable Policy Packs, and test in Shadow Mode.
-- [Local MCP router vs hosted MCP proxy](/faq/local-mcp-router-vs-hosted-mcp-proxy/) - Keep upstream API keys, database rows, and tool payloads on your own machines instead of routing through a third-party cloud proxy.
-- [MCP gateway policy with corporate IdP](/faq/how-does-mcp-gateway-policy-work-with-idp/) - Pair Okta, Microsoft Entra, WorkOS, or Auth0 human SSO with per-agent ceilings, Maintainer ownership, and step-up approvals.
-- [Agent identity vs enterprise IAM](/faq/brokered-identity-vs-enterprise-workload-iam/) - How Agent Registrar complements SPIFFE, Okta, Entra, WorkOS, and Auth0 across internal MCP routers and external signups.
+- [Require Slack approval for MCP tools](/faq/require-slack-or-telegram-approval-for-mcp-tools/) - Pause sensitive writes for one-click approval where your team works (including Slack) with argument-bound step-up tokens and fail-closed timeouts.
+- [Cut MCP context bloat with policy packs](/faq/cut-mcp-context-token-bloat-with-policy-packs/) - Measure local configs with `arctl scan` and `arctl score`, strip disallowed tools with Shareable Policy Packs, and test in Shadow Mode.
+- [Local MCP router vs hosted MCP proxy](/faq/local-mcp-router-vs-hosted-mcp-proxy/) - Keep upstream credentials, database rows, and tool payloads on your own machines instead of routing through a third-party cloud proxy.
+- [MCP gateway policy with corporate IdP](/faq/how-does-mcp-gateway-policy-work-with-idp/) - Combine corporate SSO, Workload Authorization Grants (WAG), and per-agent ceilings with Maintainer accountability and write approvals.
+- [Agent identity vs enterprise IAM](/faq/brokered-identity-vs-enterprise-workload-iam/) - How the developer-first Agent Identity Provider complements Okta, Entra, and SPIFFE - WAG is a credential; Agent Registrar owns the identity.
 
-## Guarded inbox, access isolation, and revocation
+## Agent inboxes, access isolation, and revocation
 
-- [Get a dedicated email inbox for agents](/faq/dedicated-email-inbox-for-ai-agent/) - Provision a structurally sanitized `@agents.agentregistrar.dev` inbox (or custom domain) with OTP extraction and human-approved drafts.
-- [Should an AI agent use my passwords](/faq/should-i-give-my-ai-agent-my-password-manager/) - Replace shared personal password managers and admin keys with scoped per-agent MCP policies, isolated inboxes, and one kill switch.
-- [How to revoke an AI agent's access](/faq/how-to-revoke-an-ai-agent-access/) - Flip the per-agent kill switch or run `agentregistrar agents revoke` to block MCP routing, inbox access, and attestations immediately.
+- [Get a dedicated email inbox for agents](/faq/dedicated-email-inbox-for-ai-agent/) - Provision a dedicated, sanitized agent inbox (or custom domain) with verification code extraction and human-approved outbound drafts.
+- [Should an AI agent use my passwords](/faq/should-i-give-my-ai-agent-my-password-manager/) - Replace shared personal password managers and static admin keys with scoped `arctl` MCP policies, local vault secrets, WAG auth, and one kill switch.
+- [How to revoke an AI agent's access](/faq/how-to-revoke-an-ai-agent-access/) - Flip the per-agent kill switch or run `arctl agents revoke` to block MCP routing, inbox access, and new WAG or identity credentials immediately.
 
 ## Architecture, trust, and external signups
 
-- [Is Agent Registrar in my request path](/faq/does-agent-registrar-sit-in-request-path/) - No; `agentregistrar router` and in-VPC sidecars run in your environment, and external providers serve post-signup API traffic directly.
-- [Does Agent Registrar store API keys](/faq/does-agent-registrar-store-api-keys/) - No; upstream MCP tokens stay in local `~/.agentregistrar/targets.json` (`0600`) or your VPC secret store, and external providers issue credentials directly.
-- [What happens during an outage](/faq/what-happens-if-the-broker-goes-down/) - Local `.agentregistrar.yaml` mode runs offline, cloud-synced routers evaluate cached signed snapshots locally, and existing external accounts keep working.
-- [Can an AI agent accept terms of service](/faq/can-an-ai-agent-legally-accept-terms/) - External provider signups chain a human-signed delegation agreement, SHA-256 terms hashes, and emailed receipts under the open [Agent Identity Protocol](https://agentidentityprotocol.dev/).
+- [Is Agent Registrar in my request path](/faq/does-agent-registrar-sit-in-request-path/) - No; `arctl router` and in-VPC sidecars run in your environment, and external providers serve post-signup API traffic directly.
+- [Does Agent Registrar store API keys](/faq/does-agent-registrar-store-api-keys/) - No; upstream tokens stay in local config, your OS vault via `arctl secrets`, or zero-static-key `--wag` auth, and external providers issue keys directly.
+- [What happens during an outage](/faq/what-happens-if-the-broker-goes-down/) - Local `.agentregistrar.yaml` mode runs offline, cloud-synced routers evaluate cached policy snapshots locally, and existing external accounts keep working.
+- [Can an AI agent accept terms of service](/faq/can-an-ai-agent-legally-accept-terms/) - External provider signups chain a human-signed delegation agreement, hash-pinned terms, and emailed receipts under the open [Agent Identity Protocol](https://agentidentityprotocol.dev/).
 
-Test MCP policies live with zero login in the [Policy Playground](https://agentregistrar.dev/playground), compare tested servers in the [Compatibility Matrix](https://agentregistrar.dev/compatibility), or read long-form guides in [Agent Registrar topics](https://agentregistrar.dev/topics).
+Test MCP policies live with zero login in the [Policy Playground](https://agentregistrar.dev/playground), browse server recipes on the [MCP Scorecard](https://agentregistrar.dev/scorecard), compare tested servers in the [Compatibility Matrix](https://agentregistrar.dev/compatibility), or read guides in [Agent Registrar topics](https://agentregistrar.dev/topics).

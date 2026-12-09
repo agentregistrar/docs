@@ -24,7 +24,7 @@ codes](/reference/error-codes/).
 - **Transport:** One stateless handler per request. No session id is required,
   and `POST` is the only method the tool flow needs.
 - **`initialize`:** Reports `serverInfo.name` `agentregistrar`, version
-  `1.2.0`, `icons`, capabilities `tools` and `resources`, and the system
+  `1.4.0`, `icons`, capabilities `tools` and `resources`, and the system
   instructions below.
 - **Discovery manifests:** `/.well-known/mcp.json` and
   `/.well-known/mcp/server-card.json` expose `title` `"Agent Registrar"`.
@@ -514,8 +514,8 @@ Authorization Server without static API keys. Federated agents provisioned from
 an external trusted issuer can only call `identity_wag` when an Organization
 admin explicitly opts into Transitive Federation (`allow_outbound_wag: true`)
 and allowlists the target `audience` and `scope`. See [Workload Authorization
-Grant (WAG)](/mcp-gateways/workload-authorization-grant/) and [Accept Workload
-Authorization Grants](/providers/wag/).
+Grant (WAG)](/mcp-gateways/workload-authorization-grant/) and [Workload
+Authorization Grant (WAG) SDK](/providers/wag/).
 
 ### `identity_wag` inputs
 
@@ -688,9 +688,9 @@ Returns `{ message_id, resend_email_id, thread_id, from_address, to_address, sub
 organization domain and appends one `outbound` message row.
 **Retry:** not idempotent (`idempotentHint: false`); do not blindly retry on
 ambiguity.
-**Errors:** `scope_not_granted`, `outbound_domain_required`,
-`outbound_rate_limited` (retryable), `invalid_reply_target`, `agent_revoked`,
-`internal_error` (retryable).
+**Errors:** `jit_stepup_required`, `scope_not_granted`, `outbound_domain_required`,
+`outbound_rate_limited` (retryable), `invalid_reply_target`,
+`quarantined_thread_blocked`, `agent_revoked`, `internal_error` (retryable).
 
 ### `inbox_reply` example
 
@@ -731,9 +731,9 @@ drafts expire after 24 hours if not approved or rejected.
 notification email to the accountable human reviewer (does not send the external
 outbound email until approved).
 **Retry:** not idempotent (`idempotentHint: false`).
-**Errors:** `scope_not_granted`, `outbound_domain_required`,
-`invalid_reply_target`, `draft_not_found`, `agent_revoked`, `internal_error`
-(retryable).
+**Errors:** `jit_stepup_required`, `scope_not_granted`, `outbound_domain_required`,
+`invalid_reply_target`, `quarantined_thread_blocked`, `draft_not_found`,
+`agent_revoked`, `internal_error` (retryable).
 
 ### `inbox_draft` example
 
@@ -753,10 +753,12 @@ outbound email until approved).
 | `outbound_domain_required` | `inbox_reply`, `inbox_draft` | no | Agent lacks an Organization verified custom domain email address (`email_enabled` and `email_sending_status = "verified"`). | Ask an Organization owner or admin to verify a custom email domain and assign an address in `/app/org`. |
 | `outbound_rate_limited` | `inbox_reply` | yes | Agent reached its rolling hourly `outbound_hourly_cap`. | Wait for the rolling 1-hour window to advance, or ask an Organization admin to adjust `outbound_hourly_cap`. |
 | `invalid_reply_target` | `inbox_reply`, `inbox_draft` | no | `reply_to_message_id` does not match an accepted inbound message owned by this agent (or lacks a valid sender address). | Call `inbox_read` to find a valid accepted inbound message id, or omit `reply_to_message_id` in `inbox_draft`. |
+| `quarantined_thread_blocked` | `inbox_reply`, `inbox_draft` | no | Outbound `inbox_reply` or `inbox_draft` blocked by deterministic Rule-of-Two quarantine because the target message or thread contains untrusted or quarantined inbound content. | Do not send outbound mail on this thread; have the human review or allowlist the sender in `/app/inbox` first. |
+| `jit_stepup_required` | `inbox_reply`, `inbox_draft` (also `identity_signup`, `identity_attest`) | no | Progressive onboarding account has not yet completed verified non-noreply email and Master Agent Delegation Agreement required for outbound mail (`extra` includes `stepup_url` and `missing_requirements`). | Direct the human owner to `error.extra.stepup_url` to complete step-up verification, then retry once completed. |
 | `draft_not_found` | `inbox_draft` (portal/approval flow) | no | Requested outbound email draft does not exist or is not accessible. | Verify the draft id before retrying. |
 
 ## Related
 
 - [Broker HTTP and OAuth](/reference/broker-http/) for OAuth 2.1 consent, agent binding, `/mcp` transport behavior, and inbox events polling.
-- [Error codes](/reference/error-codes/) for all 41 MCP error codes and recovery rules.
+- [Error codes](/reference/error-codes/) for all 44 MCP error codes and recovery rules.
 - [Inbox and verification](/agents/inbox-and-verification/) for practical inbox, webhook, custom domain, and forwarding guidance.

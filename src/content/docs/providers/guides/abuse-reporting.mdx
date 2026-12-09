@@ -13,7 +13,7 @@ Reporting abuse requires an active Ed25519 signing key registered with the `abus
 
 ## Submit with `@agentregistrar/provider`
 
-If you use the optional [`@agentregistrar/provider`](/providers/sdk/#submit-authenticated-abuse-reports) toolkit (`v0.3.0`) with `receipts.key` configured, `registrar.abuse.report` signs the 5-minute `agent-rp-abuse+jwt` payload, attaches your current attestation, and posts to the issuer's abuse endpoint:
+If you use the optional [`@agentregistrar/provider`](/providers/sdk/#submit-authenticated-abuse-reports) toolkit (`v0.5.0`) with `receipts.key` configured, `registrar.abuse.report` signs the 5-minute `agent-rp-abuse+jwt` payload, attaches your current attestation, and posts to the issuer's abuse endpoint:
 
 ```ts
 // From a verified signup/login request:

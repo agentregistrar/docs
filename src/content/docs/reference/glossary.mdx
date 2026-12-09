@@ -34,6 +34,15 @@ Codex CLI, Gemini CLI, Antigravity CLI, VS Code, Claude Desktop, or a generic
 OAuth-capable MCP client. The harness holds the OAuth 2.1 session and bearer
 token bound to one active agent. See [Install MCP](/agents/install/).
 
+**Agent Identity Provider.** The identity control plane for AI agents (Okta
+for employees, Auth0 for end users, Agent Registrar for AI agents). Agent
+Registrar provides persistent per-agent identities tied to an accountable human,
+short-lived credentials, dedicated agent inboxes, customer-side MCP access
+control, and Workload Authorization Grant (WAG) issuance and verification. In
+the Agent Identity Protocol, Agent Registrar implements the `broker` role. See
+[What is Agent Registrar](/start/what-is-agent-registrar/) and [Workload
+Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/).
+
 **Broker.** The Agent Identity Protocol issuer role that verifies humans, hosts
 agent inboxes, mints signed assertions, records terms acceptances and signup
 receipts, and serves the MCP endpoint. **Agent Registrar**
@@ -190,7 +199,7 @@ context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-fac
 
 **Model Context Protocol (MCP).** The JSON-RPC 2.0 protocol served by the broker
 at `https://agentregistrar.dev/mcp` (server name `agentregistrar`, version
-`1.2.0`). See [MCP tools](/reference/mcp-tools/#endpoint-and-discovery).
+`1.4.0`). See [MCP tools](/reference/mcp-tools/#endpoint-and-discovery).
 
 **MCP tool.** One of the nine callable broker operations in `tools/list`:
 `identity_whoami`, `identity_signup`, `identity_login`,
@@ -213,7 +222,7 @@ authorization code with PKCE `S256`, RFC 7591 dynamic client registration
 `client_id` URLs). See [Broker HTTP and
 OAuth](/reference/broker-http/#oauth-21-with-agent-binding).
 
-## Agent Inbox v2
+## Agent inbox
 
 **Unified inbox.** The `/app/inbox` Developer Portal view aggregating inbound email
 threads across all active agents under an owner or Organization, including
@@ -269,7 +278,7 @@ reporting](/providers/guides/abuse-reporting/).
 
 ## MCP gateways and organizations
 
-**Agent Registrar for MCP Gateways.** Enterprise policy enforcement for MCP traffic routed through a Gateway, combining Organization governance, agent accountability, fail-closed tool classification, Step-up approval, and sanitized audit logging while keeping tool payloads inside your network. See [Agent Registrar for MCP Gateways](/mcp-gateways/).
+**Agent Registrar for MCP Gateways.** Customer-side MCP access control via `arctl router` and the in-VPC `@agentregistrar/gateway-sidecar`, combining Organization governance, agent accountability, fail-closed tool classification, SQL and argument policies, Step-up approval, and sanitized audit logging while credentials and payloads stay in your environment. See [MCP access and teams](/mcp-gateways/).
 
 **Organization.** The top-level enterprise tenant boundary (`orgs`) holding verified domains, Teams, Service agents, Gateway connections, MCP server catalogs, and Organization-wide Access limits. See [Organizations and roles](/mcp-gateways/organizations-and-agents/#organizations-and-roles).
 
@@ -289,7 +298,7 @@ reporting](/providers/guides/abuse-reporting/).
 
 **Access policy.** A scoped rule (`org`, `team`, or `agent`) specifying `max_access`, tool allowlists (`allowed_tools`), `denied_tools`, `denied_databases`, `stepup_tools`, and `require_wag_auth`. See [Four-layer access policy intersection](/mcp-gateways/organizations-and-agents/#four-layer-access-policy-intersection).
 
-**Guardrails.** Runtime enforcement metadata returned by Policy checks (`allowed_tools`, `denied_databases`, `stepup_tools`) or enforced natively by Gateway filters (`mcpGuardrails`). See [Unified Slack and Telegram approval stream](/mcp-gateways/approvals-and-audit/#unified-slack-and-telegram-approval-stream).
+**Guardrails.** Runtime enforcement metadata returned by Policy checks (`allowed_tools`, `denied_databases`, `stepup_tools`) or enforced natively by Gateway filters (`mcpGuardrails`). See [Unified Slack, Telegram, and webhook approval stream](/mcp-gateways/approvals-and-audit/#unified-slack-telegram-and-webhook-approval-stream).
 
 **Client route.** Path-based agent identification using `/a/<agent_id>/<server>` (wire value `propagation_mode: "mode_a"`), parsed from `x-ar-original-path` or `x-ar-request-path`. See [Agent identification and step-up tokens](/reference/pdp-and-sidecar-protocol/#agent-identification-and-step-up-tokens).
 
@@ -297,21 +306,21 @@ reporting](/providers/guides/abuse-reporting/).
 
 **Workload Authorization Grant (WAG).** An IETF OAuth profile (`draft-carleton-workload-authz-grant-02`, `typ: "oauth-wag+jwt"`, `alg: "ES256"`) enabling an org-trusted Workload Identity Provider to mint short-lived agent assertions exchanged at an Authorization Server via RFC 7523 `jwt-bearer` with no `client_id` and no `refresh_token`. Agent Registrar both issues outbound WAGs per Organization (`https://agentregistrar.dev/issuers/<org_id>`) and accepts inbound WAGs from platforms such as Claude Managed Agents and Claude Tag. See [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/).
 
-**Per-org WAG issuer.** Each Organization's dedicated, cryptographically isolated Workload Identity Provider URL (`https://agentregistrar.dev/issuers/<org_id>`) backed by its own `ES256` signing keypair and public OIDC/RFC 8414 discovery and JWKS endpoints. See [Accept Workload Authorization Grants](/providers/wag/).
+**Per-org WAG issuer.** Each Organization's dedicated, cryptographically isolated Workload Identity Provider URL (`https://agentregistrar.dev/issuers/<org_id>`) backed by its own `ES256` signing keypair and public OIDC/RFC 8414 discovery and JWKS endpoints. See [Workload Authorization Grant (WAG) SDK](/providers/wag/).
 
 **Trusted workload issuer.** An external Workload Identity Provider registered inside an Organization (`org_trusted_workload_issuers`, `profile: "wag"` or `"claude_tag"`) with optional mandatory tenant/prefix isolation, a default Team ceiling, an accountable Maintainer, and `max_auto_agents` anti-flood bounds for JIT-provisioned federated Service agents. See [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/).
 
-**Gateway access token (RFC 9068 `at+jwt`).** A 5-minute `ES256` RFC 9068 JWT access token (`typ: "at+jwt"`) minted by `POST /api/oauth/token` when an inbound WAG targets a registered Organization gateway `resource_uri`. Verified offline (`<2ms`) via `@agentregistrar/wag` (`verifyAccessToken`) by `agentregistrar router`, `@agentregistrar/gateway-sidecar`, and the hosted PDP under Mode D (`propagation_mode: "mode_d_wag"`). See [Mode D: Workload Authorization Grant and gateway access tokens](/reference/pdp-and-sidecar-protocol/#mode-d-workload-authorization-grant-and-gateway-access-tokens).
+**Gateway access token (RFC 9068 `at+jwt`).** A 5-minute `ES256` RFC 9068 JWT access token (`typ: "at+jwt"`) minted by `POST /api/oauth/token` when an inbound WAG targets a registered Organization gateway `resource_uri`. Verified offline (`<2ms`) via `@agentregistrar/wag` (`verifyAccessToken`) by `arctl router`, `@agentregistrar/gateway-sidecar`, and the hosted PDP under Mode D (`propagation_mode: "mode_d_wag"`). See [Mode D: Workload Authorization Grant and gateway access tokens](/reference/pdp-and-sidecar-protocol/#mode-d-workload-authorization-grant-and-gateway-access-tokens).
 
 **Policy checks.** Real-time fail-closed authorization evaluations executed by the hosted broker (`/api/pdp/v1/ext-authz/check`, `/api/pdp/v1/decisions/evaluate`) or an in-VPC sidecar using signed snapshots. See [How customer-side routing works](/mcp-gateways/#how-customer-side-routing-works).
 
 **Tool access log.** The sanitized Organization audit trail of Policy checks decisions (`decision_id`, `agent_id`, `caller_sub`, `target_slug`, `reason_code`, `effective_mode`) without request bodies, arguments, or raw tokens. See [Tool access log](/mcp-gateways/approvals-and-audit/#tool-access-log).
 
-**Step-up approval.** An asynchronous human approval flow (`POST /api/pdp/v1/stepup-requests`) for sensitive `stepup_tools` that mints a short-lived `ES256` `X-Stepup-Token` (`typ: "ar-stepup+jwt"`). See [Unified Slack and Telegram approval stream](/mcp-gateways/approvals-and-audit/#unified-slack-and-telegram-approval-stream).
+**Step-up approval.** An asynchronous human approval flow (`POST /api/pdp/v1/stepup-requests`) for sensitive `stepup_tools` that mints a short-lived `ES256` `X-Stepup-Token` (`typ: "ar-stepup+jwt"`). See [Unified Slack, Telegram, and webhook approval stream](/mcp-gateways/approvals-and-audit/#unified-slack-telegram-and-webhook-approval-stream).
 
 **Allowed callers.** The explicit `allowed_caller_subjects` list on a Service agent permitting specific human subjects (or `"*"`) to invoke the agent alongside Team members. See [Personal agents vs. Service agents](/mcp-gateways/organizations-and-agents/#personal-agents-vs-service-agents).
 
-**Customer-side router (`agentregistrar router`).** Lightweight local or container MCP router in `@agentregistrar/cli` (binaries `agentregistrar` and `arctl`) that discovers tools, applies `.agentregistrar.yaml` and Shareable Policy Packs, enforces SQL dialect and argument policies locally, supports Shadow Mode (`mode: "monitor"`), runs loop circuit breakers, and keeps upstream tokens and tool payloads off Agent Registrar servers. See [MCP access and teams](/mcp-gateways/).
+**Customer-side router (`arctl router`).** Lightweight local or container MCP router in `@agentregistrar/cli` (canonical binary `arctl`, with `agentregistrar` alias) that discovers tools, applies `.agentregistrar.yaml` and Shareable Policy Packs, enforces SQL dialect and argument policies locally, supports Shadow Mode (`mode: "monitor"`), runs loop circuit breakers, and keeps upstream tokens and tool payloads off Agent Registrar servers. See [MCP access and teams](/mcp-gateways/).
 
 **SQL and table policy (`sql_policy`).** Fail-closed SQL tokenizer and table/column-glob policy restricting generic SQL query tools (such as `run_query`) by `dialect` (`postgres`, `clickhouse`, `mysql`, `sqlite`, `auto`), statement class (`read_only`, `write`, `ddl_destructive`), database, table, `denied_columns`, `require_where_on_write`, and `require_limit_on_select`. See [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/).
 
@@ -319,9 +328,9 @@ reporting](/providers/guides/abuse-reporting/).
 
 **Shadow Mode (`mode: "monitor"`).** Policy rollout mode that runs full tool, SQL, and argument evaluation, records `would_deny` metadata on decision events, and allows calls through until switched to `mode: "enforce"`. See [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/).
 
-**Loop circuit breaker.** Per-agent sliding-window rate limit (`max_calls_per_minute`, `max_writes_per_hour`, `max_consecutive_denies`) enforced locally inside `agentregistrar router`. See [Runaway loop circuit breakers](/mcp-gateways/approvals-and-audit/#runaway-loop-circuit-breakers).
+**Loop circuit breaker.** Per-agent sliding-window rate limit (`max_calls_per_minute`, `max_writes_per_hour`, `max_consecutive_denies`) enforced locally inside `arctl router`. See [Runaway loop circuit breakers](/mcp-gateways/approvals-and-audit/#runaway-loop-circuit-breakers).
 
-**Bridge Signup.** Fallback external onboarding path using an agent's dedicated guarded inbox and verification-code extraction on services that do not yet publish native discovery. See [External signups and Bridge](/agents/external-signups-and-bridge/).
+**Bridge Signup.** Fallback external onboarding path using an agent's dedicated agent inbox and verification-code extraction on services that do not yet publish native discovery. See [External signups and Bridge](/agents/external-signups-and-bridge/).
 
 ## Related
 

@@ -1,35 +1,37 @@
 ---
 title: Features and plan limits
-description: Compare Free, Pro, Team, and Scale limits across active agents, customer-side MCP routing, custom domains, and audit retention.
+description: Compare Free, Pro, Team, and Scale limits across active agents, WAG exchanges, customer-side MCP routing, custom domains, and audit retention.
 audience: human
-verifiedAgainst: "agentregistrar.dev production, 2026-12-06"
+verifiedAgainst: "agentregistrar.dev production, cli 0.5.0, wag 0.2.0, 2026-12-09"
 sidebar:
   order: 8
 ---
 
-Every Agent Registrar account includes progressive onboarding, dedicated guarded inboxes, deterministic structural sanitization, external signups, and an instant kill switch. Paid plans expand active agent capacity, unlock custom domains with governed outbound, add team-wide flat-rate MCP controls, and extend audit retention. Software providers accept signups and verify identities for `$0` free forever.
+Every Agent Registrar account includes progressive onboarding, a default `"General"` team with an isolated outbound Workload Authorization Grant (WAG) issuer, dedicated agent inboxes with deterministic structural sanitization, external signups, and an instant kill switch. Paid plans expand active agent and WAG quotas, add custom domains with governed outbound mail, enable team-wide flat-rate MCP access control, and extend audit retention. Software providers accept signups and verify identities with no platform fees.
 
 ## Self-serve plans and limits
 
-| Plan | Price | Active agents | Included capabilities |
-| :--- | :--- | :--- | :--- |
-| **Free** | `$0/mo` | Up to 3 | Dedicated `@agents.agentregistrar.dev` inboxes, deterministic sanitization, OTP extraction, auto-provisioned Personal Workspace, local `agentregistrar router` (`1` agent profile), `scan`/`wrap`/Policy Packs, Shadow Mode, SQL and argument policy rules, direct and Bridge signups, `7`-day audit log. |
-| **Pro** | `$19/mo` | Up to 15 | Everything in Free, plus `1` custom email domain (`inbox_reply` and `inbox_draft`), optional advisory AI content screening, Slack and Telegram approval webhooks, headless CLI `agentregistrar attest`, `30`-day audit log. |
-| **Team** | `$99/mo` flat (unlimited developers) | Up to 50 | Everything in Pro, plus unlimited developers (no per-seat tax), Organization and Team layered ceilings, universal MCP onboarding and `agentregistrar sync`, loop circuit breakers, `3` custom org email domains, Org API keys, `90`-day audit log + CSV export. |
-| **Scale** | `$299/mo` | Unlimited | Everything in Team, plus `10` custom email domains, self-hosted in-VPC `@agentregistrar/gateway-sidecar`, `agentregistrar gateway eject`, SSO and SCIM caller mapping, Pull Events API and `25` webhooks, `1`-year audit retention + compliance evidence export. |
-| **Providers** | `$0` Free forever | Unlimited verifications | Domain verification, unlimited public-key verification, direct signups and API identity, signed receipts, abuse reporting, revocation webhooks, directory listing. Custom SLA optional via `hello@agentregistrar.dev`. |
+| Plan | Price | Active agents | Trusted WAG issuers / monthly exchanges | Included capabilities |
+| :--- | :--- | :--- | :--- | :--- |
+| **Free** | `$0/mo` | Up to 3 | `1` issuer / `500`/mo | Auto-provisioned Personal Workspace (`1` human) with default `"General"` team, isolated outbound WAG issuer, `@agents.agentregistrar.dev` agent inboxes with deterministic sanitization and OTP extraction, local `arctl router` (`1` agent profile), `arctl scan`/`score`/`wrap`/Policy Packs, Shadow Mode, SQL dialect/column and argument rules, shell CLI hooks (`arctl hook`), local secret vaults (`arctl secrets`), direct and Bridge signups, `7`-day audit log. |
+| **Pro** | `$19/mo` | Up to 15 | Up to `3` issuers / `10,000`/mo | Everything in Free, plus opt-in transitive WAG federation, `1` custom email domain (`inbox_reply` and `inbox_draft`), optional advisory AI content screening, Slack, Telegram, and webhook approval channels, headless CLI (`arctl attest`, `arctl wag`), `30`-day audit log. |
+| **Team** | `$99/mo` flat (unlimited developers) | Up to 50 | Up to `10` issuers / `100,000`/mo | Everything in Pro, plus unlimited developers (no per-seat cost), Organization and Team 4-layer monotonic ceilings, WAG claim-to-team mapping, universal MCP onboarding and `arctl sync`, 1-click Slack OAuth write approvals, loop circuit breakers, `3` custom org email domains, Org API keys (`ar_org_*`), `90`-day audit log + CSV export, instant org kill switch. |
+| **Scale** | `$299/mo` | Unlimited | Unlimited issuers / unlimited exchanges | Everything in Team, plus `10` custom email domains, self-hosted in-VPC `@agentregistrar/gateway-sidecar` and `arctl gateway eject` (Mode D offline WAG enforcement), enterprise SSO and SCIM caller mapping (upcoming), Pull Events API and up to `25` outbound webhooks, `1`-year audit retention + compliance evidence export. |
+| **Providers** | No platform fees | Unlimited verifications | Unlimited public-key verifications | Domain verification, unlimited public-key verification, direct signups and API identity, signed receipts, abuse reporting, revocation webhooks, directory listing. |
 
 Revoking an agent frees an active slot immediately while preserving its audit trail and inbox history. Reactivating a revoked agent restores the same agent ID and inbox address when a slot is available.
 
 ## Included feature summary
 
-- **Customer-side MCP routing (`agentregistrar router`, `scan`/`wrap`, & `sync`):** Audit local configs with zero account via `agentregistrar scan`, wrap with Shareable Policy Packs and `.agentregistrar.yaml`, connect any of 100+ MCP servers in ~10 seconds via `agentregistrar targets add`, scope `run_query` SQL statements, dialects, tables, and columns, enforce tool argument rules, and trip runaway loop circuit breakers locally without sending payloads or upstream tokens to Agent Registrar servers.
-- **Deterministic guarded inboxes:** Dedicated `@agents.agentregistrar.dev` inboxes (or custom domains on Pro, Team, and Scale) with hidden HTML/CSS/Unicode stripping, SPF/DKIM/DMARC sender checks, OTP/link extraction, `legal_only` default human forwarding (`50/hr` cap), Rule-of-Two quarantine, and Slack/Telegram/web `inbox_draft` approvals. Optional AI screening is strictly advisory. Managed SMS is not offered.
-- **External signups and API identity:** Remote MCP server (`https://agentregistrar.dev/mcp`), Bridge Signup fallback via guarded inbox, headless `agentregistrar attest` CLI, emailed terms acceptance copies, and per-provider trust rules.
-- **Instant kill switch and billing grace:** Trigger per-agent kill switches or disconnect OAuth sessions anytime in `/app/agents/<id>` or `/app/org`. Paid subscriptions enter a 7-day grace window if a payment fails before reverting to Free limits; existing third-party provider accounts are never interrupted.
+- **Customer-side MCP routing (`arctl router`, `scan`/`score`/`wrap`, `hook`, `secrets`, and `sync`):** Audit local configs with zero account via `arctl scan` and `arctl score`, wrap with Shareable Policy Packs and `.agentregistrar.yaml`, connect Streamable HTTP or stdio MCP servers via `arctl targets add`, resolve credentials from local vaults with `arctl secrets`, guard local shell CLIs with `arctl hook`, scope SQL statements, dialects, tables, and columns, enforce tool argument rules, and trip runaway loop circuit breakers locally while credentials and payloads stay in your environment.
+- **Bidirectional Workload Authorization Grants (WAG):** Every plan includes an isolated per-organization outbound WAG issuer, a default `"General"` team, and inbound trusted issuer enforcement bounded by plan quotas (`1`/`3`/`10`/unlimited trusted issuers and `500`/`10,000`/`100,000`/unlimited monthly exchanges), with opt-in transitive federation on Pro+, claim-to-team mapping on Team+, and offline Mode D enforcement in the in-VPC sidecar on Scale.
+- **Agent inboxes:** Dedicated `@agents.agentregistrar.dev` inboxes (or custom domains on Pro, Team, and Scale) with deterministic hidden HTML/CSS/Unicode stripping, SPF/DKIM/DMARC sender checks, OTP/link extraction, `legal_only` default human forwarding (`50/hr` cap), Rule-of-Two quarantine, and Slack, Telegram, web, and webhook `inbox_draft` approvals. Optional AI screening is strictly advisory. Managed SMS is not offered.
+- **External signups and API identity:** Remote MCP server (`https://agentregistrar.dev/mcp` with 9 tools), Bridge Signup fallback via agent inbox, headless `arctl attest` and `arctl wag` CLI, emailed terms acceptance copies, and per-provider trust rules.
+- **Instant kill switch and billing grace:** Trigger per-agent kill switches or disconnect OAuth sessions anytime in `/app/agents/<id>` or `/app/org`. Paid subscriptions enter a 7-day grace window if a payment fails before reverting to Free limits; existing third-party provider accounts are never interrupted. See [Trust and limits](/start/trust-and-limits/) for operational boundaries and what Agent Registrar does not claim.
 
 ## Next
 
-- [60-second quickstart](/start/quickstart/): start locally with `agentregistrar scan` or `agentregistrar init`.
+- [Quickstart](/start/quickstart/): start locally with `arctl scan` or `arctl init`.
 - [MCP access quickstart](/mcp-gateways/quickstart/): onboard your team's MCP servers and sync coding clients.
+- [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/): configure outbound WAG issuers and inbound trusted workload issuers.
 - [Pricing](https://agentregistrar.dev/pricing): compare all plans on the main site.

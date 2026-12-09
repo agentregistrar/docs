@@ -1,12 +1,12 @@
 ---
 name: install-agent-identity
-description: "Connect an MCP harness to the Agent Registrar broker, bind an agent sub-identity during OAuth consent, complete an autonomous signup, and read verification emails. Use when a user wants their agent to sign up for a service with a verifiable identity."
+description: "Connect an MCP harness to Agent Registrar, bind an agent sub-identity during OAuth consent, complete an autonomous signup, and read verification emails. Use when a user wants their agent to sign up for a service with a verifiable identity."
 ---
 
 # Install agent identity
 
 Use this skill when a human wants their coding tool or MCP harness to act under
-a persistent agent identity: one verified human owner, one OAuth-bound agent
+a persistent agent identity: one accountable human, one OAuth-bound agent
 sub-identity, signed assertions sent to providers, and a dedicated agent
 inbox (receive-only on `@agents.agentregistrar.dev`, with opt-in governed
 outbound on verified custom Organization domains).
@@ -29,10 +29,10 @@ Web, ChatGPT, or generic OAuth MCP).
   MCP and inbox policies in the browser without creating an account, open
   <https://agentregistrar.dev/playground> or inspect supported clients at
   <https://agentregistrar.dev/compatibility>.
-- Auth: OAuth 2.1 with PKCE `S256` (DCR and CIMD supported). The client
-  discovers OAuth metadata at
-  `https://agentregistrar.dev/.well-known/oauth-protected-resource` and
-  `https://agentregistrar.dev/.well-known/oauth-authorization-server`. Never
+- Auth: OAuth 2.1 with PKCE `S256` (DCR and CIMD supported) or inbound RFC 7523
+  WAG `jwt-bearer` exchange at `/api/oauth/token`. The client discovers OAuth
+  metadata at `https://agentregistrar.dev/.well-known/oauth-protected-resource`
+  and `https://agentregistrar.dev/.well-known/oauth-authorization-server`. Never
   ask the user to paste an access token.
 - Examples:
   - Claude Code: `claude mcp add --transport http agentregistrar https://agentregistrar.dev/mcp` then run `/mcp`.
@@ -212,7 +212,28 @@ verified custom organization domain address in `/app/org`:
   draft and notifies the accountable human owner, Maintainer, or Organization
   admin to review, edit, and approve or reject at `/app/approvals/inbox-draft/[id]`.
 
-## 6. Failure recovery
+## 6. Mint a Workload Authorization Grant (`identity_wag`)
+
+Use `identity_wag` to mint a 45-second `ES256` `oauth-wag+jwt` assertion from
+your Organization's dedicated WAG issuer (`https://agentregistrar.dev/issuers/<org_id>`)
+for RFC 7523 `jwt-bearer` exchange at external Authorization Servers without
+static API keys:
+
+- Call `identity_wag` with `{ "audience": "https://auth.example.com" }` (exact
+  `https://` issuer URL without query or fragment; optional `resource`,
+  space-delimited `scope`, and `aud_tenant`).
+- Exchange the returned `assertion` at the target Authorization Server's token
+  endpoint with `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=<assertion>`.
+  The result also includes `token_type` (`"urn:ietf:params:oauth:token-type:wag"`),
+  `iss`, `sub`, `aud`, `jti`, `expires_in` (`45`), `org_id`, `agent_id`,
+  `roles`, and `maintainer`.
+- Never cache or reuse an expired assertion; call `identity_wag` again for a
+  fresh 45-second grant. Federated agents provisioned from an external trusted
+  issuer require opt-in Transitive Federation (`allow_outbound_wag: true` and
+  allowlisted `audience`/`scope`) configured by an Organization admin in
+  `/app/org/workload-identity`.
+
+## 7. Failure recovery
 
 Tool errors return `isError: true` with JSON in `content[0].text`:
 `{ error: { code, message, retryable, side_effects, next_step?, docs, extra? } }`.
@@ -257,7 +278,7 @@ error codes:
 | Provider `human_action_required` | no | Direct the human to `verification_url` (plus `user_code` if provided) to approve account linking or step-up. |
 | Provider `account_not_found` | no | No account exists yet on `agent_login`. Use `identity_signup` first (or confirm whether a human-created account needs linking). |
 
-## 7. References
+## 8. References
 
 - Agent quickstart and harness install: <https://agentregistrar.dev/docs/agents/quickstart/> and <https://agentregistrar.dev/docs/agents/install/>
 - Developer Portal, inbox, and credentials: <https://agentregistrar.dev/docs/agents/portal/>

@@ -1,58 +1,58 @@
 ---
-title: 60-second quickstart
-description: Scan and wrap local MCP tools with zero account, or run agentregistrar init to create your first agent and guarded inbox in 60 seconds.
+title: Quickstart
+description: Scan and wrap local MCP tools with no account, or create your first persistent agent and agent inbox using the arctl CLI.
 audience: both
-lastUpdated: 2026-12-07
+lastUpdated: 2026-12-09
 sidebar:
   order: 2
 ---
 
-Get local MCP guardrails running in 30 seconds with zero account using `agentregistrar scan` and `agentregistrar wrap` (also available via the short alias `arctl` or `npx @agentregistrar/cli`), or create your first persistent agent and guarded inbox in under 60 seconds with progressive onboarding.
+Audit local MCP servers and enforce read-only guardrails with no account using `arctl`, or create your first persistent agent and dedicated agent inbox with progressive onboarding.
 
 ## Before you start
 
-- Node.js `20.0.0` or newer with `npx` (for running `@agentregistrar/cli`, binaries `agentregistrar` and `arctl`).
-- An MCP client such as Claude Code, Cursor, Codex, VS Code, OpenClaw, or Hermes.
-- Optional: a GitHub or Google account (or email address) when you want a cloud policy control plane, Slack/Telegram approvals, or a guarded inbox.
+- Node.js `20.0.0` or newer. Install the canonical `arctl` CLI globally with `npm install -g @agentregistrar/cli` (also aliased as `agentregistrar`), or substitute `npx -y @agentregistrar/cli` for `arctl` in any command below.
+- An MCP client such as Claude Code or Cursor.
+- Optional: a GitHub or Google account (or email address) when you want a cloud policy control plane, write approvals where your team works, or an agent inbox.
 
-## Path A: Zero-account local scan and wrap (30 seconds)
+## Path A: Zero-account local scan and wrap
 
-Inspect existing MCP servers configured in Cursor, Claude Code, Codex, or VS Code with zero network calls to Agent Registrar:
+Inspect existing MCP servers configured in clients like Cursor or Claude Code, detect WAG support, and apply starter guardrails in Shadow Mode with no network calls to Agent Registrar:
 
 ```bash
 # Audit local MCP configs, tool counts, context token cost, and blast radius
-npx @agentregistrar/cli scan
+arctl scan
 
 # Wrap your local MCP config in Shadow Mode (monitor only) with starter Policy Packs
-npx @agentregistrar/cli wrap --mode monitor
+arctl wrap --mode monitor
 ```
 
-`wrap` backs up your editor MCP config cleanly (so `npx @agentregistrar/cli unwrap` restores it byte-for-byte in one second), writes a repo-committable `.agentregistrar.yaml`, and routes calls through local `agentregistrar router --local`. Switch to enforcement whenever you are ready with `--mode enforce`.
+`arctl wrap` backs up your editor MCP config cleanly (so `arctl unwrap` restores it byte-for-byte), writes a repo-committable `.agentregistrar.yaml`, and routes calls through local `arctl router --local`. Shadow Mode (`mode: monitor`) logs `would_deny` events without filtering context tokens; switch to `--mode enforce` whenever you are ready to strip disallowed tools from model context and enforce rules.
 
-## Path B: Account, guarded inbox, and team policies (60 seconds)
+## Path B: Account, agent inbox, and team policies
 
 <Steps>
 <Step title="Initialize your CLI session and first agent">
 
-Run `agentregistrar init` in your terminal (or sign in directly in your browser at [agentregistrar.dev/login](https://agentregistrar.dev/login)):
+Create your account and first personal agent from the terminal with `arctl init` (or sign in directly in your browser at [agentregistrar.dev/login](https://agentregistrar.dev/login)):
 
 ```bash
-npx @agentregistrar/cli init
+arctl init
 ```
 
-Progressive onboarding creates your account and your first personal agent right away - even if your GitHub profile uses a private `noreply` email address. You immediately get:
+Progressive onboarding creates your account and your first personal agent right away - even if your GitHub profile uses a private `noreply` email address. You get:
 
-- A persistent personal agent identity and dedicated `@agents.agentregistrar.dev` inbox.
-- A Personal Workspace with local policy evaluation, Shadow Mode, and kill-switch support.
+- A persistent personal agent identity and dedicated agent inbox.
+- A Personal Workspace with an auto-provisioned General team, local policy evaluation, Shadow Mode, and kill-switch support.
 
 </Step>
 
-<Step title="Connect any MCP server in ~10 seconds">
+<Step title="Connect an MCP server">
 
-Point `agentregistrar targets add` at a local stdio or remote MCP server (for example Postgres, ClickHouse, Linear, GitHub, or Notion). The CLI inspects its tools automatically, marks unknown or write tools fail-closed, and detects generic SQL query tools:
+Register a local stdio or remote HTTP MCP server (such as Postgres or GitHub) with `arctl targets add`. The CLI inspects its tools locally, marks unknown or write tools fail-closed, and detects generic SQL query tools automatically:
 
 ```bash
-npx @agentregistrar/cli targets add postgres --stdio "npx -y @modelcontextprotocol/server-postgres $DATABASE_URL"
+arctl targets add postgres --stdio "npx -y @modelcontextprotocol/server-postgres $DATABASE_URL"
 ```
 
 Your `$DATABASE_URL` and upstream API keys stay on your own machine and are never uploaded to Agent Registrar.
@@ -61,10 +61,10 @@ Your `$DATABASE_URL` and upstream API keys stay on your own machine and are neve
 
 <Step title="Sync your coding tool">
 
-Run `agentregistrar sync` to wire your coding client through the local `agentregistrar router`:
+Wire your coding client through the local `arctl router` with `arctl sync`:
 
 ```bash
-npx @agentregistrar/cli sync --client cursor --agent agt_your_agent_id
+arctl sync --client cursor --agent agt_your_agent_id
 ```
 
 </Step>
@@ -72,17 +72,18 @@ npx @agentregistrar/cli sync --client cursor --agent agt_your_agent_id
 
 ## When email verification and delegation terms happen
 
-You are not blocked behind multi-step forms before trying local MCP guardrails or reading your agent's inbox. Agent Registrar prompts you just-in-time to verify a contactable email address and sign the Master Agent Delegation Agreement only when your agent attempts an external service signup or API attestation.
+You are not blocked behind multi-step forms before trying local MCP guardrails or reading your agent inbox. Agent Registrar prompts you just in time to verify a contactable email address and sign the Master Agent Delegation Agreement only when your agent attempts an external service signup or API attestation.
 
 ## Verify
 
-1. Run `npx @agentregistrar/cli scan` to confirm your MCP servers are routed and disallowed tools are stripped from model context.
-2. Open [agentregistrar.dev/app](https://agentregistrar.dev/app) or run `npx @agentregistrar/cli agents list` to confirm your agent is active with its dedicated inbox address.
-3. Click the kill switch on your agent once in the portal to confirm local router checks immediately deny subsequent tool calls, then reactivate it.
+1. Run `arctl scan` to confirm your MCP servers are routed and (in enforce mode) disallowed tools are stripped from model context.
+2. Open [the console](https://agentregistrar.dev/app) or run `arctl agents list` to confirm your agent is active with its dedicated agent inbox.
+3. Toggle the kill switch on your agent once in the console to confirm local router checks immediately deny subsequent tool calls, then reactivate it.
 
 ## Next
 
 - [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/): explore built-in Policy Packs, `.agentregistrar.yaml`, `wrap`/`unwrap`, and Shadow Mode.
-- [MCP access quickstart](/mcp-gateways/quickstart/): configure team ceilings, SQL dialect guards, and Slack or Telegram approvals.
-- [Policy Playground](https://agentregistrar.dev/playground): test MCP tool, SQL, argument, and inbox policies live in your browser with zero login.
-- [Guarded inbox and verification](/agents/inbox-and-verification/): inspect inbound verification codes, sender checks, and outbound draft approvals.
+- [MCP access quickstart](/mcp-gateways/quickstart/): configure team ceilings, SQL dialect guards, and write approvals where your team works.
+- [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/): issue per-org WAG credentials, govern Claude Managed Agents, and configure opt-in transitive federation.
+- [Policy Playground](https://agentregistrar.dev/playground): test MCP tool, SQL, argument, and inbox policies live in your browser with no login.
+- [Inbox and verification](/agents/inbox-and-verification/): inspect inbound verification codes, sender checks, and outbound draft approvals.

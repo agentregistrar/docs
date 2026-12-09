@@ -2,17 +2,17 @@
 title: Policy packs and local mode
 description: Audit local MCP configs with scan and wrap, apply Shareable Policy Packs, commit .agentregistrar.yaml, and roll out safely in Shadow Mode.
 audience: both
-verifiedAgainst: "cli 0.2.0, 2026-12-07"
+verifiedAgainst: "cli 0.5.0, 2026-12-09"
 lastUpdated: 2026-12-07
 sidebar:
   order: 3
 ---
 
-Start enforcing local MCP guardrails in 30 seconds with zero Agent Registrar account using `agentregistrar scan`, `agentregistrar wrap` (short alias `arctl`), Shareable Policy Packs, repo-committed `.agentregistrar.yaml`, and Shadow Mode (`mode: "monitor"`).
+Start enforcing local MCP guardrails with zero Agent Registrar account using `arctl scan`, `arctl score`, `arctl wrap` (full-name alias `agentregistrar`), Shareable Policy Packs, repo-committed `.agentregistrar.yaml`, and Shadow Mode (`mode: "monitor"`).
 
-## 1. Zero-account local scan (`agentregistrar scan`)
+## 1. Zero-account local scan and score
 
-Run `scan` to inspect existing MCP configurations across Cursor (`.cursor/mcp.json`, `~/.cursor/mcp.json`), Claude Code (`~/.claude.json`, `.mcp.json`), Codex (`~/.codex/config.toml`), and VS Code without sending data over the network:
+To inspect existing MCP configurations across Cursor (`.cursor/mcp.json`, `~/.cursor/mcp.json`), Claude Code (`~/.claude.json`, `.mcp.json`), Codex (`~/.codex/config.toml`), and VS Code without sending data over the network, run `arctl scan`. To grade any remote or local MCP server for policy-readiness, context tax, and OAuth 2.1 hygiene, run `arctl score` (or browse public server configs in the [MCP Scorecard](https://agentregistrar.dev/scorecard)):
 
 ```bash
 # Live local introspection of configured MCP servers
@@ -23,18 +23,21 @@ npx @agentregistrar/cli scan --no-introspect
 
 # Machine-readable JSON output for CI or security audits
 npx @agentregistrar/cli scan --json
+
+# Grade a remote or local MCP server and generate a starter .agentregistrar.yaml
+npx @agentregistrar/cli score https://mcp.linear.app/mcp --oauth --yaml
 ```
 
-`scan` prints four concrete diagnostics:
+`arctl scan` prints four concrete diagnostics:
 
 1. **Tool inventory and context token cost:** Total exposed tools and estimated context tokens (`~4` chars per token) loaded into every coding session.
-2. **Blast radius:** Write, destructive, and generic SQL tools, plus any plaintext secrets detected directly in editor dotfiles.
+2. **Blast radius and auth posture:** Write, destructive, and generic SQL tools, plaintext secrets detected in editor dotfiles, and automatic WAG server detection (`WAG supported` when a target advertises RFC 8414 `urn:ietf:params:oauth:grant-profile:wag` for zero-static-key `--wag` auth).
 3. **Projected token savings:** Estimated percentage of context tokens saved by stripping disallowed tools using recommended Policy Packs.
-4. **Next-step command:** An exact `agentregistrar wrap` command tailored to your detected servers.
+4. **Next-step command:** An exact `arctl wrap` command tailored to your detected servers.
 
 ## 2. Wrap and unwrap local MCP configs
 
-`agentregistrar wrap` backs up your editor MCP configuration cleanly (so `agentregistrar unwrap` restores it byte-for-byte in one second), writes a starter `.agentregistrar.yaml`, and rewrites the editor config to route through `agentregistrar router --local --policy ./.agentregistrar.yaml`:
+`arctl wrap` backs up your editor MCP configuration cleanly (so `arctl unwrap` restores it byte-for-byte), writes a starter `.agentregistrar.yaml`, and rewrites the editor config to route through `arctl router --local --policy ./.agentregistrar.yaml`:
 
 ```bash
 # Start in Shadow Mode (logs would-deny decisions without blocking)
@@ -80,7 +83,7 @@ Built-in Policy Packs live in the Apache-2.0 `@agentregistrar/cli` repository at
 
 ## 4. Repo-committed `.agentregistrar.yaml`
 
-Commit `.agentregistrar.yaml` at your repository root so every developer and coding agent shares the same baseline guardrails automatically. Both `agentregistrar sync` and `agentregistrar router` discover `.agentregistrar.yaml` in the project root.
+Commit `.agentregistrar.yaml` at your repository root so every developer and coding agent shares the same baseline guardrails automatically. Both `arctl sync` and `arctl router` discover `.agentregistrar.yaml` in the project root.
 
 Place target connection details and pack references under `targets:`, and place custom enforcement rules under top-level `policy_rules:`. Nesting policy fields (`max_access`, `allowed_tools`, `denied_tools`, `stepup_tools`, `sql_policy`, `argument_rules`, or `rate_limits`) inside `targets.<slug>:` fails closed with a validation error so misconfigured files never fall back silently to a default preset:
 
@@ -132,17 +135,17 @@ When connected to an Agent Registrar Organization, local `.agentregistrar.yaml` 
 
 Roll out policies across active coding workflows without breaking builds by setting `mode: "monitor"` (in `.agentregistrar.yaml`, CLI flags `--mode monitor`, or the portal rule editor):
 
-- **Full evaluation:** The router and in-VPC sidecar evaluate tool lists, SQL statements, dialect rules, and argument conditions identically to `enforce` mode.
+- **Full evaluation without context filtering:** The router and in-VPC sidecar evaluate tool lists, SQL statements, dialect rules, and argument conditions without stripping disallowed tools from the model context in `monitor` mode. Switching to `mode: "enforce"` strips disallowed tools from model context and blocks disallowed calls.
 - **Structured `would_deny` logging:** Any call that would have been blocked emits a `would_deny` (or `monitor_would_deny`) metadata flag on its decision event while allowing execution through.
-- **Clean cutover:** Review `would_deny` decisions in `agentregistrar audit decisions --follow` or `/app/org/audit`, tune rules if needed, and switch `mode: "enforce"`.
+- **Clean cutover:** Review `would_deny` decisions in `arctl audit decisions --follow` or `/app/org/audit`, tune rules if needed, and switch `mode: "enforce"`.
 
 ## Verify
 
-1. Run `npx @agentregistrar/cli scan` in a repository with configured MCP servers and confirm tool counts and token savings print cleanly.
-2. Run `npx @agentregistrar/cli packs list` to inspect available Policy Packs.
-3. Test policies interactively with zero setup in the [Policy Playground](https://agentregistrar.dev/playground) or compare tested servers in the [Compatibility Matrix](https://agentregistrar.dev/compatibility).
+1. Run `npx @agentregistrar/cli scan` in a repository with configured MCP servers and confirm tool counts, WAG detection, and projected token savings print cleanly.
+2. Run `npx @agentregistrar/cli packs list` to inspect available Policy Packs, or run `npx @agentregistrar/cli score --slug <slug>` to grade a configured server.
+3. Test policies interactively with zero setup in the [Policy Playground](https://agentregistrar.dev/playground), compare tested servers in the [Compatibility Matrix](https://agentregistrar.dev/compatibility), or copy public configs from the [MCP Scorecard](https://agentregistrar.dev/scorecard).
 
 ## Next
 
 - [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/): dive into dialect profiles (`postgres`, `clickhouse`, `mysql`, `sqlite`), `require_where_on_write`, `require_limit_on_select`, and `denied_columns`.
-- [CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/): configure `agentregistrar secrets` (`keychain://`, `op://`, `bw://`, `bws://`), `agentregistrar hook` shell guards (`PreToolUse` / `beforeShellExecution`), upstream MCP OAuth 2.1 (`targets add --oauth`), local Elicitation/OS approvals (`--local-approve`), and sidecar deployment.
+- [CLI and in-VPC sidecar](/mcp-gateways/cli-and-sidecar/): configure `arctl secrets` (`keychain://`, `op://`, `bw://`, `bws://`), `arctl hook` shell guards (`PreToolUse` / `beforeShellExecution`), upstream MCP OAuth 2.1 (`targets add --oauth`), local Elicitation/OS approvals (`--local-approve`), and sidecar deployment.

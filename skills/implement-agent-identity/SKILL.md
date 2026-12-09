@@ -6,7 +6,7 @@ description: "Implement the Agent Identity Protocol relying-party contract end t
 # Implement the Agent Identity Protocol
 
 Use this skill when a provider wants agents to sign up directly on its domain
-while a verified human owner stays accountable. The protocol is identity and
+while an accountable human stays responsible. The protocol is identity and
 terms delegation only: it ends when the agent is verified, delegated, has
 accepted your terms, and the signup is recorded.
 
@@ -15,6 +15,10 @@ RFC 8414 `agent_auth`, and IETF `oauth-id-jag+jwt`), you do not need to replace
 it with `/.well-known/agent-signup.json`: follow
 <https://agentregistrar.dev/docs/providers/auth-md/> to add
 `https://agentregistrar.dev` to `trusted_issuers` instead.
+
+For MCP servers accepting Workload Authorization Grants (WAG) or RFC 9068
+`at+jwt` gateway tokens instead of AIP signup, follow
+<https://agentregistrar.dev/docs/providers/wag/> and `@agentregistrar/wag@0.2.0`.
 
 ## Safety rule
 
@@ -112,7 +116,7 @@ accept signups):
 `POST endpoints.agent_signup` receives `Authorization: Bearer <jwt>`. The
 assertion is an Ed25519 (`EdDSA`) JWT (`typ: agent-id+jwt`). For TypeScript or
 JavaScript backends (Node.js 20+, Cloudflare Workers, Deno, Bun), you can use
-the optional zero-dependency `@agentregistrar/provider@0.3.0` toolkit
+the optional zero-dependency `@agentregistrar/provider@0.5.0` toolkit
 (`new AgentRegistrar(...)` -> `discoveryResponse()`, `verifySignup()`,
 `verifyTerms()`, `verifyLogin()`, `termsReacceptanceRequired()`, `hashDocument()`,
 `receipts.issue()`, `receipts.deliver()`, `webhooks.parse()`, `abuse.report()`)
@@ -255,7 +259,7 @@ purpose) only when you want signed receipts or Contract D.2 abuse reporting.
 
 If you configure outbound webhooks in the Provider Portal or via
 `/api/provider/v1/webhooks` (`webhooks:write` scope) - either manually or via
-the optional zero-dependency `@agentregistrar/provider@0.3.0` helper:
+the optional zero-dependency `@agentregistrar/provider@0.5.0` helper:
 
 - Endpoint must be public `https://` with no redirects (`3xx` fails with
   `redirect_blocked`) and return `2xx` within `5,000` ms.

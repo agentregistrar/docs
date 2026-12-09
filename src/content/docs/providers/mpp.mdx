@@ -1,6 +1,6 @@
 ---
 title: Machine Payments Protocol (MPP)
-description: Add verified human accountability to MPP paid routes using native mppx Ed25519 attestations with zero payment coupling.
+description: Add human accountability to MPP paid routes using native mppx Ed25519 attestations with zero payment coupling.
 audience: both
 verifiedAgainst: "mppx 0.22.7, 2026-12-05"
 sidebar:
@@ -8,7 +8,7 @@ sidebar:
   order: 10
 ---
 
-Plug Agent Registrar into the [Machine Payments Protocol (MPP)](https://mpp.dev/) as a pure request-identity provider (`stage: 'request'`, pre-`402`). Paid routes verify an Ed25519 `mpp-attestation+jwt` issued for a verified human owner and active agent identity while keeping wallets, spend caps, and payment settlement completely separate.
+Plug Agent Registrar into the [Machine Payments Protocol (MPP)](https://mpp.dev/) as a pure request-identity provider (`stage: 'request'`, pre-`402`). Paid routes verify an Ed25519 `mpp-attestation+jwt` issued for an accountable human and active agent identity while keeping wallets, spend caps, and payment settlement completely separate.
 
 Agent Registrar never touches payment keys, cards, or settlement rails. Your server verifies attestations offline against `https://agentregistrar.dev/.well-known/jwks.json`, and agents cache origin-scoped attestations locally so paid requests add zero broker latency.
 
@@ -121,7 +121,7 @@ const response = await mppx.fetch("https://api.example.com/v1/query", {
 
 Always pass an explicit origin list in `scope` so `Identity-Attestation` headers are only sent to intended origins. `mppx/client` also strips `Identity-Attestation` automatically on cross-origin redirects.
 
-### Headless CLI prover (`agentregistrar attest`)
+### Headless CLI prover (`arctl attest`)
 
 For shell scripts, cron jobs, and non-MCP CLI workflows, use `@agentregistrar/cli` to mint a scoped headless token and request origin-bound attestations directly:
 
@@ -152,7 +152,7 @@ Agent Registrar signs MPP attestations with its active Ed25519 key published at 
 
 - **Kill switch:** Revoking or suspending an agent immediately blocks new mints at `POST /api/broker/attest` (`403 agent_revoked`). Existing cached attestations expire within their 10-minute TTL (or shorter if your server sets `maxAge`).
 - **Abuse reporting:** Extract `iss` and `sub` (`agt_...`) from a verified attestation and report abuse through `POST /api/broker/report-abuse`. See [Report abuse](/providers/guides/abuse-reporting/).
-- **Accountability scope:** Identity attestations prove verified-owner binding and Master Agreement acceptance, not payment solvency or product endorsement. See [Trust and limits](/start/trust-and-limits/).
+- **Accountability scope:** Identity attestations prove accountable-human binding and Master Agreement acceptance, not payment solvency or product endorsement. See [Trust and limits](/start/trust-and-limits/).
 
 ## Verify your integration
 

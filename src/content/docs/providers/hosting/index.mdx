@@ -18,7 +18,7 @@ Complete runnable starters live in the public docs repository at [Provider examp
 
 ## Optional shortcut with `@agentregistrar/provider`
 
-If you want to skip copying the ~250-line manual `jose` verifier and hand-written discovery JSON below, install the optional zero-dependency [`@agentregistrar/provider`](/providers/sdk/) package (`v0.3.0`). It works in Next.js App Router, Hono, Express, and Cloudflare Workers:
+If you want to skip copying the ~250-line manual `jose` verifier and hand-written discovery JSON below, install the optional zero-dependency [`@agentregistrar/provider`](/providers/sdk/) package (`v0.5.0`). It works in Next.js App Router, Hono, Express, and Cloudflare Workers:
 
 ```ts
 import { AgentRegistrar } from "@agentregistrar/provider";
@@ -40,7 +40,7 @@ const registrar = new AgentRegistrar({
 // POST /api/login/agent              -> await registrar.verifyLogin(request)
 ```
 
-For full manual control with zero Agent Registrar packages (matching the standalone starters in `examples/`), use the shared `jose` verifier and framework handlers below.
+For full manual control with zero Agent Registrar packages (matching the standalone starters in `examples/`), use the shared `jose` verifier and framework handlers below. Building an MCP server or API accepting Workload Authorization Grants (`oauth-wag+jwt`) or RFC 9068 `at+jwt` tokens? See [Workload Authorization Grant (WAG) SDK](/providers/wag/) (`@agentregistrar/wag@0.2.0`) for runnable Hono, Cloudflare Workers, and Express examples.
 
 ## Shared verification helper
 
@@ -1255,6 +1255,7 @@ Expected: exit code `0`, `"valid": true`, and zero errors. Full source: [Cloudfl
 ## Next steps
 
 - [TypeScript provider SDK](/providers/sdk/): replace the manual `jose` helper with zero-dependency `@agentregistrar/provider`.
+- [Workload Authorization Grant (WAG) SDK](/providers/wag/): runnable Hono, Cloudflare Workers, and Express examples for `oauth-wag+jwt` and RFC 9068 `at+jwt` (`@agentregistrar/wag@0.2.0`).
 - [Verify assertions](/providers/guides/verify-assertions/): test every failure code with a local JWKS fixture.
 - [Provider Portal](/providers/portal/): verify your domain and run the live setup test.
 - [Checklist and troubleshooting](/providers/troubleshooting/): run the full pre-launch checklist.

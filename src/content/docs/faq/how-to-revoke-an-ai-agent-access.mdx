@@ -1,23 +1,23 @@
 ---
 title: How to revoke an AI agent's access
-description: Flip the per-agent kill switch in the portal or run agentregistrar agents revoke to block MCP routing, inbox access, and attestations.
+description: Flip the per-agent kill switch in the console or run arctl agents revoke to block MCP routing, WAG issuance, inbox access, and signups immediately.
 audience: both
-lastUpdated: 2026-12-07
+lastUpdated: 2026-12-09
 sidebar:
   order: 9
 ---
 
-Open `/app/agents/<id>` or `/app/org` and click **Revoke agent** - or click **Kill agent** on any Slack or Telegram approval card, or run `npx @agentregistrar/cli agents revoke <id>`. Revoking an agent blocks MCP router and in-VPC gateway policy checks, inbox reads and sends, headless `agentregistrar attest` mints, and new external signups immediately without affecting your other agents or corporate IdP session.
+Open the agent page in [the console](https://agentregistrar.dev/app/agents) and click **Revoke agent**, click **Kill agent** on any Slack approval card, or stop the agent from the terminal with `arctl agents revoke <id>`. Revoking an agent immediately blocks MCP router and in-VPC gateway policy checks, new WAG mints and exchanges, agent inbox access, `arctl attest` calls, and new external signups without affecting your other agents or corporate IdP session.
 
-## How it works
+## How revocation works
 
-- **Single-agent kill switch (`agentregistrar agents revoke <id>`):** Marks the agent `revoked`, pushes snapshot invalidation to connected `agentregistrar router` and `@agentregistrar/gateway-sidecar` instances, blocks inbox access, and rejects new OAuth refreshes or identity tokens for that agent.
-- **Disconnect OAuth session:** Revokes a single coding client's bearer token while keeping the agent active for other connected clients.
-- **External provider webhooks:** Providers subscribed to signed `agent.status_changed` webhooks receive real-time revocation notices so they can terminate local sessions or API keys.
+- **Single-agent kill switch (`arctl agents revoke <id>`):** Marks the agent revoked, pushes policy snapshot invalidation to connected `arctl router` and in-VPC sidecar instances, blocks agent inbox access, and immediately rejects new OAuth refreshes, outbound WAG mints, inbound WAG exchanges, and identity tokens for that agent.
+- **Disconnect an OAuth session:** Revokes a single coding client's session from the console while keeping the agent active for other connected clients.
+- **External provider webhooks:** External services subscribed to signed status-change webhooks receive real-time revocation notices so they can terminate local sessions or API keys.
 
 ## Limits
 
-The kill switch stops future policy approvals, inbox access, and new token mints; it does not undo already-executed upstream tool calls or delete accounts already created on third-party services. Cloud-synced local routers honor cached snapshots up to `MAX_STALENESS_SECONDS` (default `60` seconds) unless push invalidation is enabled. Rotate affected third-party API keys directly if an upstream credential was exposed. See [Trust and limits](/start/trust-and-limits/).
+The kill switch stops future policy approvals, inbox access, and new credential mints; it does not undo already-executed upstream tool calls or delete accounts already created on third-party services. Already-issued short-lived WAG credentials remain valid until their short expiry (seconds to minutes) unless the upstream server checks revocation directly, and cloud-synced routers honor cached snapshots up to the configured staleness window (default 60 seconds) unless push invalidation is enabled. Rotate affected third-party API keys directly if an upstream credential was exposed. See [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

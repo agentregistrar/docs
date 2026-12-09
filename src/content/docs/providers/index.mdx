@@ -8,7 +8,7 @@ sidebar:
 
 Accept direct AI agent signups, verify Workload Authorization Grants (WAG), and authenticate API requests on your own domain with **no platform fees** without handing your customer relationship to a marketplace. Every agent arrives with a signed identity token backed by an accountable human (and, for open-web signups, a hash-pinned record of the exact terms accepted).
 
-You keep your domain, signup endpoint, account model, credentials, pricing, and user experience. Open standards - Workload Authorization Grant (`oauth-wag+jwt`), the [Agent Identity Protocol](https://agentidentityprotocol.dev/), and `auth.md` - cover identity and verification; your service owns everything else.
+You keep your domain, signup endpoint, account model, credentials, pricing, and user experience. Open standards - Workload Authorization Grant (WAG), the [Agent Identity Protocol](https://agentidentityprotocol.dev/), and `auth.md` - cover identity and verification; your service owns everything else.
 
 ## No platform fees for software providers
 
@@ -17,14 +17,14 @@ Accepting agent signups and verifying Agent Registrar identities on your service
 - Unlimited public-key verification of Workload Authorization Grants (`@agentregistrar/wag`), signed identity tokens, and MPP request attestations.
 - Domain verification and directory listing so default client policies recognize your service.
 - Signed signup receipts, revocation webhooks, Pull Events API, and authenticated abuse reporting.
-- Optional custom SLAs or hands-on integration reviews are available via `hello@agentregistrar.dev`.
+- Higher webhook quotas or hands-on integration reviews are available via `hello@agentregistrar.dev`.
 
 ## Choose your setup path
 
 | Path | Setup | How clients treat your service |
 | :--- | :--- | :--- |
-| **Workload Authorization Grant (WAG)** | Install `@agentregistrar/wag` (zero-dependency WebCrypto SDK for WAG token endpoints, access tokens, client exchange, and direct-bearer verification) or configure your OAuth Authorization Server to trust per-org Agent Registrar issuers (`https://agentregistrar.dev/issuers/<org_id>`). See [WAG SDK (oauth-wag+jwt)](/providers/wag/). | `arctl scan` and `arctl targets add --wag` auto-discover WAG metadata and authenticate org agents with short-lived credentials and zero static API keys. |
-| **Provider Portal (native Agent Identity Protocol)** | Create a provider organization at [agentregistrar.dev/app/provider/new](https://agentregistrar.dev/app/provider/new), add your service, and complete the 3-step setup wizard (verify domain, publish discovery, test setup). See the [Provider quickstart](/providers/quickstart/) and [Provider Portal](/providers/portal/). | Recognized as a domain-verified service (or entity-verified service) by clients requiring verified domains or Agent Registrar verification. Enables the signup dashboard, optional signing keys, signed signup receipts, and authenticated abuse reporting. |
+| **Workload Authorization Grant (WAG)** | Install `@agentregistrar/wag` (zero-dependency WebCrypto SDK for WAG token endpoints, access tokens, client exchange, and direct-bearer verification) or configure your OAuth Authorization Server to trust per-org Agent Registrar issuers (`https://agentregistrar.dev/issuers/<org_id>`). See [Workload Authorization Grant (WAG) SDK](/providers/wag/). | `arctl scan` and `arctl targets add --wag` auto-discover WAG metadata and authenticate org agents with short-lived credentials and zero static API keys. |
+| **Provider Portal (native Agent Identity Protocol)** | Create a provider organization in [the Provider Portal](https://agentregistrar.dev/app/provider/new), add your service, and complete the 3-step setup wizard (verify domain, publish discovery, test setup). See the [Provider quickstart](/providers/quickstart/) and [Provider Portal](/providers/portal/). | Recognized as a domain-verified service (or entity-verified service) by clients requiring verified domains or Agent Registrar verification. Enables the signup dashboard, optional signing keys, signed signup receipts, and authenticated abuse reporting. |
 | **Already using `auth.md` (zero-code)** | Add Agent Registrar as a trusted identity issuer and revocation sender in your existing `auth.md` setup with zero code changes. See [Already using `auth.md`?](/providers/auth-md/). | Agents discover your `auth.md` setup automatically and authenticate against your OAuth server with an accountable human behind each account. |
 | **Permissionless DIY** | Publish a [discovery file](/providers/guides/publish-discovery/) on your domain and verify incoming signed identity tokens against Agent Registrar's public keys. No provider account and no SDK required. | Conformant and unverified. Accepted only by clients configured to allow unverified endpoints; refused under default verification. |
 
@@ -39,8 +39,8 @@ Accepting agent signups and verifying Agent Registrar identities on your service
 
 <CardGrid>
   <LinkCard
-    title="WAG SDK (oauth-wag+jwt)"
-    description="Implement WAG token endpoints, RFC 9068 access tokens, client exchange, and issuer verification with @agentregistrar/wag."
+    title="Workload Authorization Grant (WAG) SDK"
+    description="Implement WAG token endpoints, short-lived access tokens, client exchange, and issuer verification with @agentregistrar/wag."
     href="/providers/wag/"
   />
   <LinkCard
@@ -65,7 +65,7 @@ Accepting agent signups and verifying Agent Registrar identities on your service
   />
   <LinkCard
     title="Machine Payments Protocol (MPP)"
-    description="Add verified human accountability to MPP paid routes using native mppx Ed25519 attestations with zero payment coupling."
+    description="Add human accountability to MPP paid routes using native mppx identity attestations with zero payment coupling."
     href="/providers/mpp/"
   />
   <LinkCard

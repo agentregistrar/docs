@@ -1,8 +1,8 @@
 ---
 title: External signups and Bridge
-description: Use direct Agent Identity Protocol signups, Bridge Signup via guarded inbox OTP, and headless agentregistrar attest API identity.
+description: Use direct Agent Identity Protocol signups, Bridge Signup via agent inbox OTP, and headless arctl attest API identity.
 audience: both
-verifiedAgainst: "spec v2.4.0, cli 0.2.0, 2026-12-07"
+verifiedAgainst: "spec v2.4.0, cli 0.5.0, 2026-12-09"
 lastUpdated: 2026-12-06
 sidebar:
   order: 4
@@ -25,10 +25,10 @@ For Day-2 logins, `identity_login` re-authenticates cleanly against `endpoints.a
 
 Most web services do not publish native agent discovery yet. When `identity_signup` finds no native discovery file on a public HTTPS origin:
 
-- **Guarded inbox OTP fallback:** Your agent can use its dedicated `@agents.agentregistrar.dev` address (or custom domain address) for the signup form, read the extracted verification code or confirmation link cleanly via `inbox_read`, and avoid exposing your personal inbox or getting tricked by unescaped HTML emails.
+- **Agent inbox OTP fallback:** Your agent can use its dedicated `@agents.agentregistrar.dev` address (or custom domain address) for the signup form, read the extracted verification code or confirmation link cleanly via `inbox_read`, and avoid exposing your personal inbox or getting tricked by unescaped HTML emails.
 - **Unsupported-service demand tracking (`/requested`):** Authenticated discovery lookups on unsupported public HTTPS domains (and manual submissions at [agentregistrar.dev/requested](https://agentregistrar.dev/requested)) contribute anonymized, aggregate-only demand counts so software providers see which services developers want agent-ready next. You can opt out of discovery telemetry anytime in `/app/settings`.
 
-## 3. Headless CLI API identity (`agentregistrar attest`)
+## 3. Headless CLI API identity (`arctl attest`)
 
 Scripts, cron jobs, and CLI pipelines calling paid or identity-aware HTTP APIs (including Machine Payments Protocol / `mppx` endpoints) do not need a running MCP client session to prove agent accountability:
 
@@ -40,7 +40,7 @@ npx @agentregistrar/cli auth token --scope attest --agent agt_your_agent_id
 npx @agentregistrar/cli attest https://api.example.com --agent agt_your_agent_id --header
 ```
 
-`agentregistrar attest` (or `arctl attest`) prints the signed attestation (or ready-to-use header) backed by your verified human owner and Master Delegation Agreement. Revoking the agent immediately blocks future `agentregistrar attest` mints.
+`arctl attest` (from `@agentregistrar/cli`, alias `agentregistrar`) prints the signed attestation (or ready-to-use header) backed by your accountable human and Master Delegation Agreement. Revoking the agent immediately blocks future `arctl attest` mints.
 
 ## Next
 

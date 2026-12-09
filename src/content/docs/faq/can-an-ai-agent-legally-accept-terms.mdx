@@ -1,21 +1,21 @@
 ---
 title: Can an AI agent accept terms of service
-description: How external provider signups chain a human-signed delegation agreement, SHA-256 terms hashes, and emailed receipts under AIP.
+description: How external provider signups chain a human-signed delegation agreement, hash-pinned terms, and emailed receipts under the Agent Identity Protocol.
 audience: both
-lastUpdated: 2026-12-07
+lastUpdated: 2026-12-09
 sidebar:
   order: 13
 ---
 
-An AI agent cannot independently bind a human without prior authorization, and Agent Registrar does not give legal advice. For Pillar 3 external provider signups, the open [Agent Identity Protocol](https://agentidentityprotocol.dev/) chains each signup to a verified human owner who signed a Master Agent Delegation Agreement up front, backed by a SHA-256 hash of the exact provider terms.
+An AI agent cannot independently bind a human without prior authorization, and Agent Registrar does not give legal advice. For external provider signups, the open [Agent Identity Protocol](https://agentidentityprotocol.dev/) chains each signup to an accountable human who signed a Master Agent Delegation Agreement up front, backed by a cryptographic hash of the exact provider terms.
 
 ## How it works
 
-Before an agent completes an external signup, its human owner verifies a contactable email address and signs one delegation agreement (requested just-in-time under progressive onboarding). When the agent signs up with a provider, Agent Registrar fetches the provider's terms page, hashes the exact bytes, emails a copy to the owner's verified address, records the acceptance in `/app/activity`, and embeds the terms URL, version, and hash inside the signed identity token.
+Before an agent completes an external signup, its accountable human verifies a contactable email address and signs one delegation agreement when first needed. When the agent signs up with a provider, Agent Registrar fetches the provider's terms page, hashes the exact text, emails a copy to the human's verified address, records the acceptance in the activity log, and embeds the terms URL, version, and hash inside the signed identity token.
 
 ## Limits
 
-Recording delegation and terms hashes establishes an auditable technical trail, not legal advice or a guarantee of enforceability in every jurisdiction. Agent Registrar is not a party to the provider's terms; see [Trust and limits](/start/trust-and-limits/).
+Recording delegation and hash-pinned terms establishes an auditable technical trail, not legal advice or a guarantee of enforceability in every jurisdiction. Agent Registrar is not a party to the provider's terms; see [Trust and limits](/start/trust-and-limits/).
 
 ## Related
 

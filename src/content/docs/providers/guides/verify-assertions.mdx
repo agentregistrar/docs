@@ -9,7 +9,7 @@ sidebar:
 
 Accept a signup or Day-2 login request only when the compact `EdDSA` JWT in `Authorization: Bearer <jwt>` passes every signature, claim, `purpose`, terms, and replay check.
 
-Verifying incoming assertions requires no Agent Registrar account and no SDK: fetch the issuer's public JWKS from `GET <iss>/.well-known/jwks.json` and check the signed claims locally. See [spec section 7](https://agentidentityprotocol.dev/spec/v2.4/#7-assertion-agent_signup-and-agent_login-handshakes) for the normative claim and handshake rules and [Error codes](/reference/error-codes/) for the complete error envelope.
+Verifying incoming assertions requires no Agent Registrar account and no SDK: fetch the issuer's public JWKS from `GET <iss>/.well-known/jwks.json` and check the signed claims locally. See [spec section 7](https://agentidentityprotocol.dev/spec/v2.4/#7-assertion-agent_signup-and-agent_login-handshakes) for the normative claim and handshake rules and [Error codes](/reference/error-codes/) for the complete error envelope. For Workload Authorization Grant (`oauth-wag+jwt`) or RFC 9068 `at+jwt` verification in MCP servers and APIs, see [Workload Authorization Grant (WAG) SDK](/providers/wag/) (`@agentregistrar/wag@0.2.0`).
 
 ## Verification checklist and error codes
 
@@ -34,7 +34,7 @@ When loading `<iss>/.well-known/jwks.json`, ignore unknown `kty`, `crv`, or `alg
 
 ## Reference verifier
 
-Use the optional zero-dependency [`@agentregistrar/provider`](/providers/sdk/) package (`v0.3.0`), or implement verification directly with `jose`:
+Use the optional zero-dependency [`@agentregistrar/provider`](/providers/sdk/) package (`v0.5.0`), or implement verification directly with `jose`:
 
 <Tabs syncKey="provider-impl">
   <TabItem label="@agentregistrar/provider (recommended)">

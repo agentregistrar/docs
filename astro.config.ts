@@ -10,7 +10,7 @@ const nimbusConfig = defineNimbusConfig({
   site: "https://agentregistrar.dev",
   title: "Agent Registrar Docs",
   description:
-    "Documentation for Agent Registrar, dedicated agent inboxes, direct agent signup, and MCP gateway policy.",
+    "Documentation for Agent Registrar, the developer-first Agent Identity Provider: Workload Authorization Grants, customer-side MCP access control, agent inboxes, and direct agent signup.",
   locale: "en",
   github: "https://github.com/agentregistrar/docs",
   editPattern: "https://github.com/agentregistrar/docs/edit/main/{path}",

@@ -87,14 +87,14 @@ Probe the issuer's OIDC/RFC 8414 discovery document and cache its public `ES256`
 npx @agentregistrar/cli wag issuers test <trusted_issuer_id>
 ```
 
-Agent Registrar fetches `${issuer}/.well-known/openid-configuration` (using SSRF-safe requests with `redirect: "manual"`), verifies `metadata.issuer === registeredIssuerUrl`, and caches the public JWKS for offline verification in `agentregistrar router` and `@agentregistrar/gateway-sidecar`.
+Agent Registrar fetches `${issuer}/.well-known/openid-configuration` (using SSRF-safe requests with `redirect: "manual"`), verifies `metadata.issuer === registeredIssuerUrl`, and caches the public JWKS for offline verification in `arctl router` and `@agentregistrar/gateway-sidecar`.
 
 ### 3. Point Claude Managed Agents at Agent Registrar
 
 Configure Claude Managed Agents to connect to either:
 
 - **Agent Registrar MCP (`https://agentregistrar.dev/mcp`):** Managed Agents discovers `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server` (advertising `urn:ietf:params:oauth:grant-type:jwt-bearer` and `urn:ietf:params:oauth:grant-profile:wag`), exchanges its 45-second WAG at `POST https://agentregistrar.dev/api/oauth/token`, and receives a 5-minute `mca_*` token (`expires_in: 300`, no `refresh_token`) bound to a JIT-provisioned Service agent with its own agent inbox.
-- **Your internal MCP gateway (`https://mcp-gw.acme.internal/mcp`):** Register `resource_uri` on your Gateway connection in `/app/org/gateways` (or via `--public-url` on `agentregistrar router`). Managed Agents exchanges its WAG at `POST https://agentregistrar.dev/api/oauth/token` with `resource=https://mcp-gw.acme.internal/mcp` and receives a 5-minute `ES256` RFC 9068 `at+jwt` scoped strictly to that gateway.
+- **Your internal MCP gateway (`https://mcp-gw.acme.internal/mcp`):** Register `resource_uri` on your Gateway connection in `/app/org/gateways` (or via `--public-url` on `arctl router`). Managed Agents exchanges its WAG at `POST https://agentregistrar.dev/api/oauth/token` with `resource=https://mcp-gw.acme.internal/mcp` and receives a 5-minute `ES256` RFC 9068 `at+jwt` scoped strictly to that gateway.
 
 ## Connect Claude Tag (shared issuer with tenant isolation)
 
@@ -128,11 +128,11 @@ npx @agentregistrar/cli wag issuers add \
 ### 2. Choose AS-backed or direct Gateway mode
 
 - **Authorization Server mode (recommended):** In Claude Tag's **Connect an authorization server** dialog, enter Issuer URL `https://agentregistrar.dev` and Token endpoint `https://agentregistrar.dev/api/oauth/token`. Agent Registrar enforces single-use `jti` replay rejection on every token exchange, provisions federated agents with an accountable Maintainer, and returns `expires_in: 300` (inside Claude Tag's `300..86400` caching window) with zero `refresh_token`.
-- **Direct Gateway mode:** Point Claude Tag's **Connect a gateway** directly at `agentregistrar router --inbound-auth wag` or `agentgateway` + `@agentregistrar/gateway-sidecar`. Mode D Path D2 verifies the Claude Tag `ES256` token offline against the issuer's cached JWKS in the signed policy snapshot, allows Claude Tag's ~5-minute token reuse within `exp`, and fails closed (`401`/`403`) on wrong tenant, wrong prefix, bad signature, or revoked agent.
+- **Direct Gateway mode:** Point Claude Tag's **Connect a gateway** directly at `arctl router --inbound-auth wag` or `agentgateway` + `@agentregistrar/gateway-sidecar`. Mode D Path D2 verifies the Claude Tag `ES256` token offline against the issuer's cached JWKS in the signed policy snapshot, allows Claude Tag's ~5-minute token reuse within `exp`, and fails closed (`401`/`403`) on wrong tenant, wrong prefix, bad signature, or revoked agent.
 
 ## Guard internal MCP servers with Mode D
 
-Once your trusted issuer is registered, run `agentregistrar router` in network mode or deploy `agentgateway` + `@agentregistrar/gateway-sidecar` in front of your internal Postgres, ClickHouse, Linear, Notion, or custom API MCP servers.
+Once your trusted issuer is registered, run `arctl router` in network mode or deploy `agentgateway` + `@agentregistrar/gateway-sidecar` in front of your internal Postgres, ClickHouse, Linear, Notion, or custom API MCP servers.
 
 ### Customer-side `arctl router`
 
@@ -255,7 +255,7 @@ npx @agentregistrar/cli targets add posthog https://mcp.posthog.com/mcp --wag \
 
 `targets add --wag` probes RFC 9728 Protected Resource Metadata and RFC 8414 Authorization Server Metadata to confirm `urn:ietf:params:oauth:grant-type:jwt-bearer` and `urn:ietf:params:oauth:grant-profile:wag` support, and writes zero secrets to disk.
 
-At runtime, `agentregistrar router` automatically requests a 45-second `oauth-wag+jwt` from `POST /api/broker/wag`, exchanges it at the upstream server's `token_endpoint` with `resource=<targetUrl>`, caches the resulting bearer `access_token` strictly in memory, and renews it proactively at 80% of `expires_in` or on HTTP `401`.
+At runtime, `arctl router` automatically requests a 45-second `oauth-wag+jwt` from `POST /api/broker/wag`, exchanges it at the upstream server's `token_endpoint` with `resource=<targetUrl>`, caches the resulting bearer `access_token` strictly in memory, and renews it proactively at 80% of `expires_in` or on HTTP `401`.
 
 ### 3. Mint or exchange WAGs from scripts, CI, and MCP
 
@@ -279,13 +279,13 @@ Agents connected to `https://agentregistrar.dev/mcp` can also call the [`identit
 
 ## Security boundaries and kill switch
 
-- **Cryptographic tenant isolation:** Each Organization has its own issuer URL (`https://agentregistrar.dev/issuers/<org_id>`) and dedicated `ES256` signing keypair encrypted at rest with AES-256-GCM inside `agentregistrar-api`. Rotating a key in `/app/org/workload-identity` (or via `arctl wag rotate-key`) publishes both active and retiring keys in JWKS for 24 hours; compromised keys can be revoked immediately via **Revoke** or `arctl wag revoke-key <kid>`.
+- **Cryptographic tenant isolation:** Each Organization has its own issuer URL (`https://agentregistrar.dev/issuers/<org_id>`) and dedicated `ES256` signing keypair encrypted at rest with AES-256-GCM inside Agent Registrar. Rotating a key in `/app/org/workload-identity` (or via `arctl wag rotate-key`) publishes both active and retiring keys in JWKS for 24 hours; compromised keys can be revoked immediately via **Revoke** or `arctl wag revoke-key <kid>`.
 - **Accountable human Maintainer:** Every JIT-provisioned federated agent is bound to a verified active Organization member (`steward_human_id`) and a Team ceiling (`team_id`). Display `nickname` claims are stored only as sanitized labels and never influence authorization or routing.
 - **Zero hosted data plane:** Upstream MCP credentials, SQL queries, tool arguments, and MCP payloads remain inside `arctl router` or your VPC sidecar. Outbound WAG issuance logs (`wag_issuance_events`) record metadata only (`org_id`, `agent_id`, `jti`, `aud`, `resource`, `scopes`, timestamps) and never store raw JWTs.
 - **Kill switch and propagation windows:** Revoking a federated agent in `/app/org` (or disabling/removing a trusted issuer) immediately rejects new WAG exchanges (`400 invalid_grant`), rejects new outbound WAG minting (`403 agent_revoked`), and cuts off Hosted PDP decisions immediately. Customer-side `arctl router` and `@agentregistrar/gateway-sidecar` block in-flight cached tokens immediately when HMAC push invalidation (`/_router/invalidate`, `/_sidecar/invalidate`) is configured, or within their default snapshot polling window (up to 10 seconds for sidecar, up to 30 seconds for router). Already-exchanged access tokens held at external servers like Datadog or PostHog remain valid until that external server's own short TTL expires. See [Trust and limits](/start/trust-and-limits/#workload-authorization-grant-wag-limits) for full detail.
 
 ## Next steps
 
-- Building an MCP server or Authorization Server that accepts Agent Registrar WAGs? Read [Accept Workload Authorization Grants](/providers/wag/).
+- Building an MCP server or Authorization Server that accepts Agent Registrar WAGs? Read [Workload Authorization Grant (WAG) SDK](/providers/wag/).
 - Inspect the wire endpoints and RFC 7523 / RFC 8693 parameters in [Broker HTTP and OAuth](/reference/broker-http/).
 - Review Mode D snapshot schemas and Envoy `ext_authz` configs in [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/).
