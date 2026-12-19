@@ -1,12 +1,12 @@
 ---
 title: What is Agent Registrar
-description: Learn how Agent Registrar v4 adds enterprise agent federation and MCP OAuth to B2B SaaS apps without user migration.
+description: Learn how Agent Registrar adds enterprise agent federation and MCP OAuth to B2B SaaS apps without user migration.
 audience: both
 sidebar:
   order: 2
 ---
 
-Agent Registrar v4 is a hosted inbound agent federation and MCP authorization control plane for B2B SaaS vendors and remote MCP server providers. It lets your product accept enterprise customers' AI agents and compliant human MCP clients on top of your existing authentication stack without migrating users or building per-customer federation infrastructure.
+Agent Registrar is a hosted inbound agent federation and MCP authorization control plane for B2B SaaS vendors and remote MCP server providers. It lets your product accept enterprise customers' AI agents and compliant human MCP clients on top of your existing authentication stack without migrating users or building per-customer federation infrastructure.
 
 ## The problem for SaaS and MCP providers
 
@@ -15,11 +15,11 @@ Supporting AI agents in a B2B SaaS product creates two separate authorization ch
 - **Enterprise customers bring their own agent identity systems.** One customer runs workloads with Workload Authorization Grants (WAG), another uses Claude Tag, another issues Okta or Microsoft Entra ID-JAG assertions, another uses GitHub Actions OIDC, and another routes outbound agent calls through Bailiff. Maintaining custom trust, discovery, key rotation, tenant mapping, and revocation logic for each format slows down enterprise onboarding.
 - **Human MCP clients require strict OAuth 2.1 compliance.** Clients such as Cursor and Claude Desktop expect OAuth Protected Resource Metadata, Client ID Metadata Documents (CIMD), Dynamic Client Registration (DCR), PKCE with `S256`, and RFC 8707 resource indicators. Existing app login stacks like Auth0, Clerk, Supabase, Better Auth, or custom cookie sessions rarely expose all of those primitives cleanly for MCP.
 
-Agent Registrar v4 sits in front of your MCP server or API as an authorization control plane. It normalizes both enterprise agent federation and human MCP OAuth into one short-lived ES256 `at+jwt` token contract verified offline against a single JWKS URL per Application.
+Agent Registrar sits in front of your MCP server or API as an authorization control plane. It normalizes both enterprise agent federation and human MCP OAuth into one short-lived ES256 `at+jwt` token contract verified offline against a single JWKS URL per Application.
 
 ## Five canonical terms
 
-Agent Registrar v4 uses five standard terms across the dashboard, API, and docs:
+Agent Registrar uses five standard terms across the dashboard, API, and docs:
 
 1. **Workspace.** Your vendor account in Agent Registrar. A Workspace owns billing, multi-member RBAC, and one or more Applications.
 2. **Application.** A logical environment for your product, such as production or staging. Each Application has its own issuer URL, ES256 signing keys, public JWKS endpoint, token TTL settings (`60-900` seconds, default `300s`), and connected organizations.
@@ -29,7 +29,7 @@ Agent Registrar v4 uses five standard terms across the dashboard, API, and docs:
 
 ## Clear architectural boundaries
 
-Agent Registrar v4 is designed to complement, not replace, your existing identity systems and your customers' infrastructure:
+Agent Registrar is designed to complement, not replace, your existing identity systems and your customers' infrastructure:
 
 - **Your existing login stack stays primary.** Auth0, Clerk, Supabase, Better Auth, or your custom session store continues to own user sign-up, passwords, MFA, and billing. Mode 2 delegates human authentication back to your existing login flow without storing upstream OAuth client secrets.
 - **Enterprise IAM stays with the customer.** Okta and Microsoft Entra ID continue to manage your customers' workforce identities and issue upstream tokens. Agent Registrar translates those upstream assertions into your product's `at+jwt` contract. See [Agent Registrar vs enterprise IAM](/faq/agent-registrar-vs-enterprise-iam/).

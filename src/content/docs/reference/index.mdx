@@ -1,13 +1,13 @@
 ---
 title: Reference
-description: Lookup reference for Agent Registrar v4 OAuth endpoints, Management and Connect APIs, at+jwt claims, error codes, and glossary.
+description: Lookup reference for Agent Registrar OAuth endpoints, Management and Connect APIs, at+jwt claims, error codes, and glossary.
 audience: both
 sidebar:
   label: Overview
   order: 1
 ---
 
-The reference pages provide exact lookup specifications for Agent Registrar v4 protocol endpoints, Management and Connect APIs, normalized `at+jwt` claims, error responses, and canonical terminology.
+The reference pages provide exact lookup specifications for Agent Registrar protocol endpoints, Management and Connect APIs, normalized `at+jwt` claims, error responses, and canonical terminology.
 
 ## What this section covers
 
@@ -17,7 +17,7 @@ The reference pages provide exact lookup specifications for Agent Registrar v4 p
 | [Management and Connect API](/reference/management-api/) | Vendor `/v1/*` endpoints authenticated with `ar_sk_*` keys and customer `/connect/api/*` endpoints scoped to portal sessions. |
 | [Token contract (at+jwt)](/reference/token-contract/) | RFC 9068 protected header, standard and federation claims, `principal_key` format, TTL bounds, and offline `ES256` verification rules. |
 | [Error codes](/reference/error-codes/) | Canonical HTTP status codes, OAuth error strings, anti-oracle responses, CAEP errors, API validation errors, and PoP verification errors. |
-| [Glossary](/reference/glossary/) | Canonical definitions for Agent Registrar v4 concepts, protocols, and platform resources. |
+| [Glossary](/reference/glossary/) | Canonical definitions for Agent Registrar concepts, protocols, and platform resources. |
 
 ## Host and authentication model
 
@@ -30,6 +30,6 @@ Protocol endpoints resolve an application via dual-host routing -- either the de
 
 ## Next steps
 
-- New to Agent Registrar v4? Start with [Quickstart](/start/quickstart/) or [How it works](/start/how-it-works/).
+- New to Agent Registrar? Start with [Quickstart](/start/quickstart/) or [How it works](/start/how-it-works/).
 - Integrating offline verification into an MCP server? See [WAG SDK](/guides/wag-sdk/) and [Framework examples](/guides/framework-examples/).
 - Reviewing security guarantees and plan tiers? Read [Trust and limits](/start/trust-and-limits/).

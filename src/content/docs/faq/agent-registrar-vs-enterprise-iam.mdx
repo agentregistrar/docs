@@ -1,12 +1,12 @@
 ---
 title: Agent Registrar vs enterprise IAM
-description: Understand how Agent Registrar v4 complements Okta, Microsoft Entra ID, Auth0, Clerk, and Supabase without user migration.
+description: Understand how Agent Registrar complements Okta, Microsoft Entra ID, Auth0, Clerk, and Supabase without user migration.
 audience: both
 sidebar:
   order: 2
 ---
 
-Agent Registrar v4 complements enterprise IAM and application auth providers such as Okta, Microsoft Entra ID, Auth0, Clerk, Supabase, and Better Auth without replacing your user directory or requiring user migration. It adds an inbound agent federation and human MCP OAuth layer in front of your existing authentication stack.
+Agent Registrar complements enterprise IAM and application auth providers such as Okta, Microsoft Entra ID, Auth0, Clerk, Supabase, and Better Auth without replacing your user directory or requiring user migration. It adds an inbound agent federation and human MCP OAuth layer in front of your existing authentication stack.
 
 ## Different jobs in the auth stack
 
@@ -15,7 +15,7 @@ Agent Registrar v4 complements enterprise IAM and application auth providers suc
 | Customer workforce IAM | Okta, Microsoft Entra ID | Manages your enterprise customers' employees and issues upstream ID-JAG or OIDC tokens for their agents. |
 | Customer-side agent gateway | Bailiff | Enforces outbound policies inside your customer's VPC and presents signed agent credentials to external SaaS APIs. |
 | Your application auth | Auth0, Clerk, Supabase, Better Auth, custom sessions | Owns your SaaS user accounts, passwords, MFA, organizations, and web login sessions. |
-| Agent Registrar v4 | Hosted control plane | Translates inbound customer agent assertions and human MCP OAuth logins into one short-lived ES256 `at+jwt` token contract for your backend. |
+| Agent Registrar | Hosted control plane | Translates inbound customer agent assertions and human MCP OAuth logins into one short-lived ES256 `at+jwt` token contract for your backend. |
 
 ## Why existing app auth is not enough
 

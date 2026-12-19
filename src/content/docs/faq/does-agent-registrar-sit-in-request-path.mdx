@@ -1,12 +1,12 @@
 ---
 title: Is it in the MCP request path
-description: Learn why Agent Registrar v4 acts as a control plane only and never proxies your live MCP tool traffic or payloads.
+description: Learn why Agent Registrar acts as a control plane only and never proxies your live MCP tool traffic or payloads.
 audience: both
 sidebar:
   order: 3
 ---
 
-No, Agent Registrar v4 is an authorization control plane only and never sits in the live MCP request path. Your remote MCP server or SaaS API verifies ES256 `at+jwt` access tokens offline against your Application's single public JWKS URL.
+No, Agent Registrar is an authorization control plane only and never sits in the live MCP request path. Your remote MCP server or SaaS API verifies ES256 `at+jwt` access tokens offline against your Application's single public JWKS URL.
 
 ## What happens during a live MCP call
 
