@@ -1,339 +1,90 @@
 ---
 title: Glossary
-description: Canonical definitions of Agent Registrar and Agent Identity Protocol terms, with links to the pages that own each mechanism.
+description: Canonical definitions for Agent Registrar v4 concepts, protocols, tokens, security controls, and platform resources.
 audience: both
-verifiedAgainst: "spec v2.4.0, mcp 1.4.0, draft-carleton-workload-authz-grant-02, wag 0.2.0, 2026-12-09"
 sidebar:
   order: 6
 ---
 
-One canonical definition per term. Other pages link here instead of redefining
-the same word. Where a term maps to a wire field, the field name is in
-backticks. For a plain-language overview of how the pieces fit together, see
-[How it works](/start/how-it-works/).
-
-## Roles and records
-
-**Human owner.** The verified person accountable behind every agent. The human
-verifies an email address, accepts the Master Agent Delegation Agreement, and
-is attributed for what their agents sign up for. The broker identifies the human
-with `human.id`, and assertions carry `human.verified` (confirming email
-verification). See [Trust and limits](/start/trust-and-limits/).
-
-**Agent (agent sub-identity).** A broker identity record (`agt_...`) with a
-display name, harness label, dedicated `agt-...@<domain>` inbox address,
-and delegated scopes. It is not a model or process; it is the delegated identity
-bound to an OAuth 2.1 MCP connection when the human approves the client during
-OAuth consent (either creating a new agent up to `max_active_agents`, default
-`3`, or binding an existing active agent). See [Developer
-Portal](/agents/portal/) and [Broker HTTP and OAuth](/reference/broker-http/#oauth-21-with-agent-binding).
-
-**Harness (coding tool / MCP client).** The client that connects to the broker's
-`/mcp` endpoint and runs the agent, such as Claude Code, Cursor, OpenCode,
-Codex CLI, Gemini CLI, Antigravity CLI, VS Code, Claude Desktop, or a generic
-OAuth-capable MCP client. The harness holds the OAuth 2.1 session and bearer
-token bound to one active agent. See [Install MCP](/agents/install/).
-
-**Agent Identity Provider.** The identity control plane for AI agents (Okta
-for employees, Auth0 for end users, Agent Registrar for AI agents). Agent
-Registrar provides persistent per-agent identities tied to an accountable human,
-short-lived credentials, dedicated agent inboxes, customer-side MCP access
-control, and Workload Authorization Grant (WAG) issuance and verification. In
-the Agent Identity Protocol, Agent Registrar implements the `broker` role. See
-[What is Agent Registrar](/start/what-is-agent-registrar/) and [Workload
-Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/).
-
-**Broker.** The Agent Identity Protocol issuer role that verifies humans, hosts
-agent inboxes, mints signed assertions, records terms acceptances and signup
-receipts, and serves the MCP endpoint. **Agent Registrar**
-(`https://agentregistrar.dev`) implements this broker role. The protocol keeps
-human-broker and provider-broker roles separate so multiple brokers can
-interoperate. See [Broker HTTP and OAuth](/reference/broker-http/).
-
-**Provider (relying party / RP).** A software service that accepts direct
-agent signups by publishing a discovery document and verifying signed assertions
-at its own signup endpoint. A provider keeps its own domain, accounts,
-credentials, pricing, and UX. Publishing an optional verification credential
-(`attestation`) lets default `verify` clients recognize the provider's verified
-domain; a conformant provider without one is unverified, not invalid. See
-[Providers](/providers/).
-
-**Delegated scopes.** The permissions stored on an agent sub-identity and
-embedded in assertions as `delegation.scopes`. Newly created agents start with
-`tos:accept`, `signup:free_tier`, and `inbox:read`. See [Assertion
-claims](https://agentidentityprotocol.dev/spec/v2.4/#7-assertion-agent_signup-and-agent_login-handshakes).
-
-## Protocol artifacts
-
-**Agent Identity Protocol.** The open Apache-2.0 agent-signup and Day-2
-re-login contract. Its prose name is Agent Identity Protocol; its wire
-identifier is `agent-identity-protocol`; its wire version is `2.0`
-(`protocol_version: "2.0"`). The current specification release is `v2.4.0`. See
-[Protocol](https://agentidentityprotocol.dev/).
-
-**Protocol version.** The wire version carried in discovery `protocol_version`
-(`"2.0"`), distinct from the specification document and package release tag
-(`v2.4.0`).
-
-**Discovery document.** The identity-only JSON served at
-`GET /.well-known/agent-signup.json` on the provider's canonical origin:
-protocol name and version, `audience`, `provider_name`, `issuer_allowlist`,
-`required_scopes`, `terms` (`version`, `url`), optional `attestation`,
-`endpoints.agent_signup`, and optional `endpoints.agent_login` (Day-2
-re-authentication). It never carries catalogs, pricing, or provisioning
-endpoints. See [Discovery fields](https://agentidentityprotocol.dev/spec/v2.4/#5-discovery-document-reference-identity-only).
-
-**Issuer allowlist.** The `issuer_allowlist` array in discovery naming exact
-broker origins the provider accepts. The assertion's `iss` must match one entry
-exactly or the provider rejects it with `issuer_not_allowed`. See [Discovery
-fields](https://agentidentityprotocol.dev/spec/v2.4/#51-required-fields).
-
-**Required scopes.** The `required_scopes` array in discovery naming scopes the
-provider requires at signup (always including `tos:accept`). Missing any entry
-produces `insufficient_scope`. See [Discovery
-fields](https://agentidentityprotocol.dev/spec/v2.4/#51-required-fields).
-
-**Terms.** The provider's agreement identified in discovery by `terms.url` and
-`terms.version`. At signup, the broker fetches `terms.url` and computes a
-SHA-256 hash over the exact UTF-8 response bytes, recording it in
-`delegation.accepted_rp_tos_hash` and the Activity audit trail. See [terms
-binding](https://agentidentityprotocol.dev/spec/v2.4/#6-tos-binding).
-
-**Master Agent Delegation Agreement (Master ToS).** The single agreement a human
-owner accepts with the broker to authorize agents to accept provider terms on
-their behalf. Its version and optional hash appear in assertions as
-`delegation.master_tos_version` and `delegation.master_tos_hash`. See [Trust
-and limits](/start/trust-and-limits/).
-
-**Assertion (signed identity token).** A short-lived Ed25519-signed JWT
-(`typ: agent-id+jwt`) proving the agent, verified human owner, purpose
-(`"signup"` with 5-minute default TTL, or `"login"` with uncached 120-second TTL
-and single-use `jti`), and accepted terms for one exact `aud`. Minted by
-`identity_signup` or `identity_login` and sent verbatim inside `signup_request`
-or `login_request`. See [assertion and handshake rules](https://agentidentityprotocol.dev/spec/v2.4/#7-assertion-agent_signup-and-agent_login-handshakes).
-
-**JTI.** The unique identifier on a signed token: `jti_...` on an assertion,
-`srp_...` on a signup receipt, or `abr_...` on an abuse report. A provider
-resolves a repeated assertion `jti` for the same agent, account, and service
-idempotently and returns `assertion_replayed` only on a conflicting context.
-
-**Acceptance.** A durable delegated consent event recorded in the broker's
-acceptance ledger (`tos_acceptances`) per agent, audience, and fetched terms
-hash. Assertions are short-lived proofs referencing an acceptance; re-minting an
-assertion does not create a new legal consent.
-
-**Activity (audit trail).** The unified audit trail in the Developer Portal
-joining every recorded terms acceptance (`tos_acceptances`) with its strongest
-signup receipt (`service_signups`). Neither table is a resource or credential
-inventory. See [Developer Portal](/agents/portal/).
-
-**Email forwarding mode.** The Developer Portal preference
-controlling which inbound agent inbox messages forward to the human owner's
-verified email: `legal_only` (default) or `off`. Terms acceptance
-receipts are always emailed to the human owner regardless of forwarding mode.
-See [Inbox and verification](/agents/inbox-and-verification/).
-
-**Signup receipt (`signup_token`).** Optional provider-signed Contract E JWS
-(`typ: agent-signup-receipt+jwt`, `srp_...`, no `exp`) proving that a signup
-occurred, signed with a key listed in the provider's historical attestation.
-Submitted asynchronously server-to-server via Contract F (discovered from
-`signup_receipt_endpoint` in `/.well-known/agent-broker.json`, falling back to
-`POST /api/broker/signup-receipt`) or by the agent via `identity_record_signup`.
-Not a provider credential. See [Receipt and context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-facts--the-context-pointer).
-
-**Context guide (context pointer).** Optional hash-pinned pointer
-(`context.url` and `context.sha256`) returned at signup and inside a receipt,
-linking to the provider's post-signup guide (commonly `SKILL.md`) on the signup
-endpoint's registrable domain. The agent fetches the guide, verifies the
-SHA-256 digest, and treats it as untrusted data. See [Receipt and
-context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-facts--the-context-pointer).
-
-**Resolution.** Optional signup response field: `"created"` when a new account
-was created, or `"resolved"` when an existing account was matched idempotently.
-`"resolved"` is a success and must not mint duplicate credentials or mail. See
-[Receipt and context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-facts--the-context-pointer).
-
-**Provider credential.** The vendor secret (such as an API key) returned once by
-the provider in the signup response. The broker never stores, proxies, or sees
-provider credentials; the agent persists them immediately at handoff and uses
-the provider's recovery path if one is lost. See [Credentials and
-recovery](/agents/credentials-and-recovery/).
-
-**Provider verification credential.** Optional broker-issued Contract G JWS
-(`typ: agent-rp-attestation+jwt`, `alg: EdDSA`) binding a provider's canonical
-origin, `audience`, identity, assurance level (`domain` or `entity`), and
-optional `keys[]` (may be empty `[]` for keyless broker-managed verification).
-Discovery publishes only the `attestation` source object (`mode: "broker" |
-"provider"`, `uri`), never the raw token. Public prose uses this term so bare
-"provider credential" keeps its signup-secret meaning. See [Discovery
-fields](https://agentidentityprotocol.dev/spec/v2.4/#5-discovery-document-reference-identity-only).
-
-**Verified provider / unverified provider.** Whether a provider's optional
-verification credential verified under the human owner's trust policy at
-`checked_at`. Verification checks domain control or reviewed legal-entity
-evidence only; it is never a safety, endorsement, or uptime guarantee. A
-conformant provider without `attestation` is unverified, not invalid. See
-[Trust and limits](/start/trust-and-limits/).
-
-**Trust list and verification policy.** Per-human Developer Portal settings combining
-trusted RP-broker issuers with a verification policy mode: `verify` (default;
-requires a valid credential in either publication mode), `no_verify` (allows
-unverified providers), or `strict` (requires broker-managed credentials only).
-Blocking a provider is a separate action checked before any mode. See [Trust
-and limits](/start/trust-and-limits/).
-
-**Conformance vs verification.** Conformance checks discovery document shape,
-required fields, forbidden vendor fields, and `attestation` object host binding.
-Verification fetches the advertised attestation source and validates its JWS
-against trusted broker keys and policy. See [Conformance
-validator](https://agentidentityprotocol.dev/validate/).
-
-**Proof source.** Transport and strength authority recorded on a signup proof:
-`rp_callback` (Tier 1, provider posted to Contract F), `rp_signed` (Tier 2,
-agent submitted the provider-signed receipt via `identity_record_signup`), or
-historical `agent_self_reported`. Only `rp_callback` and `rp_signed` with a
-verified attestation give an abuse report standing. See [Receipt and
-context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-facts--the-context-pointer).
-
-## MCP and transport
-
-**Model Context Protocol (MCP).** The JSON-RPC 2.0 protocol served by the broker
-at `https://agentregistrar.dev/mcp` (server name `agentregistrar`, version
-`1.4.0`). See [MCP tools](/reference/mcp-tools/#endpoint-and-discovery).
-
-**MCP tool.** One of the nine callable broker operations in `tools/list`:
-`identity_whoami`, `identity_signup`, `identity_login`,
-`identity_record_signup`, `identity_attest`, `identity_wag`, `inbox_read`,
-`inbox_reply`, and `inbox_draft`. Tool errors return `isError: true` with a
-structured JSON error envelope, not an HTTP error. See [MCP tools](/reference/mcp-tools/).
-
-**MCP resource.** One of the four static, read-only `text/markdown` documents
-advertised under `agentregistrar://docs/*` (`quickstart`, `assertion-claims`,
-`error-recovery`, `spec`). See [MCP resources](/reference/mcp-tools/#mcp-resources).
-
-**MCP bearer token.** The opaque `mca_...` OAuth 2.1 access token (24-hour
-lifetime, stored only as a SHA-256 hash) bound to one human owner and one active
-agent sub-identity. Paired with an atomic rotating `mcr_...` refresh token. See
-[Broker HTTP and OAuth](/reference/broker-http/#post-apioauthtoken).
-
-**OAuth 2.1, DCR, and CIMD.** The authorization flow protecting `/mcp`:
-authorization code with PKCE `S256`, RFC 7591 dynamic client registration
-(`POST /api/oauth/register`), and Client ID Metadata Documents (`https://`
-`client_id` URLs). See [Broker HTTP and
-OAuth](/reference/broker-http/#oauth-21-with-agent-binding).
-
-## Agent inbox
-
-**Unified inbox.** The `/app/inbox` Developer Portal view aggregating inbound email
-threads across all active agents under an owner or Organization, including
-`extracted_otp` codes, `extracted_links`, `inbox_sender_rules`, webhook
-configuration, and pending outbound drafts. Individual agents receive mail at
-`@agents.agentregistrar.dev` (or a verified custom domain) and can be inspected
-separately in Live Inbox at `/app/agents/[id]`. See [Inbox and
-verification](/agents/inbox-and-verification/).
-
-**Governed outbound.** Agent-initiated email replies (`inbox_reply`,
-`inbox:reply` scope) and human-approved outbound drafts (`inbox_draft`,
-`inbox:draft` scope) restricted to verified custom Organization email domains
-(`org_verified_domains`) on Pro, Team, and Scale plans. Sending from shared
-`@agents.agentregistrar.dev` addresses is blocked for reputation isolation;
-`inbox_reply` is thread-scoped with an `outbound_hourly_cap`, and `inbox_draft`
-expires after 24 hours pending human approval at `/app/approvals/inbox-draft/[id]`.
-See [MCP tools](/reference/mcp-tools/#inbox_reply) and [Inbox and
-verification](/agents/inbox-and-verification/).
-
-**Prompt-injection screening.** Automated receive-side ML screening of inbound
-email subjects and extracted text on Pro, Team, and Scale plans (running
-`@cf/meta/llama-guard-3-8b`, bounded and fail-open on timeout). AI screening is
-advisory only alongside built-in deterministic HTML, CSS, and Unicode
-sanitization across all plans. Controlled by `inbox_guard_mode`: `monitor`
-attaches `security_status: "review"` and `security_reason` without hiding the
-message, while `hold` sets `policy_action: "quarantined"` and
-`security_status: "quarantined"` until released in `/app/inbox`; allowlisted senders
-can be exempted with `inbox_guard_skip_allowlisted`. See [Inbox and
-verification](/agents/inbox-and-verification/).
-
-## Operations and controls
-
-**Kill switch (revocation).** The per-agent revocation control in the Developer
-Portal. Revoking an agent sets its status to `revoked`,
-immediately stops new assertions and inbox access (`agent_revoked`), and rejects
-OAuth refreshes for that agent without affecting other agents. Revocation does
-not delete existing provider accounts, revoke provider API keys, or undo
-recorded terms acceptances. See [Developer Portal](/agents/portal/).
-
-**Operator suspension.** A protective broker-operator action setting an agent's
-status to `suspended` (for example, following a verified receipt-linked abuse
-report). Operator suspension blocks all tool calls (`agent_revoked`) and blocks
-authorizing new OAuth connections (`403 access_denied`) until restored by a
-broker operator; it cannot be cleared by the human kill switch or by creating a
-new agent. See [Trust and limits](/start/trust-and-limits/).
-
-**Abuse report.** A provider's authenticated report against an agent sent to
-`POST /api/broker/report-abuse` as `{ rp_attestation, report }` (5-minute JWS).
-A report linked to an RP-signed signup with a verified attestation is `verified`
-and may trigger protective suspension pending operator review; an unlinked
-report opens a case without suspending. See [Abuse
-reporting](/providers/guides/abuse-reporting/).
-
-## MCP gateways and organizations
-
-**Agent Registrar for MCP Gateways.** Customer-side MCP access control via `arctl router` and the in-VPC `@agentregistrar/gateway-sidecar`, combining Organization governance, agent accountability, fail-closed tool classification, SQL and argument policies, Step-up approval, and sanitized audit logging while credentials and payloads stay in your environment. See [MCP access and teams](/mcp-gateways/).
-
-**Organization.** The top-level enterprise tenant boundary (`orgs`) holding verified domains, Teams, Service agents, Gateway connections, MCP server catalogs, and Organization-wide Access limits. See [Organizations and roles](/mcp-gateways/organizations-and-agents/#organizations-and-roles).
-
-**Team.** A group inside an Organization that holds member subjects, a Team-level Access limit (`max_access`), denied tool lists, and shared Service agents. See [Teams and team access limits](/mcp-gateways/organizations-and-agents/#teams-and-team-access-limits).
-
-**Personal agent.** An agent (`owner_type: "human"`) owned by a single human user (`owner_human_sub`). Only that owner can invoke it through Policy checks (`owner_mismatch` otherwise). See [Personal agents vs. Service agents](/mcp-gateways/organizations-and-agents/#personal-agents-vs-service-agents).
-
-**Service agent.** A Team-owned agent (`owner_type: "team"`) shared across authorized callers in an Organization. Every Service agent must have an active Maintainer and fails closed with `missing_accountable_steward` otherwise. See [Personal agents vs. Service agents](/mcp-gateways/organizations-and-agents/#personal-agents-vs-service-agents).
-
-**Maintainer.** The accountable human assigned to a Service agent (`maintainer` in WAG claims, `maintainer_sub` in `at+jwt` gateway access tokens) for audit attribution and operational oversight. See [Personal agents vs. Service agents](/mcp-gateways/organizations-and-agents/#personal-agents-vs-service-agents).
-
-**Gateway.** An MCP proxy or API gateway (such as agentgateway, Envoy `ext_authz`, AWS Bedrock AgentCore Gateway, or a custom proxy) authenticated to `/api/pdp/v1/*` with an `ar_gw_...` credential. See [Gateway integrations](/mcp-gateways/gateway-integrations/).
-
-**MCP server.** A registered upstream MCP server identified by a `target_slug` whose tool metadata is synced via `POST /api/pdp/v1/targets/:slug/catalog` for fail-closed `read` or `write` classification. See [In-VPC gateway catalog sync, eject, and diagnostics](/mcp-gateways/cli-and-sidecar/#in-vpc-gateway-catalog-sync-eject-and-diagnostics).
-
-**Access limit.** The ceiling (`none`, `read`, or `write`) enforced at each layer of the four-layer intersection (`caller_scopes`, Organization default, Team ceiling, and Access policy rules). The strictest limit wins. See [Four-layer access policy intersection](/mcp-gateways/organizations-and-agents/#four-layer-access-policy-intersection).
-
-**Access policy.** A scoped rule (`org`, `team`, or `agent`) specifying `max_access`, tool allowlists (`allowed_tools`), `denied_tools`, `denied_databases`, `stepup_tools`, and `require_wag_auth`. See [Four-layer access policy intersection](/mcp-gateways/organizations-and-agents/#four-layer-access-policy-intersection).
-
-**Guardrails.** Runtime enforcement metadata returned by Policy checks (`allowed_tools`, `denied_databases`, `stepup_tools`) or enforced natively by Gateway filters (`mcpGuardrails`). See [Unified Slack, Telegram, and webhook approval stream](/mcp-gateways/approvals-and-audit/#unified-slack-telegram-and-webhook-approval-stream).
-
-**Client route.** Path-based agent identification using `/a/<agent_id>/<server>` (wire value `propagation_mode: "mode_a"`), parsed from `x-ar-original-path` or `x-ar-request-path`. See [Agent identification and step-up tokens](/reference/pdp-and-sidecar-protocol/#agent-identification-and-step-up-tokens).
-
-**JWT actor claim.** Token-claim agent identification (`act.sub` or `agent_id`, wire value `propagation_mode: "mode_b"`) forwarded via `x-ar-act-sub`, `x-ar-agent-claim`, or `x-ar-jwt-actor`. Multiple distinct values fail closed with `agent_identity_mismatch`. See [Agent identification methods](/mcp-gateways/organizations-and-agents/#agent-identification-methods).
-
-**Workload Authorization Grant (WAG).** An IETF OAuth profile (`draft-carleton-workload-authz-grant-02`, `typ: "oauth-wag+jwt"`, `alg: "ES256"`) enabling an org-trusted Workload Identity Provider to mint short-lived agent assertions exchanged at an Authorization Server via RFC 7523 `jwt-bearer` with no `client_id` and no `refresh_token`. Agent Registrar both issues outbound WAGs per Organization (`https://agentregistrar.dev/issuers/<org_id>`) and accepts inbound WAGs from platforms such as Claude Managed Agents and Claude Tag. See [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/).
-
-**Per-org WAG issuer.** Each Organization's dedicated, cryptographically isolated Workload Identity Provider URL (`https://agentregistrar.dev/issuers/<org_id>`) backed by its own `ES256` signing keypair and public OIDC/RFC 8414 discovery and JWKS endpoints. See [Workload Authorization Grant (WAG) SDK](/providers/wag/).
-
-**Trusted workload issuer.** An external Workload Identity Provider registered inside an Organization (`org_trusted_workload_issuers`, `profile: "wag"` or `"claude_tag"`) with optional mandatory tenant/prefix isolation, a default Team ceiling, an accountable Maintainer, and `max_auto_agents` anti-flood bounds for JIT-provisioned federated Service agents. See [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/).
-
-**Gateway access token (RFC 9068 `at+jwt`).** A 5-minute `ES256` RFC 9068 JWT access token (`typ: "at+jwt"`) minted by `POST /api/oauth/token` when an inbound WAG targets a registered Organization gateway `resource_uri`. Verified offline (`<2ms`) via `@agentregistrar/wag` (`verifyAccessToken`) by `arctl router`, `@agentregistrar/gateway-sidecar`, and the hosted PDP under Mode D (`propagation_mode: "mode_d_wag"`). See [Mode D: Workload Authorization Grant and gateway access tokens](/reference/pdp-and-sidecar-protocol/#mode-d-workload-authorization-grant-and-gateway-access-tokens).
-
-**Policy checks.** Real-time fail-closed authorization evaluations executed by the hosted broker (`/api/pdp/v1/ext-authz/check`, `/api/pdp/v1/decisions/evaluate`) or an in-VPC sidecar using signed snapshots. See [How customer-side routing works](/mcp-gateways/#how-customer-side-routing-works).
-
-**Tool access log.** The sanitized Organization audit trail of Policy checks decisions (`decision_id`, `agent_id`, `caller_sub`, `target_slug`, `reason_code`, `effective_mode`) without request bodies, arguments, or raw tokens. See [Tool access log](/mcp-gateways/approvals-and-audit/#tool-access-log).
-
-**Step-up approval.** An asynchronous human approval flow (`POST /api/pdp/v1/stepup-requests`) for sensitive `stepup_tools` that mints a short-lived `ES256` `X-Stepup-Token` (`typ: "ar-stepup+jwt"`). See [Unified Slack, Telegram, and webhook approval stream](/mcp-gateways/approvals-and-audit/#unified-slack-telegram-and-webhook-approval-stream).
-
-**Allowed callers.** The explicit `allowed_caller_subjects` list on a Service agent permitting specific human subjects (or `"*"`) to invoke the agent alongside Team members. See [Personal agents vs. Service agents](/mcp-gateways/organizations-and-agents/#personal-agents-vs-service-agents).
-
-**Customer-side router (`arctl router`).** Lightweight local or container MCP router in `@agentregistrar/cli` (canonical binary `arctl`, with `agentregistrar` alias) that discovers tools, applies `.agentregistrar.yaml` and Shareable Policy Packs, enforces SQL dialect and argument policies locally, supports Shadow Mode (`mode: "monitor"`), runs loop circuit breakers, and keeps upstream tokens and tool payloads off Agent Registrar servers. See [MCP access and teams](/mcp-gateways/).
-
-**SQL and table policy (`sql_policy`).** Fail-closed SQL tokenizer and table/column-glob policy restricting generic SQL query tools (such as `run_query`) by `dialect` (`postgres`, `clickhouse`, `mysql`, `sqlite`, `auto`), statement class (`read_only`, `write`, `ddl_destructive`), database, table, `denied_columns`, `require_where_on_write`, and `require_limit_on_select`. See [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/).
-
-**Tool argument rule (`argument_rules`).** Declarative glob and typed parameter rules (`deny`, `allow_only`, `stepup`) evaluated locally against MCP tool arguments. See [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/).
-
-**Shadow Mode (`mode: "monitor"`).** Policy rollout mode that runs full tool, SQL, and argument evaluation, records `would_deny` metadata on decision events, and allows calls through until switched to `mode: "enforce"`. See [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/).
-
-**Loop circuit breaker.** Per-agent sliding-window rate limit (`max_calls_per_minute`, `max_writes_per_hour`, `max_consecutive_denies`) enforced locally inside `arctl router`. See [Runaway loop circuit breakers](/mcp-gateways/approvals-and-audit/#runaway-loop-circuit-breakers).
-
-**Bridge Signup.** Fallback external onboarding path using an agent's dedicated agent inbox and verification-code extraction on services that do not yet publish native discovery. See [External signups and Bridge](/agents/external-signups-and-bridge/).
-
-## Related
-
-- [How it works](/start/how-it-works/) for the visual overview of the signup flow.
-- [Error codes](/reference/error-codes/) for the codes named in these definitions.
-- [Specification](https://agentidentityprotocol.dev/spec/v2.4/) for the normative contract behind each term.
+Canonical terminology for Agent Registrar v4.
+
+## Platform resources
+
+**Application (`apps`)**
+: A vendor-owned MCP server or API registered inside a Workspace. Each application owns isolated `ES256` signing keys, an issuer slug (`https://auth.agentregistrar.dev/a/:slug`), optional custom domain, resource URIs, and token TTL settings. See [Dashboard](/guides/dashboard/).
+
+**Connected Customer Organization (`customer_orgs`)**
+: An enterprise or team customer tenant linked to an Application via a vendor-supplied `external_tenant_id`. Customer organizations hold one or more Issuer Connections and Federated Agents, and appear as `tenant_id` in minted `at+jwt` tokens. See [Connect Portal](/guides/connect-portal/).
+
+**Federated Agent (`federated_agents`)**
+: A persistent record created just-in-time (when `auto_provision_agents` is enabled) or pre-registered for an external agent subject under an Issuer Connection. Tracks `principal_key`, `maintainer`, `last_seen_at`, and `status` (`active` or `revoked`).
+
+**Issuer Connection (`trusted_issuers`)**
+: A trust relationship between a Connected Customer Organization and an external identity provider (`wag`, `claude_tag`, `id_jag`, or `oidc`). Stores `issuer_url`, discovered or explicit `jwks_uri`, tenant/subject matching rules, scope allowlists, role mappings, and verification status (`active`, `pending_pop`, or `disabled`). See [Inbound federation](/guides/inbound-federation/).
+
+**Workspace (`vendor_orgs`)**
+: The top-level vendor organization account in Agent Registrar. Owns Applications, `ar_sk_*` API keys, team members, and commercial plan quotas.
+
+## Authentication flows and protocols
+
+**CAEP/SSF**
+: Continuous Access Evaluation Protocol and Shared Signals Framework. Open standards used by identity providers (such as Okta and Microsoft Entra ID) to push real-time revocation signals as signed SETs to `POST /caep/:issuerId/events`. See [Revocation and CAEP](/guides/revocation-and-caep/).
+
+**CIMD (Client ID Metadata Document)**
+: An OAuth 2.1 extension where a public MCP client identifies itself using an `https://` URL as its `client_id`. Agent Registrar fetches and caches the JSON document (up to `32 KB`, `5s` timeout, `1` hour TTL) to validate `redirect_uris`. See [Human MCP OAuth](/guides/human-mcp-oauth/).
+
+**DCR (Dynamic Client Registration)**
+: RFC 7591 client registration via `POST /oauth/register`, allowing local or dynamic MCP clients to register up to `16` redirect URIs and receive a `dcr_*` `client_id`.
+
+**ID-JAG (Identity Assertion Authorization Grant)**
+: Cross-app enterprise token format used by Okta and Entra ID to exchange an enterprise human identity assertion for an application `at+jwt` with `principal_type: "enterprise_human"`.
+
+**Mode 1 (Inbound Federation)**
+: Autonomous workload and enterprise cross-app token exchange using `POST /oauth/token` with `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer` (RFC 7523). See [Inbound federation](/guides/inbound-federation/).
+
+**Mode 2 (Human MCP OAuth)**
+: Browser-based OAuth 2.1 authorization code flow with PKCE `S256`, CIMD/DCR, Vendor Login Handoff, and rotating refresh tokens issuing `at+jwt` tokens with `principal_type: "human"`. See [Human MCP OAuth](/guides/human-mcp-oauth/).
+
+**PKCE S256**
+: Proof Key for Code Exchange using SHA-256 (`code_challenge_method=S256`), mandatory on all `GET /oauth/authorize` requests.
+
+**RFC 7662 Introspection**
+: Authenticated endpoint `POST /oauth/introspect` that validates an `at+jwt` signature and checks live revocation tables (`revoked_principals`, `federated_agents`, and `trusted_issuers`).
+
+**RFC 8707 Resource Indicator**
+: Optional `resource` query or form parameter specifying the target MCP server or API URI, mapped into the minted `at+jwt` `aud` claim.
+
+**SET (Security Event Token)**
+: Signed JWT defined by RFC 8417 and delivered to `POST /caep/:issuerId/events` carrying CAEP/SSF revocation events such as `session-revoked` and `credential-change`.
+
+**Vendor Login Handoff**
+: The Mode 2 authentication step where `GET /oauth/authorize` redirects the user to your application's `login_handoff_url?request_id=<id>` so your existing login/SSO UI authenticates the user and calls `POST /v1/auth-requests/:requestId/approve` or `/deny`.
+
+**WAG (Workload Authorization Grant)**
+: Signed workload assertion standard used by autonomous agents and gateways to authenticate to Agent Registrar in Mode 1. See [WAG SDK](/guides/wag-sdk/).
+
+## Tokens, security, and operations
+
+**at+jwt (RFC 9068)**
+: The unified JSON Web Token Access Token format (`alg: "ES256"`, `typ: "at+jwt"`, `60`-`900`s TTL) minted by Agent Registrar for every Mode 1 and Mode 2 caller. See [Token contract (at+jwt)](/reference/token-contract/).
+
+**Dual-Host Issuer Resolution**
+: Request routing that resolves the same application on both `https://auth.agentregistrar.dev/a/:slug` and an active custom domain `https://<customHostname>`, allowing seamless Free-to-Pro upgrades without breaking existing token audiences. See [Custom domains](/guides/custom-domains/).
+
+**Exchange Webhook**
+: Optional pre-mint HTTPS callback (`dohSafePost`, `3s` timeout, `8 KB` cap) invoked during Mode 1 `jwt-bearer` exchange so your backend can deny access or inject dynamic `roles`, `workspaces`, `scope`, and `custom_claims`. See [Exchange webhook](/guides/exchange-webhook/).
+
+**Kill Switch**
+: Immediate revocation action (`POST /v1/apps/:appId/agents/:agentId/revoke` or `POST /connect/api/agents/:agentId/revoke`) that marks an agent `revoked`, records `revoked_principals`, revokes refresh tokens, and emits signed webhooks.
+
+**principal_key**
+: Canonical composite identifier formatted `"<normalized_external_iss>#<external_sub>"` (with trailing slashes stripped from `external_iss`), used to track federated principals across audits, introspections, and revocations.
+
+**Proof-of-Possession (PoP)**
+: Anti-squatting verification required to activate Shared Issuers (`pending_pop` -> `active`), proving via a live signed token with `pop_nonce` or `aud` that a customer controls the claimed tenant or subject prefix.
+
+**Sandbox Test Issuer**
+: Built-in ephemeral P-256 test issuer (`<canonical_issuer>/sandbox`) for running 60-second end-to-end WAG or `ID-JAG` federation tests without external Okta, Entra, or Anthropic accounts. See [Sandbox testing](/guides/sandbox-testing/).
+
+**Shared Issuer**
+: A multi-tenant identity provider (`https://identity.anthropic.com/agents`, `https://token.actions.githubusercontent.com`, or `https://auth.openai.com`) whose issuer URL is shared across customers and protected by Proof-of-Possession and `trusted_issuers_active_claim_uidx`.

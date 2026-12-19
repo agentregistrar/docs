@@ -1,330 +1,115 @@
 ---
 title: Error codes
-description: Canonical error catalog across discovery validation, MCP transport, MCP tools, provider HTTP, OAuth, and MCP gateway policy.
+description: Complete error catalog for OAuth endpoints, Push CAEP/SSF, Management API, Connect Portal API, and Proof-of-Possession checks.
 audience: both
-verifiedAgainst: "spec v2.4.0, mcp 1.4.0, draft-carleton-workload-authz-grant-02, wag 0.2.0, 2026-12-09"
 sidebar:
   order: 5
 ---
 
-This page is the canonical error catalog across every layer of Agent Registrar
-and the Agent Identity Protocol. Identify the layer first, then branch on
-`code` (or `error`) and `retryable`. Human-readable `message` and
-`error_description` strings may change and are not for control flow.
+Agent Registrar v4 uses standard OAuth 2.1 error objects on protocol endpoints and structured JSON error objects on management and portal APIs.
 
-| Layer | Where it appears | Envelope shape |
-| :--- | :--- | :--- |
-| Discovery validation | Conformance validator CLI | Exit code (`0`, `1`, `2`) plus `errors`, `warnings`, `conformance`, `attestation` |
-| MCP transport | `/mcp` (`POST` or `GET`) before any tool runs | HTTP status plus JSON-RPC `error` object (`id: null`) |
-| MCP tools | Inside a tool result | HTTP `200` with `isError: true` and `{ error: { code, message, retryable, side_effects, next_step?, docs, extra? } }` |
-| Provider handshake | Relying party's `POST endpoints.agent_signup` / `endpoints.agent_login` | HTTP status plus `{ error, error_description?, retryable? }` (plus Day-2 step-up/terms fields) |
-| Broker APIs and OAuth | `/api/broker/*`, `/api/provider/v1/*`, `/api/oauth/*` | HTTP status plus `{ error, error_description, code? }` |
-| MCP gateway policy | `/api/pdp/v1/*` | HTTP `200` / `403` evaluation metadata (`reason_code`), or HTTP error `{ error, code, message }` |
+## Error envelope formats
 
-## MCP tool error envelope
-
-Every MCP tool failure returns `isError: true` with this JSON string in
-`content[0].text` (never `structuredContent`):
+Protocol endpoints (`/oauth/authorize`, `/oauth/register`, `/oauth/token`, `/oauth/introspect`) return:
 
 ```json
 {
-  "error": {
-    "code": "rp_unverified",
-    "message": "The relying party is not verified and the human owner's policy requires verification.",
-    "retryable": false,
-    "side_effects": {
-      "acceptance_recorded": false,
-      "acceptance_created": false,
-      "ledger_email_sent_to_agent": false,
-      "ledger_email_forwarded_to_human": false,
-      "rp_verification_recorded": false,
-      "rp_verification_reused": false,
-      "assertion_minted": false
-    },
-    "next_step": "Ask the human owner to change the RP policy or use a verified provider. Nothing was minted.",
-    "docs": "agentregistrar://docs/error-recovery"
-  }
+  "error": "invalid_grant",
+  "error_description": "Invalid or untrusted assertion"
 }
 ```
 
-Always read `side_effects` before retrying: it reports exactly what the failed
-call wrote so you know whether retrying can duplicate a side effect.
+Management API (`/v1/*`), Connect Portal API (`/connect/api/*`), and Push CAEP (`/caep/:issuerId/events`) endpoints return `{ "error": "..." }` (and optionally `"message"` on `/v1/*` auth failures).
 
-## Discovery validation exit codes
+## OAuth token endpoint (/oauth/token)
 
-The conformance validator is a producer audit tool, not an agent-facing error
-envelope:
+### Mode 1 jwt-bearer anti-oracle and policy errors
 
-| Exit | Meaning | Next action |
+| HTTP status | `error` | `error_description` | Cause |
+| :--- | :--- | :--- | :--- |
+| `400` | `invalid_grant` | `Invalid or untrusted assertion` | Uniform anti-oracle error returned for all pre-signature, signature, issuer, tenant claim, audience, subject, inactive customer org, oversized assertion (`> 16384` chars), or `jti` replay failures. |
+| `403` | `access_denied` | `Principal has been revoked` | Subject, `principal_key`, or `email` is listed in `revoked_principals`. |
+| `403` | `access_denied` | `Agent has been revoked` | Federated agent status is `revoked` via kill switch or CAEP. |
+| `403` | `access_denied` | `Auto-provisioning is disabled` | Unknown external subject and `auto_provision_agents` is disabled on the issuer connection. |
+| `403` | `access_denied` | `Denied by exchange webhook` | Exchange Webhook returned non-2xx HTTP status or `{ "allow": false }`. |
+| `502` | `temporarily_unavailable` | `Exchange webhook failed` | Exchange Webhook timed out (`> 3s`), exceeded `8 KB`, failed SSRF check, or returned invalid JSON. |
+
+### Mode 2 authorization_code and refresh_token errors
+
+| HTTP status | `error` | `error_description` | Cause |
+| :--- | :--- | :--- | :--- |
+| `400` | `invalid_grant` | `Invalid or expired authorization code` | Code not found, not in `approved` state, or past the 10-minute expiry. |
+| `400` | `invalid_grant` | `redirect_uri mismatch` | `redirect_uri` differs from `/oauth/authorize`. |
+| `400` | `invalid_grant` | `client_id mismatch` | Optional `client_id` does not match the request's client. |
+| `400` | `invalid_grant` | `Invalid PKCE code_verifier` | SHA-256 base64url digest of `code_verifier` does not match `code_challenge`. |
+| `400` | `invalid_grant` | `Authorization code already consumed` | Concurrent or repeated attempt to exchange the same code. |
+| `400` | `invalid_grant` | `Invalid refresh token` | Refresh token hash not found for this app. |
+| `400` | `invalid_grant` | `Refresh token reuse detected` | Previously rotated refresh token was replayed; the entire token family is immediately revoked. |
+| `400` | `invalid_grant` | `Refresh token expired or revoked` | Refresh token is past its 30-day TTL or already revoked. |
+| `400` | `invalid_grant` | `Refresh token already rotated` | Concurrent rotation conflict on the same refresh token. |
+| `400` | `unsupported_grant_type` | `Unsupported grant_type` | `grant_type` is not `urn:ietf:params:oauth:grant-type:jwt-bearer`, `authorization_code`, or `refresh_token`. |
+
+## OAuth authorize, register, and introspect
+
+| Endpoint | HTTP status | `error` | `error_description` / Cause |
+| :--- | :--- | :--- | :--- |
+| `GET /oauth/authorize` | `400` | `invalid_request` | Missing `login_handoff_url`, `response_type` is not `"code"`, missing `client_id` or `redirect_uri`, missing/short PKCE `S256` `code_challenge` (`< 43` chars), or unverified `client_id` / `redirect_uri`. |
+| `POST /oauth/register` | `400` | `invalid_client_metadata` | `invalid_redirect_uri` (empty array, `> 16` URIs, non-HTTPS non-loopback URI, or URI with `#` fragment). |
+| `POST /oauth/introspect` | `401` | `unauthorized` | `Valid ar_sk_* Bearer API key required for this application`. |
+| `ALL /a/:slug/*` | `404` | `app_not_found` | Application slug does not exist. |
+| `ALL *` | `404` | `not_found` | Unknown custom domain host or unmapped route. |
+
+## Push CAEP and SSF (/caep/:issuerId/events)
+
+| HTTP status | `error` | Cause |
 | :--- | :--- | :--- |
-| `0` | Document fetched, parsed, and conformant; no required verification failed. Warnings do not fail exit `0`. | Publish. `attestation.status` may still be `unverified`, `expired`, or `invalid` unless `--require-attestation` is set. |
-| `1` | Conformance error (unparseable JSON, malformed `attestation`, failed host binding, forbidden vendor field, or removed `rp_attestation`), or failed attestation under `--require-attestation`. | Fix every entry in `errors` and re-run. |
-| `2` | Transport or availability error: document read/fetch failed, or attestation source / JWKS unreachable under `--require-attestation`. | Fix hosting, URL, timeout, or network availability and re-run. |
+| `404` | `CAEP stream not found or disabled` | Issuer ID does not exist or `caepEnabled` is `false`. |
+| `401` | `Missing stream authorization bearer token` | Issuer configures a stream secret, and `Authorization: Bearer` header is missing. |
+| `403` | `Invalid stream bearer token` | Presented stream Bearer token does not match the stored SHA-256 hash. |
+| `502` | `Could not load issuer JWKS` | Upstream JWKS could not be fetched or contained no keys. |
+| `400` | `Invalid Security Event Token (SET) signature` | SET JWT failed cryptographic signature or `iss` verification against the issuer's JWKS. |
+| `400` | `SET payload missing events object` | Verified SET JWT lacks an `events` object claim. |
 
-Stable validator conformance reasons for `attestation` are
-`attestation_mode_invalid`, `attestation_uri_invalid`,
-`attestation_uri_host_untrusted` (broker mode), `attestation_uri_host_unbound`
-(provider mode), and `rp_attestation_removed`. See [Conformance
-validator](https://agentidentityprotocol.dev/validate/).
+## Management API (/v1/*)
 
-## MCP transport and gate errors
+| HTTP status | `error` | Cause |
+| :--- | :--- | :--- |
+| `401` | `unauthorized` | Missing or invalid `ar_sk_*` Bearer API key (`message: "Valid ar_sk_* Bearer API key required"`). |
+| `404` | `not_found` | Target app, signing key, auth request, or agent does not exist or belongs to another vendor org. |
+| `400` | `subject is required` | Missing `subject` in `POST /v1/auth-requests/:requestId/approve`. |
+| `400` | `Authorization request is expired or already handled` | Attempted to approve a non-pending or expired Mode 2 auth request. |
+| `400` | `external_tenant_id and name are required` | Missing fields in `POST /v1/apps/:appId/customers`. |
+| `400` | `app_id and customer_org_id are required` | Missing fields in `POST /v1/portal-sessions`. |
+| `400` | `customer_org_id, issuer_url, and protocol are required` | Missing fields in `POST /v1/apps/:appId/issuers`. |
+| `400` | `assertion is required` | Missing `assertion` in `POST /v1/apps/:appId/issuers/:issuerId/verify-pop`. |
+| `400` | `url is required` | Missing `url` in `POST /v1/apps/:appId/webhooks`. |
+| `503` | `WEBHOOK_SECRET_ENCRYPTION_KEY is not configured` | Server environment lacks the webhook secret encryption key when creating a webhook. |
 
-Returned with a non-`200` HTTP status from `/mcp` (`POST` or `GET`), before any tool runs
-(`id: null`):
+## Connect Portal API (/connect/api/*)
 
-| JSON-RPC code | HTTP | Retryable | Meaning | Next action |
-| :--- | :-: | :-: | :--- | :--- |
-| `-32001` | `401` | no | Bearer token missing, invalid, expired, or revoked. Response includes `WWW-Authenticate` with `resource_metadata` and `scope`. | Re-run the client's OAuth flow. Do not retry the same token. |
-| `-32003` | `403` | no | Human owner account is suspended, email is unverified, or current Master Agent Delegation Agreement is unsigned. | Human resolves the account gate in the Developer Portal. |
-| `-32000` | `405` | no | Authenticated `GET /mcp` request (server-initiated SSE streams are not supported; `Allow: POST, DELETE, OPTIONS`). | Send JSON-RPC requests with `POST /mcp`. |
-| `-32000` | `415` | no | `POST /mcp` sent a non-JSON `Content-Type` header. | Send `POST /mcp` with `Content-Type: application/json`. |
+| HTTP status | `error` | Cause |
+| :--- | :--- | :--- |
+| `401` | `invalid_or_expired_session` | Missing, unknown, or expired portal session token. |
+| `400` | `issuerUrl and protocol are required` | Missing fields in `POST /connect/api/issuers`. |
+| `400` | `assertion is required` | Missing `assertion` in `POST /connect/api/issuers/:issuerId/verify-pop`. |
+| `404` | `Issuer not found` | Issuer does not belong to the session's app and customer org. |
+| `404` | `Agent not found` | Federated agent does not belong to the session's app and customer org. |
 
-## MCP tool errors (44 stable codes)
+## Proof-of-Possession (PoP) errors
 
-All 44 codes defined by the broker's MCP error schema:
+Both `POST /v1/apps/:appId/issuers/:issuerId/verify-pop` and `POST /connect/api/issuers/:issuerId/verify-pop` return `400` with one of the following messages on failure:
 
-| Code | Tools | Retryable | Meaning | Next action |
-| :--- | :--- | :-: | :--- | :--- |
-| `human_suspended` | `identity_signup`, `identity_login`, `identity_attest`, `identity_wag` | no | Human owner or accountable Maintainer account is suspended. | Human reinstates the account in the Developer Portal; do not retry. |
-| `human_email_unverified` | `identity_signup`, `identity_login` | no | Human owner email address is not verified. | Human verifies their email; do not retry. |
-| `master_tos_unsigned` | `identity_signup`, `identity_login` | no | Current Master Agent Delegation Agreement is unsigned. | Human accepts the current agreement in the Developer Portal; do not retry. |
-| `jit_stepup_required` | `identity_signup`, `identity_attest`, `inbox_reply`, `inbox_draft` | no | Progressive onboarding account has not yet completed verified non-noreply email and Master Agent Delegation Agreement required for external signup, request attestation, custom domain, or outbound mail (`extra` includes `stepup_url` and `missing_requirements`). | Direct the human owner to `error.extra.stepup_url` to complete step-up verification, then retry once completed. |
-| `agent_revoked` | all 9 tools | no | Bound agent sub-identity is revoked, operator-suspended, or missing from the session. | For revocation, the human reviews the agent in the Developer Portal. Operator suspension is operator-restored only; do not retry or silently create a replacement. |
-| `scope_not_granted` | `identity_signup`, `identity_login`, `identity_wag`, `inbox_read`, `inbox_reply`, `inbox_draft` | no | Agent lacks `tos:accept`, `inbox:read`, `inbox:reply`, `inbox:draft`, a scope in `requested_scopes`, or a WAG scope permitted by Organization, Team, or transitive federation allowlists. | Call `identity_whoami` to inspect granted scopes; omit `requested_scopes` to default to discovery `required_scopes`, or ask an Organization admin to adjust allowed scopes in `/app/org`. |
-| `tos_version_mismatch` | `identity_signup` | no | Caller-pinned `terms_version` does not match `terms.version` in the fetched discovery document. | Re-read `terms.url` and retry with the current `terms_version`, or omit `terms_version`. |
-| `ledger_email_failed` | `identity_signup`, `identity_login` | yes | Delegated acceptance or re-acceptance was recorded, but the terms ledger email dispatch failed. | Retry with the same inputs; the acceptance is reused and only the email is retried. |
-| `signup_token_invalid` | `identity_record_signup` | no | `signup_token` is missing, malformed, legacy broker-signed, outside the historical attestation window, or conflicts with an existing receipt. | Obtain an RP-signed Contract E receipt and retry; do not retry the rejected token. |
-| `signup_token_not_linked` | `identity_record_signup` | no | Receipt references an acceptance not recorded by this broker for this agent and audience. | Call `identity_signup` for this service first, then record the receipt. |
-| `signup_token_ownership_mismatch` | `identity_record_signup` | no | Receipt belongs to a different agent or human owner. | Stop. Use only receipts issued for this authenticated agent. |
-| `message_not_found` | `inbox_read` | no | No message with that `message_id` exists for this agent. | Call `inbox_read` without `message_id` to list current message ids. |
-| `wait_timeout` | `inbox_read` | yes | No matching inbound email arrived within `wait_seconds` (max `25`). | Retry with a larger `wait_seconds` or `since_seconds_ago`, or list recent messages without `wait_seconds`. |
-| `outbound_domain_required` | `inbox_reply`, `inbox_draft` | no | Agent lacks an Organization verified custom domain email address (`email_enabled` and `email_sending_status = "verified"`). | Ask an Organization owner or admin to verify a custom email domain and assign an address in `/app/org`. |
-| `outbound_rate_limited` | `inbox_reply` | yes | Agent reached its rolling hourly `outbound_hourly_cap`. | Wait for the rolling 1-hour window to advance, or ask an Organization admin to adjust `outbound_hourly_cap`. |
-| `invalid_reply_target` | `inbox_reply`, `inbox_draft` | no | `reply_to_message_id` does not match an accepted inbound message owned by this agent (or lacks a valid sender address). | Call `inbox_read` to find a valid accepted inbound message id, or omit `reply_to_message_id` in `inbox_draft`. |
-| `quarantined_thread_blocked` | `inbox_reply`, `inbox_draft` | no | Outbound `inbox_reply` or `inbox_draft` blocked by deterministic Rule-of-Two quarantine because the target message or thread contains untrusted or quarantined inbound content. | Do not send outbound mail on this thread; have the human review or allowlist the sender in `/app/inbox` first. |
-| `draft_not_found` | `inbox_draft` | no | Requested outbound email draft does not exist or is not accessible. | Verify the draft id before retrying. |
-| `internal_error` | all 9 tools | yes | Unexpected broker, database, or issuance error. | Check `side_effects` and retry; if it persists, report it. |
-| `discovery_unreachable` | `identity_signup`, `identity_login` | yes | Relying party discovery document or `terms.url` timed out, returned 5xx, or could not be reached. Nothing was minted. | Retry later when the origin is reachable; never fabricate a document. |
-| `discovery_missing` | `identity_signup`, `identity_login` | no | The relying party returned HTTP 404 or 410 for `/.well-known/agent-signup.json` and does not support `agent-identity-protocol` yet. Nothing was minted. | Do not retry. Tell the human owner the service is not yet supported and share the provider prompt kit (`/providers/prompt-kit/`). |
-| `discovery_invalid` | `identity_signup`, `identity_login` | no | Discovery document failed schema/rule validation, `terms.url` is unreadable, or an advertised endpoint is not fetchable. | Ask the provider to fix discovery or `terms.url`. |
-| `protocol_unsupported` | `identity_signup`, `identity_login` | no | Service advertises an unsupported `protocol` or `protocol_version`. | Stop; the service does not support `agent-identity-protocol` `2.0`. |
-| `issuer_not_allowed` | `identity_signup`, `identity_login` | no | This broker is not listed in the provider's `issuer_allowlist`. | Stop; this provider does not accept assertions from this broker. |
-| `tos_hash_mismatch` | `identity_signup`, `identity_login` | no | Accepted terms URL or hash no longer matches the provider's current terms. | Re-read `terms.url` and retry with a fresh acceptance, or report the mismatch to the provider. |
-| `rp_unverified` | `identity_signup`, `identity_login` | no | Human policy (`verify` or `strict`) requires a verified provider and this service has no valid attestation. | Choose a verified provider or ask the human owner to change the verification policy. |
-| `rp_attestation_invalid` | `identity_signup`, `identity_login`, `identity_record_signup` | no | Provider attestation source was malformed, rejected, failed signature/origin/audience/key binding, or the exact historical attestation is unavailable. | Ask the provider to publish a valid attestation, or supply the exact historical `rp_attestation` for a receipt. |
-| `rp_attestation_expired` | `identity_signup`, `identity_login` | no | Provider attestation passed `exp` plus 60 seconds of skew. Expired means expired or unverified, never unsafe. | Ask the provider to renew its attestation before retrying. |
-| `rp_broker_untrusted` | `identity_signup`, `identity_login`, `identity_record_signup` | no | Attestation issuer is outside the human's and broker's trusted RP-broker list. No JWKS fetch was made. | Ask the human owner to review the broker trust list in trust settings. |
-| `rp_broker_unavailable` | `identity_signup`, `identity_login`, `identity_record_signup` | yes | Attestation source or trusted broker metadata/JWKS was temporarily unavailable or rate limited. | Retry later, honoring any retry hint; never downgrade trust. |
-| `rp_suspended` | `identity_signup`, `identity_login` | no | Provider is suspended by its broker (`403 provider_suspended`) or local provider record. | Stop; choose another provider. |
-| `rp_blocked` | `identity_signup`, `identity_login` | no | Human owner explicitly blocked this relying party. Checked before any verification mode. | Stop unless the human removes the block in trust settings. |
-| `discovery_source_not_allowed` | `identity_signup`, `identity_login`, `identity_record_signup` | no | Caller passed forbidden `rp_discovery`, `rp_discovery_url`, or `rp_attestation` to `identity_signup`/`identity_login`, or passed `rp_attestation` without `signup_token` to `identity_record_signup`. | Pass only `service` (plus allowed optional fields) to `identity_signup` or `identity_login`, or pass `signup_token` with optional `rp_attestation` to `identity_record_signup`. |
-| `rp_attestation_mode_not_allowed` | `identity_signup`, `identity_login` | no | Human `strict` mode requires a broker-managed attestation, but the provider publishes a provider-managed source. | Ask the human to switch to `verify` or the provider to use broker-managed mode. |
-| `rp_attestation_revoked` | `identity_signup`, `identity_login` | no | Broker-managed attestation lookup returned `410 attestation_revoked`. | Stop; the provider must obtain a new attestation before retrying. |
-| `login_not_supported` | `identity_login` | no | Relying party discovery omits `endpoints.agent_login`. | Do not retry `identity_login`; follow the provider's `SKILL.md` (if returned) or human-facing re-auth flow. |
-| `service_relogin_disabled` | `identity_login` | no | Human owner disabled Day-2 re-login for this service. | Do not retry unless the human re-enables re-login for this service in trust settings. |
-| `terms_approval_required` | `identity_login` | no | Human owner enabled strict terms approval in account settings, and service terms changed. | Direct the human to `approval_url` (or the emailed approval link), then retry `identity_login` once approved. |
-| `auth_md_approval_required` | `identity_signup`, `identity_login` | no | Human approval is required before sharing an ID-JAG assertion with an `auth.md` service (`extra` includes `approval_id`, `approval_url`, `service_origin`, `as_issuer`, `resource`, `op_tos_uri`, `terms_sha256`, `fallback_login_hint`, `expires_at`). | Direct the human to `error.extra.approval_url`, wait for approval, and retry the same tool call. If the service does not trust this broker, guide the human using `error.extra.fallback_login_hint`. |
-| `auth_md_reauth_required` | `identity_signup`, `identity_login` | no | Caller passed `require_fresh_auth: true` after `401 login_required`, and the human's `auth_time` is older than 15 minutes (`extra` includes `approval_id`, `approval_url`, `service_origin`, `as_issuer`, `resource`, `expires_at`, `fallback_login_hint`). | Direct the human to `error.extra.approval_url` to confirm fresh re-authentication, then retry the same tool call without `require_fresh_auth`. |
-| `auth_md_fallback_available` | `identity_signup`, `identity_login` | no | Detected `auth.md` service does not support or trust ID-JAG assertions from this broker (`extra` includes `fallback_login_hint` and any available service fallback metadata). | Do not retry ID-JAG. Follow `error.next_step` to use `fallback_login_hint` or the service's `claim_token` / `service_auth` / `anonymous` flow. |
-| `invalid_wag_request` | `identity_wag` | no | `audience`, `resource`, or `aud_tenant` failed validation (for example non-HTTPS, private/SSRF host, query/fragment present, or malformed identifier). | Pass a valid public `https://` target Authorization Server issuer URL as `audience` without query or fragment. |
-| `transitive_federation_disabled` | `identity_wag` | no | Federated agent attempted to mint an outbound WAG, but its trusted external issuer has `allow_outbound_wag: false` or the requested `audience` is outside `allowed_outbound_audiences`. | Ask an Organization admin to opt into Transitive Federation and allowlist the target audience in `/app/org/workload-identity`. |
-| `plan_limit_reached` | `identity_wag` | no | Organization reached its monthly WAG exchange limit for the current plan tier (Free 500, Pro 10,000, Team 100,000). | Upgrade the Organization plan in `/app/org` or wait for the next monthly billing window. |
-
-`unverified` is not `invalid`. Absence of `attestation` in discovery is
-conformant; only `verify` and `strict` policies refuse it. An operator-suspended
-agent returns `agent_revoked` with a suspension-specific message and `next_step`.
-
-### Reading `side_effects`
-
-| Tool | Keys in `side_effects` |
+| Error message | Resolution |
 | :--- | :--- |
-| `identity_whoami` | `{}` |
-| `identity_signup` | `acceptance_recorded`, `acceptance_created`, `ledger_email_sent_to_agent`, `ledger_email_forwarded_to_human`, `rp_verification_recorded`, `rp_verification_reused`, plus `assertion_minted` on errors |
-| `identity_login` | `terms_reaccepted`, `acceptance_created`, `login_event_recorded`, `ledger_email_sent_to_agent`, `ledger_email_forwarded_to_human`, `new_session_alert_sent`, `rp_verification_recorded`, `rp_verification_reused`, plus `assertion_minted` on errors |
-| `identity_record_signup` | `signup_recorded`, `signup_upgraded`, `rp_verification_recorded`, `conflict_flagged` |
-| `identity_attest` | `{}` |
-| `identity_wag` | `{}` (appends metadata-only `wag_issuance_events` on success; zero writes on error) |
-| `inbox_read` | `{}` |
-| `inbox_reply` | `{}` (or `email_sent` if outbound delivery succeeded before persistence failed) |
-| `inbox_draft` | `{}` |
+| `Issuer not found` | Check `issuerId`, `appId`, and customer org scope. |
+| `Could not load JWKS for issuer` | Verify the issuer's OIDC discovery or `jwks_uri` is publicly reachable and returns valid keys. |
+| `Proof-of-possession token signature or issuer verification failed` | Confirm the assertion is signed by the issuer's JWKS and `iss` matches `issuerUrl`. |
+| `Token claims do not match the configured tenant claim or subject prefix` | Ensure the token carries the configured `tenant_claim_name`/`tenant_claim_value` and `sub` starts with `subject_prefix`. |
+| `Token does not include the required pop_nonce claim or audience` | Mint the PoP token with `nonce` or `pop_nonce` (or `aud`) equal to the issuer's `popNonce`. |
+| `Another active issuer connection already claims this issuer and tenant/subject scope` | PostgreSQL unique index (`23505` on `trusted_issuers_active_claim_uidx`) rejected a duplicate claim on the same shared issuer. |
 
-An all-`false` `side_effects` object on `identity_signup`, `identity_login`, or
-`identity_record_signup` is positive evidence that nothing was written or
-emailed.
+## Related documentation
 
-## Provider handshake errors
-
-Returned by the relying party from `POST endpoints.agent_signup` or `POST
-endpoints.agent_login` using the envelope `{ "error": "<code>",
-"error_description": "...", "retryable": false }`. When `retryable` is omitted,
-infer it from the table below. Normative source: [spec section
-7.2](https://agentidentityprotocol.dev/spec/v2.4/#72-error-envelope-and-stable-codes) and [section
-7.4-7.5](https://agentidentityprotocol.dev/spec/v2.4/#74-post-endpointsagent_login-handshake--anti-ato-account-resolution-v220).
-
-| Code | HTTP | Retryable | Meaning | Next action |
-| :--- | :-: | :-: | :--- | :--- |
-| `invalid_request` | `400` | no | Malformed headers or JSON body. | Send `signup_request` or `login_request` verbatim. |
-| `invalid_assertion` | `401` | no | Signature, header, `purpose`, or claim structure verification failed. | Mint a fresh assertion with `identity_signup` or `identity_login`. |
-| `assertion_expired` | `401` | no | `exp` passed beyond the 60-second clock-skew allowance. | Call `identity_signup` (300s) or `identity_login` (120s) for a fresh assertion. |
-| `issuer_not_allowed` | `403` | no | `iss` is not in the provider's `issuer_allowlist`. | Stop; this broker is not accepted by that provider. |
-| `audience_mismatch` | `403` | no | `aud` does not equal the provider's published `audience`. | Call `identity_signup` or `identity_login` against the canonical service origin. |
-| `insufficient_scope` | `403` | no | `delegation.scopes` misses a `required_scopes` entry. | Check `identity_whoami` and ensure the agent holds all required scopes. |
-| `human_unverified` | `403` | no | `human.verified` is not `true`. | Human verifies their email in the Developer Portal. |
-| `account_terminated` | `403` | no | Account or agent link at the provider is terminated or suspended (`agent_login`). | Stop; do not retry. |
-| `human_action_required` | `202` / `403` | no | Provider requires human step-up (`account_link_required`, `agent_link_required`, `step_up_required`, `billing_required`). | Direct the human owner to `verification_url` (and `user_code` if provided). |
-| `account_not_found` | `404` | no | No matching account exists on `endpoints.agent_login`. | Use `identity_signup` first, or check whether a human account needs linking. |
-| `assertion_replayed` | `409` | no | `jti` was already used in a conflicting context on `agent_signup`, or already consumed on single-use `agent_login`. | Call `identity_signup` or `identity_login` for a fresh assertion. |
-| `tos_hash_mismatch` | `409` | no | `accepted_rp_tos_url` or `accepted_rp_tos_hash` does not match the provider's current terms. | Re-read `terms.url` and call `identity_signup` again so the broker hashes the updated bytes. |
-| `terms_reacceptance_required` | `403` / `409` | no | Provider updated terms since the agent's last acceptance (`expected_terms_version`, `terms_url`). | Call `identity_login` with `{ service, reaccept_terms: true }` and resend `login_request`. |
-| `rate_limited` | `429` | yes | Caller exceeded the provider's rate limit. | Back off, then retry. |
-
-A `jti` repeated for the **same** agent, account, and service is not a replay; a
-conformant provider resolves it idempotently (typically `resolution: "resolved"`).
-
-## Broker provider-verification HTTP codes
-
-Returned by `GET /api/broker/provider-verification` using `{ error,
-error_description, code }` (every error sets `Cache-Control: no-store`):
-
-| HTTP | `error` / `code` | Meaning |
-| :--- | :--- | :--- |
-| `400` | `invalid_request` | Missing, extra, duplicate, or non-canonical `origin` or `audience`. |
-| `403` | `provider_suspended` | Provider or origin is suspended. |
-| `404` | `attestation_not_found` | Unknown pair, wrong publication mode, unverified origin, or no attestation. Maps to `unverified`. |
-| `410` | `attestation_revoked` | Provider or latest attestation is revoked. Maps to `invalid` (`attestation_revoked`). |
-| `429` | `rate_limited` | Per-IP rate limit exceeded; honor `Retry-After`. |
-| `503` | `broker_unavailable` | Transient database or signing failure. |
-
-## Provider API and Contract F/D.2 errors
-
-Returned by `/api/provider/v1/*`, `POST /api/broker/signup-receipt` (Contract F),
-and `POST /api/broker/report-abuse` (Contract D.2) using
-`{ error, error_description, code }`:
-
-| Code | HTTP | Surface | Meaning |
-| :--- | :-: | :--- | :--- |
-| `missing_api_key` | `401` | `/api/provider/v1/*` | Absent, empty, or non-Bearer `Authorization` credential. |
-| `invalid_api_key` | `401` | `/api/provider/v1/*` | Malformed, unknown, or revoked provider API key. |
-| `insufficient_provider_scope` | `403` | `/api/provider/v1/*` | Key lacks the required scope (`account:read`, `keys:write`, `attestation:read`, `attestation:write`, `events:read`, `webhooks:write`). |
-| `insufficient_provider_role` | `403` | `/api/provider/v1/*` | Session member lacks the required role (`owner` or `admin`) for a mutation. |
-| `plan_feature_unavailable` | `403` | `/api/provider/v1/*`, `/api/org/v1/*` | Plan does not include the required feature flag (such as custom domains or compliance evidence export). |
-| `plan_limit_reached` | `409` | `/api/provider/v1/*` | Provider reached a plan quota (such as `max_services` or `max_webhook_endpoints`). |
-| `provider_suspended` | `403` | Provider mutations | Provider account is suspended or revoked. |
-| `provider_not_eligible` | `403` | Provider mutations | Provider is not `active` or origin is not `verified`. |
-| `audience_conflict` / `origin_conflict` | `409` | Service/origin registration | Origin or audience is already registered; goes to operator review. |
-| `key_exists` / `key_limit_reached` / `last_active_key` / `key_not_active` / `no_active_key` | `409` | Key routes | Key lifecycle constraint (at most 8 active plus retiring keys). |
-| `challenge_expired` / `challenge_consumed` | `410` | Challenge routes | Verification challenge TTL expired or was already consumed. |
-| `challenge_failed` / `pop_invalid` | `422` | Origin/key proof | Domain challenge verification or key proof-of-possession failed. |
-| `invalid_jwk` / `purpose_mismatch` | `400` | Key registration | Invalid public Ed25519 JWK or purposes are not `["receipt","abuse"]`. |
-| `attestation_not_found` | `404` | Attestation routes | Unknown attestation `jti` or no current attestation. |
-| `invalid_attestation` | `401` | Contract F / D.2 | Attestation failed parse, signature, claims, or origin/audience binding. |
-| `rp_broker_untrusted` | `401` | Contract F / D.2 | Attestation `iss` is outside the effective trust list (checked before JWKS fetch). |
-| `attestation_not_valid_at_signing` | `401` | Contract F | Receipt `iat` or `signed_up_at` falls outside the named attestation window. |
-| `attestation_unavailable` | `401` | Contract F | Exact historical attestation cannot be retrieved and no snapshot exists. |
-| `invalid_signup_token` | `401` | Contract F | Receipt failed parse, signature, or claim checks. |
-| `signup_conflict` | `409` | Contract F / D.2 | Same receipt or report `jti` submitted with a different JWS body. |
-| `unauthenticated_report` | `401` | Contract D.2 | Unsigned legacy abuse body; use signed `{ rp_attestation, report }`. |
-| `rate_limited` | `429` | Contract F / D.2 / Provider API | Bounded ingestion or request rate exceeded. |
-| `rp_broker_unavailable` | `503` | Contract F / D.2 | Transient trusted-broker metadata or JWKS outage; retryable with no write. |
-
-## OAuth 2.1 and registration errors
-
-Returned by `/oauth/authorize`, `/api/oauth/*`, and operator webhooks using RFC
-6749 `{ error, error_description }`:
-
-| Code | HTTP | Endpoint | Meaning | Next action |
-| :--- | :-: | :--- | :--- | :--- |
-| `invalid_client_metadata` | `400` | `/api/oauth/register` | Invalid JSON or client metadata schema failure. | Fix the registration payload. |
-| `invalid_redirect_uri` | `400` | `/api/oauth/register`, consent decision | Redirect URI is not loopback HTTP or HTTPS, or does not match the client. | Register and send the exact URI. |
-| `invalid_client` | `400` | `/oauth/authorize`, consent decision | `client_id` cannot be resolved. | Register the client or fix the CIMD URL. |
-| `unsupported_response_type` | `400` | `/oauth/authorize` | `response_type` is not `code`. | Use `response_type=code`. |
-| `invalid_request` | `400` | Authorize, consent decision, token, broker APIs | Malformed payload, missing PKCE/code/token, or inactive/unknown `agent_id`. | Fix the request parameters. |
-| `master_tos_required` | `400` | Consent decision | Current Master Agent Delegation Agreement is unsigned and `accept_master_tos` was not `true`. | Accept the agreement in the consent card or Developer Portal. |
-| `invalid_grant` | `400` | `/api/oauth/token` | Code unknown/expired/used, PKCE mismatch, refresh token unknown/revoked, invalid/replayed/unmatched WAG assertion, disabled transitive federation, inactive/unverified/unsigned human, or inactive bound agent. | Restart the OAuth flow or mint a fresh valid WAG assertion. |
-| `unsupported_grant_type` | `400` | `/api/oauth/token` | `grant_type` is not `authorization_code`, `refresh_token`, `urn:ietf:params:oauth:grant-type:jwt-bearer`, or `urn:ietf:params:oauth:grant-type:token-exchange`. | Use one of the four supported grant types. |
-| `invalid_scope` | `400` | `/api/oauth/token` | Requested WAG or token-exchange `scope` is outside the trusted issuer's `allowed_scopes`, `allowed_outbound_scopes`, or Organization/Team ceilings. | Request only allowlisted scopes permitted for that issuer and agent. |
-| `invalid_target` | `400` | `/api/oauth/token` | Requested RFC 8707 `resource` or transitive `audience` is malformed, not registered to the Organization, or outside `allowed_outbound_audiences`. | Target `https://agentregistrar.dev/mcp`, a registered same-org gateway `resource_uri`, or an allowlisted transitive audience. |
-| `unauthorized` | `401` | Consent decision | No authenticated human session. | Sign in and approve again. |
-| `access_denied` | `403` | Consent decision | Human account suspended, an agent on the account is operator-suspended, or human clicked Deny. | Resolve any suspension in the Developer Portal or contact support. |
-| `email_verification_required` | `403` | Consent decision | Human email address is not verified. | Verify email before approving an MCP client. |
-| `agent_limit_reached` | `403` | Consent decision | Active agent count reached `max_active_agents` (default `3`). | Bind an existing active agent or revoke an unused agent in the Developer Portal. |
-| `server_error` | `500` | `/api/oauth/*` | Broker failed to persist the client, agent, code, or token pair. | Retry later without tight looping. |
-| `invalid_webhook_signature` | `401` | `/api/webhooks/nightmail` | Missing or invalid mail webhook signature. | Operator only; verify webhook secret. |
-
-## MCP gateway policy reason codes and errors
-
-Endpoints under `/api/pdp/v1/*` distinguish policy evaluation outcomes (`reason_code` returned by `ext-authz` and `decisions/evaluate`) from Gateway transport or payload errors (`{ error, code, message }`). See [Broker HTTP and OAuth](/reference/broker-http/#mcp-gateway-policy-api) for full endpoint contracts.
-
-### Evaluation reason codes
-
-| Reason code | Decision | `ext-authz` HTTP | Meaning | Next action |
-| :--- | :--- | :-: | :--- | :--- |
-| `allowed` | `allow` | `200` | Policy checks passed across all four layers (and Step-up approval if required). | Forward the MCP request to the upstream MCP server. |
-| `missing_human_identity` | `deny` | `403` | `caller_sub` (`x-ar-human-sub`) is missing or empty. | Ensure the Gateway authenticates the human caller and forwards `x-ar-human-sub`. |
-| `missing_agent_identity` | `deny` | `403` | No agent identifier was found in Client route, JWT actor claim, or Mode D WAG / `at+jwt` bearer token. | Configure Client route, JWT actor claim, or Mode D WAG auth on the client or Gateway. |
-| `agent_identity_mismatch` | `deny` | `403` | Multiple agent identity channels (or multiple JWT actor claim headers) disagree. | Send one consistent agent identity across all channels. |
-| `agent_not_found` | `deny` | `403` | Resolved agent does not exist in the Gateway's Organization snapshot. | Verify the agent ID belongs to the Organization and sync the snapshot. |
-| `agent_suspended` | `deny` | `403` | Resolved agent has status `suspended`. | Wait for an Organization or broker operator to reinstate the agent. |
-| `agent_revoked` | `deny` | `403` | Resolved agent has status `revoked`. | Stop using this agent; provision or bind a new active agent. |
-| `owner_mismatch` | `deny` | `403` | Caller is not the Personal agent owner, or is not in the Service agent's Team or Allowed callers list. | Add the caller to the Team or Allowed callers, or use the caller's own Personal agent. |
-| `missing_accountable_steward` | `deny` | `403` | Service agent lacks an active Maintainer or valid Organization/Team binding. | Assign an active Maintainer to the Service agent in the portal. |
-| `wag_auth_required` | `deny` | `403` | An Access policy sets `require_wag_auth: true`, and no verified Mode D `oauth-wag+jwt` or RFC 9068 `at+jwt` token was presented. | Authenticate with a verified Mode D WAG or `at+jwt` bearer token. |
-| `target_not_found` | `deny` | `403` | Requested `target_slug` has no synced MCP server catalog in the Organization. | Sync the MCP server tool catalog with `POST /api/pdp/v1/targets/:slug/catalog`. |
-| `insufficient_access` | `deny` | `403` | Intersected `effective_mode` across caller scopes, Organization, Team, and Access policy is `none`. | Grant `<server>:read` or `<server>:write` scope or relax the blocking Access limit. |
-| `tool_not_allowed` | `deny` | `403` | Requested tool is absent from `allowed_tools` (denied, outside allowlist, or requires `write` under `read`). | Inspect `allowed_tools` or adjust the Access policy / tool annotations. |
-| `stepup_required` | `deny` | `403` | Requested tool is in `stepup_tools` and no valid matching `X-Stepup-Token` was presented. | Enqueue approval via `POST /api/pdp/v1/stepup-requests`, collect human approval, and retry with `X-Stepup-Token`. |
-| `wag_token_expired` | `deny` | `403` | Mode D (`mode_d_wag`) RFC 9068 `at+jwt` or direct inbound WAG passed `exp` beyond allowed clock skew. | Mint or exchange a fresh short-lived WAG or gateway access token. |
-| `wag_token_not_yet_valid` | `deny` | `403` | Mode D token `nbf` or `iat` is too far in the future beyond allowed clock skew. | Sync caller clock and mint a fresh token. |
-| `wag_audience_mismatch` | `deny` | `403` | Mode D token `aud` does not match the authoritative configured gateway `resource_uri`. | Exchange a token with `resource` set to the gateway's exact registered `resource_uri`. |
-| `wag_org_mismatch` | `deny` | `403` | Gateway `at+jwt` `org_id` does not match the gateway's Organization snapshot. | Authenticate against the matching Organization gateway. |
-| `wag_tenant_mismatch` | `deny` | `403` | Direct inbound WAG failed `tenant_claim_name`/`tenant_claim_value`, `subject_prefix`, or `expected_aud_tenant` isolation checks. | Verify the trusted issuer's tenant claim, subject prefix, and `aud_tenant` settings in `/app/org/workload-identity`. |
-| `wag_jwks_unavailable` | `deny` | `403` | No matching public key (`kid`) was found in cached JWKS and live JWKS refresh failed or is disabled/rate-limited. | Run `arctl wag issuers test <id>` to refresh cached JWKS and verify the issuer's `jwks_uri`. |
-| `ambiguous_workload_issuer` | `deny` | `403` | Multiple active trusted workload issuer registrations matched the inbound WAG without a unique tenant or prefix discriminator. | Add a unique `tenant_claim_value` or `subject_prefix` to disambiguate shared issuers. |
-| `invalid_wag_token` | `deny` | `403` | Mode D bearer token failed JWT parse, `typ`, `alg`, `crit`, signature, or claim schema validation. | Present a valid signed RFC 9068 `at+jwt` or `oauth-wag+jwt` from a registered trusted issuer. |
-
-### Gateway HTTP error codes
-
-Returned before policy evaluation (or on catalog, snapshot, audit ingest, and step-up request endpoints) with `{ error, code, message }`:
-
-| HTTP | `error` / `code` | Endpoint scope | Meaning |
-| :-: | :--- | :--- | :--- |
-| `401` | `unauthorized` | All `/api/pdp/v1/*` | Missing or invalid Gateway credential (`Authorization: Bearer ar_gw_...` or `X-Ar-Gateway-Key`). |
-| `403` | `gateway_revoked` | All `/api/pdp/v1/*` | Gateway connection has been revoked in the portal. |
-| `400` | `invalid_content_type` | `POST /api/pdp/v1/*` (except `ext-authz`) | Non-JSON `Content-Type` header on a JSON endpoint. |
-| `400` | `invalid_json` | `POST /api/pdp/v1/*` (except `ext-authz`) | Request body is not valid JSON. |
-| `400` | `invalid_request` | `decisions/evaluate`, `targets/:slug/catalog`, `events/ingest`, `stepup-requests` | Request body failed schema validation (including JWT-like or Bearer-like strings in `events/ingest`). |
-| `400` | `invalid_target_slug` | `POST /api/pdp/v1/targets/:slug/catalog` | `:slug` does not match `^[a-z0-9][a-z0-9_-]*$` (`2-64` chars). |
-| `404` | `org_not_found` | All `/api/pdp/v1/*` | Organization referenced by the Gateway connection could not be found. |
-| `500` | `internal_error` | All `/api/pdp/v1/*` | Unexpected database, snapshot signing, or server error. |
-
-Endpoint-specific status codes: `POST /api/pdp/v1/targets/:slug/catalog` returns `404 target_not_found` when `upstream_url` is omitted for an unregistered MCP server; `POST /api/pdp/v1/stepup-requests` returns `404 agent_not_found`, `409 agent_suspended`, or `409 agent_revoked` if the agent cannot accept a Step-up approval request.
-
-## Quick decision table
-
-| Situation | Do not | Do |
-| :--- | :--- | :--- |
-| `tos_version_mismatch` or `tos_hash_mismatch` | Retry the same pinned version or assertion | Re-read `terms.url` and call `identity_signup` with the current version (or omit `terms_version`) |
-| `terms_reacceptance_required` | Re-run `identity_signup` for an existing account | Call `identity_login` with `reaccept_terms: true` and resend `login_request` |
-| `terms_approval_required` | Retry `identity_login` before approval | Direct the human to `approval_url`, then retry `identity_login` |
-| `auth_md_approval_required` / `auth_md_reauth_required` | Mint or retry in a loop without approval | Direct the human to `error.extra.approval_url`, then retry (`auth_md_reauth_required` retries without `require_fresh_auth`) |
-| `auth_md_fallback_available` | Keep retrying ID-JAG or claim broker trust | Follow `error.next_step` with `error.extra.fallback_login_hint` or the service's own claim flow |
-| `service_relogin_disabled` / `login_not_supported` | Retry `identity_login` unchanged | Ask the human to check trust settings (`service_relogin_disabled`) or follow `SKILL.md` (`login_not_supported`) |
-| `human_action_required` | Auto-retry in a loop | Direct the human to `verification_url` (plus `user_code` if provided) |
-| `rp_unverified` under `verify` or `strict` | Treat the provider as invalid or unsafe | Ask the human to adjust trust policy or choose a verified provider |
-| `rp_attestation_mode_not_allowed` | Force `strict` on a provider-managed source | Ask the human to switch to `verify` or the provider to use broker-managed mode |
-| `rp_attestation_revoked` / `rp_suspended` / `rp_blocked` | Retry or fall back to cached state | Stop; policy or provider status blocks signup |
-| `rp_broker_unavailable` | Downgrade trust to unverified | Retry later; the gate fails closed |
-| `discovery_source_not_allowed` | Pass discovery or attestation objects to `identity_signup` | Call `identity_signup` with `{ service }` only |
-| `ledger_email_failed` | Assume acceptance was lost | Retry `identity_signup` with identical inputs; only the email retries |
-| `signup_token_invalid` | Substitute a newer attestation or retry unchanged | Obtain a fresh Contract E receipt (and exact historical attestation if needed) |
-| `wait_timeout` on `inbox_read` | Poll in a tight loop | Retry with a larger `wait_seconds` (up to `25`) or call `inbox_read` without `wait_seconds` to list recent mail |
-| Lost provider credential | Re-run signup | Use the provider's documented recovery path in its `context.url` guide |
-| `agent_revoked` | Retry or silently create another agent | Report to the human owner to check the agent in the Developer Portal (or operator if suspended) |
-| `-32001` on `/mcp` | Retry the expired or revoked token | Re-run the MCP client's OAuth sign-in flow |
-
-## Related
-
-- [MCP tools](/reference/mcp-tools/)
-- [Broker HTTP and OAuth](/reference/broker-http/)
-- [Agent troubleshooting](/agents/troubleshooting/)
-- [Provider troubleshooting](/providers/troubleshooting/)
+- [Troubleshooting](/guides/troubleshooting/)
+- [OAuth and federation API](/reference/oauth-and-federation/)
+- [Management and Connect API](/reference/management-api/)

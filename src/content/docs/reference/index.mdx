@@ -1,32 +1,35 @@
 ---
 title: Reference
-description: Reference for the nine MCP tools, broker HTTP and OAuth endpoints, PDP sidecar wire protocol, error codes, and glossary.
+description: Lookup reference for Agent Registrar v4 OAuth endpoints, Management and Connect APIs, at+jwt claims, error codes, and glossary.
 audience: both
-verifiedAgainst: "spec v2.4.0, mcp 1.4.0, draft-carleton-workload-authz-grant-02, 2026-12-08"
 sidebar:
+  label: Overview
   order: 1
 ---
 
-The reference pages hold the stable lookup material: tool names and schemas, broker HTTP and OAuth endpoints, PDP and sidecar wire protocols, error envelopes, and the glossary that other pages reuse. Behavior pages link here instead of restating the tables.
+The reference pages provide exact lookup specifications for Agent Registrar v4 protocol endpoints, Management and Connect APIs, normalized `at+jwt` claims, error responses, and canonical terminology.
 
 ## What this section covers
 
 | Page | Use it for |
 | :--- | :--- |
-| [MCP tools](/reference/mcp-tools/) | All nine MCP tools: input and output schemas, annotations, side effects, retry rules, errors, and static MCP resources. |
-| [Broker HTTP and OAuth](/reference/broker-http/) | Metadata, JWKS, the `/mcp` transport, dynamic registration, OAuth 2.1 consent with agent binding, token exchange, provider verification, abuse reports, signup receipts, Provider API v1, and `/api/pdp/v1/*` endpoints. |
-| [PDP and sidecar protocol](/reference/pdp-and-sidecar-protocol/) | Signed policy snapshots (`ar-pdp-snapshot+jwt`), WAG (`oauth-wag+jwt`) and RFC 9068 `at+jwt` tokens, `X-Stepup-Token`, `act.sub` (RFC 8693), SQL/argument rule schemas, and Envoy `ext_authz` gRPC/HTTP contracts. |
-| [Error codes](/reference/error-codes/) | Canonical error catalog across discovery validation, MCP transport, MCP tool codes, provider HTTP, broker APIs, and OAuth. |
-| [Glossary](/reference/glossary/) | One canonical definition per term, with a link to the page that owns the detail. |
+| [OAuth and federation API](/reference/oauth-and-federation/) | Discovery metadata, `jwks.json`, `auth.md`, Mode 2 `/oauth/authorize` and `/oauth/register`, `/oauth/token` grants, RFC 7662 `/oauth/introspect`, and Push CAEP/SSF `/caep/:issuerId/events`. |
+| [Management and Connect API](/reference/management-api/) | Vendor `/v1/*` endpoints authenticated with `ar_sk_*` keys and customer `/connect/api/*` endpoints scoped to portal sessions. |
+| [Token contract (at+jwt)](/reference/token-contract/) | RFC 9068 protected header, standard and federation claims, `principal_key` format, TTL bounds, and offline `ES256` verification rules. |
+| [Error codes](/reference/error-codes/) | Canonical HTTP status codes, OAuth error strings, anti-oracle responses, CAEP errors, API validation errors, and PoP verification errors. |
+| [Glossary](/reference/glossary/) | Canonical definitions for Agent Registrar v4 concepts, protocols, and platform resources. |
 
-## Protocol reference
+## Host and authentication model
 
-The field-level protocol reference lives at [agentidentityprotocol.dev](https://agentidentityprotocol.dev/):
+Protocol endpoints resolve an application via dual-host routing -- either the default issuer path `https://auth.agentregistrar.dev/a/:slug` or an active custom domain `https://<customHostname>`:
 
-- [Discovery fields](https://agentidentityprotocol.dev/spec/v2.4/#5-discovery-document-reference-identity-only) - the `agent-signup.json` document field by field.
-- [Assertion and handshake rules](https://agentidentityprotocol.dev/spec/v2.4/#7-assertion-agent_signup-and-agent_login-handshakes) - the Contract A claim rules and the relying-party checks.
-- [Receipt and context](https://agentidentityprotocol.dev/spec/v2.4/#11-contract-e-identity-facts--the-context-pointer) - Contract E, the context pointer, and credential handoff.
+- **Public protocol discovery and OAuth flows:** `GET /.well-known/oauth-authorization-server`, `GET /.well-known/openid-configuration`, `GET /.well-known/jwks.json`, `GET /auth.md`, `GET /oauth/authorize`, `POST /oauth/register`, and `POST /oauth/token` require no vendor API key.
+- **Authenticated vendor endpoints:** `/v1/*` and `POST /oauth/introspect` require `Authorization: Bearer ar_sk_*` belonging to the target application's vendor organization.
+- **Connect Portal session API:** `/connect/api/*` requires a portal session token via `x-portal-token`, `Authorization: Bearer <token>`, or `?token=<token>`.
+- **Push CAEP/SSF receiver:** `POST /caep/:issuerId/events` authenticates incoming Security Event Tokens (SETs) against the issuer's JWKS and an optional stream Bearer secret.
 
-## Primary next step
+## Next steps
 
-The normative contract is at [agentidentityprotocol.dev](https://agentidentityprotocol.dev/). For onboarding, start at [Start here](/start/), or see [MCP access and teams](/mcp-gateways/) for customer-side routing and policy enforcement.
+- New to Agent Registrar v4? Start with [Quickstart](/start/quickstart/) or [How it works](/start/how-it-works/).
+- Integrating offline verification into an MCP server? See [WAG SDK](/guides/wag-sdk/) and [Framework examples](/guides/framework-examples/).
+- Reviewing security guarantees and plan tiers? Read [Trust and limits](/start/trust-and-limits/).

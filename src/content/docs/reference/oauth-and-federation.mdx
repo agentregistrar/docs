@@ -1,0 +1,223 @@
+---
+title: OAuth and federation API
+description: Complete endpoint reference for discovery, JWKS, auth.md, OAuth 2.1 authorization, DCR, token exchange, introspection, and CAEP.
+audience: both
+sidebar:
+  order: 2
+---
+
+Agent Registrar v4 serves RFC-compliant OAuth 2.1, OpenID Connect, Dynamic Client Registration (DCR), RFC 7523 `jwt-bearer` federation exchange, RFC 7662 token introspection, and Push CAEP/SSF event ingestion.
+
+## Dual-host protocol routing
+
+Every application is reachable at two base prefixes, and `CORS` preflight (`OPTIONS *`) is enabled on all protocol endpoints:
+
+- Default path-based issuer: `https://auth.agentregistrar.dev/a/:slug`
+- Custom domain (Pro tier and above): `https://<customHostname>`
+
+For example, the token endpoint is `https://auth.agentregistrar.dev/a/acme-mcp/oauth/token` on the default host or `https://agent-auth.acme.com/oauth/token` on a custom domain.
+
+An additional health endpoint is served on the API origin:
+
+```text
+GET /healthz -> 200 OK
+{ "ok": true, "service": "agentregistrar-api", "version": "4.0.0" }
+```
+
+## Discovery and metadata endpoints
+
+### GET /.well-known/oauth-authorization-server
+
+### GET /.well-known/openid-configuration
+
+Both endpoints return the same RFC 8414 / OIDC authorization server metadata JSON with `Cache-Control: public, max-age=300`. Requesting `GET /a/:slug` without a subpath also serves this document.
+
+```json
+{
+  "issuer": "https://auth.agentregistrar.dev/a/acme-mcp",
+  "authorization_endpoint": "https://auth.agentregistrar.dev/a/acme-mcp/oauth/authorize",
+  "token_endpoint": "https://auth.agentregistrar.dev/a/acme-mcp/oauth/token",
+  "registration_endpoint": "https://auth.agentregistrar.dev/a/acme-mcp/oauth/register",
+  "introspection_endpoint": "https://auth.agentregistrar.dev/a/acme-mcp/oauth/introspect",
+  "jwks_uri": "https://auth.agentregistrar.dev/a/acme-mcp/.well-known/jwks.json",
+  "response_types_supported": ["code"],
+  "grant_types_supported": [
+    "authorization_code",
+    "refresh_token",
+    "urn:ietf:params:oauth:grant-type:jwt-bearer"
+  ],
+  "code_challenge_methods_supported": ["S256"],
+  "token_endpoint_auth_methods_supported": ["none"],
+  "scopes_supported": ["openid", "profile", "email", "mcp:read", "mcp:write"],
+  "subject_types_supported": ["public"],
+  "id_token_signing_alg_values_supported": ["ES256"],
+  "client_id_metadata_document_supported": true,
+  "resource_indicators_supported": true
+}
+```
+
+### GET /.well-known/jwks.json
+
+Returns the application's public `ES256` (P-256) JSON Web Key Set (`{ "keys": [...] }`) with `Cache-Control: public, max-age=60`. Includes both `active` keys and `retired` keys within their 24-hour overlap window; excludes `revoked` keys and private key parameters (`d`).
+
+### GET /auth.md
+
+Returns machine-readable Markdown onboarding instructions for autonomous agents and MCP clients with:
+
+- `Content-Type: text/markdown; charset=utf-8`
+- `Cache-Control: public, max-age=300`
+- `Access-Control-Allow-Origin: *`
+
+## Mode 2 human OAuth endpoints
+
+### POST /oauth/register
+
+Dynamic Client Registration (RFC 7591) for public MCP clients. Accepts a JSON body:
+
+| Field | Type | Required | Constraints |
+| :--- | :--- | :--- | :--- |
+| `redirect_uris` | `string[]` | Yes | `1` to `16` URIs. Must be `https://` with no URL fragment, or `http://`/`https://` on loopback (`127.0.0.1`, `localhost`, `[::1]`, `::1`). |
+| `client_name` | `string` | No | Trimmed to max `120` characters. Defaults to `"MCP Client"`. |
+
+Returns `201 Created`:
+
+```json
+{
+  "client_id": "dcr_...",
+  "client_name": "Cursor MCP",
+  "redirect_uris": ["http://127.0.0.1:49152/callback"],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none",
+  "client_id_issued_at": 1766169367
+}
+```
+
+### GET /oauth/authorize
+
+Starts a Mode 2 human OAuth 2.1 + PKCE authorization flow and redirects the browser to the vendor's `login_handoff_url`.
+
+| Query parameter | Required | Notes |
+| :--- | :--- | :--- |
+| `response_type` | Yes | Must be `code`. |
+| `client_id` | Yes | Either a `dcr_*` ID from `/oauth/register` or an `https://` CIMD URL (fetched with 5s timeout / 32 KB cap and cached for 1 hour). |
+| `redirect_uri` | Yes | Must match a registered redirect URI (loopback port differences allowed per RFC 8252). |
+| `code_challenge` | Yes | PKCE `S256` challenge, minimum `43` characters. |
+| `code_challenge_method` | Yes | Must be `S256`. |
+| `resource` | No | RFC 8707 target resource URI. Defaults to the app's first configured resource URI or canonical issuer URL. |
+| `scope` | No | Space-delimited list of requested scopes. |
+| `state` | No | Opaque client state echoed back on the final redirect. |
+
+On success, returns `302 Found` to `<login_handoff_url>?request_id=<id>`. Authorization requests expire after `10` minutes. Your login handoff handler approves or denies the request via [Management and Connect API](/reference/management-api/).
+
+## Token endpoint
+
+`POST /oauth/token` accepts either `application/x-www-form-urlencoded` or `application/json`.
+
+### Mode 1: grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer
+
+Exchanges an external signed assertion (WAG, Claude Tag, GitHub Actions OIDC, Bailiff, or enterprise `ID-JAG`) for a normalized `at+jwt`.
+
+| Parameter | Required | Notes |
+| :--- | :--- | :--- |
+| `grant_type` | Yes | `urn:ietf:params:oauth:grant-type:jwt-bearer` |
+| `assertion` | Yes | Signed JWT from an active trusted issuer (`<= 16,384` chars). |
+| `scope` | No | Space-delimited requested scopes, intersected with the issuer's `allowed_scopes` and mapped role rules. |
+| `resource` | No | RFC 8707 resource URI overriding the default `aud` claim. |
+
+Returns `200 OK`:
+
+```json
+{
+  "access_token": "eyJ...",
+  "token_type": "Bearer",
+  "expires_in": 300,
+  "issued_token_type": "urn:ietf:params:oauth:token-type:access_token",
+  "scope": "mcp:read"
+}
+```
+
+If an Exchange Webhook is configured on the application, Agent Registrar sends a signed `POST` (3s timeout, 8 KB response cap) before minting the `at+jwt` so your backend can deny (`allow: false` or non-2xx status) or customize `roles`, `workspaces`, `scope`, and `custom_claims`.
+
+### Mode 2: grant_type=authorization_code
+
+Exchanges a single-use authorization code (`arc_*`) approved via Vendor Login Handoff.
+
+| Parameter | Required | Notes |
+| :--- | :--- | :--- |
+| `grant_type` | Yes | `authorization_code` |
+| `code` | Yes | Authorization code returned to `redirect_uri`. |
+| `redirect_uri` | Yes | Must match the `redirect_uri` from `/oauth/authorize`. |
+| `code_verifier` | Yes | PKCE verifier whose SHA-256 base64url digest matches `code_challenge`. |
+| `client_id` | No | If provided, must match the `client_id` that initiated the request. |
+
+Returns `200 OK`:
+
+```json
+{
+  "access_token": "eyJ...",
+  "token_type": "Bearer",
+  "expires_in": 300,
+  "refresh_token": "arr_...",
+  "scope": "mcp:read mcp:write"
+}
+```
+
+### Mode 2: grant_type=refresh_token
+
+Rotates an active refresh token (`arr_*`, 30-day TTL) and issues a fresh `at+jwt` and new `refresh_token`. Presenting a previously rotated refresh token triggers automatic reuse detection and revokes the entire token family.
+
+| Parameter | Required | Notes |
+| :--- | :--- | :--- |
+| `grant_type` | Yes | `refresh_token` |
+| `refresh_token` | Yes | Current valid `arr_*` refresh token. |
+
+Returns the same `200 OK` JSON shape as `authorization_code`.
+
+## Token introspection
+
+### POST /oauth/introspect
+
+Implements RFC 7662 token introspection backed by live revocation state. Requires `Authorization: Bearer ar_sk_*` belonging to the application's vendor organization (Pro tier and above).
+
+Accepts `application/x-www-form-urlencoded` or `application/json` with `{ "token": "<at_jwt>" }`.
+
+The endpoint verifies:
+
+1. The `at+jwt` signature, `typ: "at+jwt"`, accepted issuer, and expiration against the app's JWKS.
+2. Whether `sub`, `principal_key`, or `email` appears in `revoked_principals`.
+3. Whether `federated_agents.status` is `revoked` for `principal_key`.
+4. Whether the originating `trusted_issuers.verificationStatus` is `disabled`.
+
+Returns `200 OK` with `{ "active": true, ...claims }` when valid, `{ "active": false }` if signature/expiry fails, or `{ "active": false, "reason": "revoked" | "agent_revoked" | "issuer_disabled" }` when revoked.
+
+## Push CAEP and SSF receiver
+
+### POST /caep/:issuerId/events
+
+Ingests a raw Security Event Token (SET) JWT in the request body (`text/plain` or `application/secevent+jwt`). Growth tier and above.
+
+- If the issuer has a configured stream secret, requests must include `Authorization: Bearer <stream_secret>`.
+- Verifies the SET signature against the issuer's cached or refreshed JWKS with `iss` matching `issuer.issuerUrl`.
+- Records `caep.event.received` audit and webhook events.
+- For revoking event types (`session-revoked`, `credential-change`, `token-claims-change`, `device-compliance-change` in either full `https://schemas.openid.net/secevent/caep/event-type/*` URI form or short form), immediately revokes the subject in `revoked_principals`, marks matching `federated_agents` as `revoked`, revokes active `oauth_refresh_tokens`, and enqueues `principal.revoked` webhooks.
+
+Returns `200 OK`:
+
+```json
+{
+  "ok": true,
+  "processed_events": [
+    "https://schemas.openid.net/secevent/caep/event-type/session-revoked"
+  ],
+  "revoked_subjects": ["alice@acme.com"]
+}
+```
+
+## Related guides
+
+- [Inbound federation](/guides/inbound-federation/)
+- [Human MCP OAuth](/guides/human-mcp-oauth/)
+- [Revocation and CAEP](/guides/revocation-and-caep/)
+- [Token contract (at+jwt)](/reference/token-contract/)
+- [Error codes](/reference/error-codes/)

@@ -1,0 +1,104 @@
+---
+title: Token contract (at+jwt)
+description: Normative header, claim schema, TTL rules, principal types, and offline ES256 verification rules for Agent Registrar v4 at+jwt tokens.
+audience: both
+sidebar:
+  order: 4
+---
+
+Every authentication flow in Agent Registrar v4 -- Mode 2 human MCP OAuth, Mode 1 autonomous workloads (WAG, Claude Tag, GitHub Actions, Bailiff), and Mode 1 enterprise `ID-JAG` -- outputs one normalized RFC 9068 `at+jwt` signed with your application's `ES256` key.
+
+## Protected header
+
+```json
+{
+  "alg": "ES256",
+  "typ": "at+jwt",
+  "kid": "k_01J..."
+}
+```
+
+- `alg` is always `"ES256"` (ECDSA using P-256 and SHA-256).
+- `typ` is always `"at+jwt"` (verifiers must reject tokens with any other `typ`).
+- `kid` matches an active or recently retired key in `GET /.well-known/jwks.json`.
+
+## Standard JWT claims
+
+| Claim | Type | Description |
+| :--- | :--- | :--- |
+| `iss` | `string` | Canonical issuer URL for the application (`https://auth.agentregistrar.dev/a/:slug` or `https://<customHostname>`). |
+| `aud` | `string \| string[]` | Target resource URI (from `resource` parameter, app `resourceUris[0]`, or fallback canonical `iss`). |
+| `sub` | `string` | Principal subject identifier (approved subject in Mode 2; external `sub` in Mode 1). |
+| `jti` | `string` | UUID v4 unique token identifier. |
+| `iat` | `number` | Issued-at Unix timestamp in seconds. |
+| `exp` | `number` | Expiration Unix timestamp (`iat + ttl`), where `ttl` defaults to `300` seconds and is clamped between `60` and `900` seconds. |
+| `scope` | `string` | Space-delimited granted scopes. |
+
+## Federation and RBAC claims
+
+| Claim | Type | Description |
+| :--- | :--- | :--- |
+| `principal_type` | `string` | Always one of `"human"`, `"workload"`, or `"enterprise_human"`. |
+| `tenant_id` | `string` | Optional vendor-side customer tenant identifier (`customer_orgs.external_tenant_id` or Mode 2 `approvedTenantId`). |
+| `roles` | `string[]` | Optional roles mapped from issuer role rules, Mode 2 approval, or Exchange Webhook response. |
+| `workspaces` | `string[]` | Optional workspace IDs mapped from issuer role rules, Mode 2 approval, or Exchange Webhook response. |
+| `custom_claims` | `object` | Optional JSON object supplied by Mode 2 approval or Exchange Webhook response. |
+
+## Attribution and enterprise claims
+
+| Claim | Type | Description |
+| :--- | :--- | :--- |
+| `external_iss` | `string` | Upstream trusted issuer URL (Mode 1 only). |
+| `external_sub` | `string` | Upstream subject identifier (Mode 1 only). |
+| `principal_key` | `string` | Stable composite identifier formatted `"<normalized_external_iss>#<external_sub>"` with trailing slashes stripped from `external_iss` (Mode 1 only). |
+| `maintainer` | `string` | Optional maintainer or owner string extracted from the upstream `maintainer` or `owner` claim. |
+| `email` | `string` | Optional email address from Mode 2 approval or upstream assertion. |
+| `email_verified` | `boolean` | Optional boolean indicating verified email status. |
+| `groups` | `string[]` | Optional enterprise group names from Mode 2 approval or upstream assertion. |
+
+## Principal type mapping
+
+| Authentication flow | Protocol | `principal_type` |
+| :--- | :--- | :--- |
+| Mode 2 Human MCP OAuth | `authorization_code` / `refresh_token` | `"human"` |
+| Mode 1 Autonomous Workload | `wag`, `claude_tag`, `oidc` | `"workload"` |
+| Mode 1 Enterprise Cross-App Access | `id_jag` | `"enterprise_human"` |
+
+## Example decoded payload
+
+```json
+{
+  "iss": "https://agent-auth.acme.com",
+  "aud": "https://mcp.acme.com",
+  "sub": "agent:release-bot-01",
+  "jti": "c9f1d06d-2b4f-4a47-9d16-4f88b873e1ab",
+  "iat": 1766169000,
+  "exp": 1766169300,
+  "scope": "mcp:read mcp:write",
+  "principal_type": "workload",
+  "tenant_id": "cust_globex",
+  "roles": ["deployer"],
+  "workspaces": ["ws_prod"],
+  "external_iss": "https://identity.anthropic.com/agents",
+  "external_sub": "agent:release-bot-01",
+  "principal_key": "https://identity.anthropic.com/agents#agent:release-bot-01",
+  "maintainer": "platform-team@globex.example"
+}
+```
+
+## Offline verification requirements
+
+When verifying an `at+jwt` inside your MCP server or API gateway:
+
+1. Fetch and cache the application's public JWKS from `/.well-known/jwks.json`.
+2. Enforce `algorithms: ["ES256"]` and verify `protectedHeader.typ === "at+jwt"`.
+3. Validate `iss` against your expected issuer URL (if migrating from the default host to a custom domain, accept both `https://auth.agentregistrar.dev/a/:slug` and `https://<customHostname>` during cutover).
+4. Validate `aud` matches your MCP server or API resource URI.
+5. Check `exp` with minimal clock skew (the short `60`-`900`s lifetime limits exposure without needing per-request network calls).
+6. For high-risk operations or immediate kill-switch enforcement between short TTL expirations, call `POST /oauth/introspect` or maintain a local revocation cache fed by [Webhooks](/guides/webhooks/).
+
+## Next steps
+
+- Use `@agentregistrar/wag` to verify tokens in one call with [WAG SDK](/guides/wag-sdk/).
+- See [Framework examples](/guides/framework-examples/) for Hono, Express, and FastMCP middleware.
+- Learn how live revocation propagates in [Revocation and CAEP](/guides/revocation-and-caep/).
