@@ -101,8 +101,8 @@ Tokens default to a 300-second TTL (configurable between 60 and 900 seconds in a
 
 Once offline verification works in your API, enable the flows your product needs:
 
-- **Mode 1 (Inbound federation)**: accept signed assertions from Anthropic Managed Agents, Claude Tag, OpenAI Agents, Okta ID-JAG, Microsoft Entra ID, GitHub Actions OIDC, or Bailiff via [Inbound federation (Mode 1)](/guides/inbound-federation/).
-- **Mode 2 (Human MCP OAuth)**: authenticate human MCP clients with CIMD, DCR, PKCE `S256`, and your existing login session via [Human MCP OAuth (Mode 2)](/guides/human-mcp-oauth/).
+- **Inbound federation**: accept signed assertions from Anthropic Managed Agents, Claude Tag, OpenAI Agents, Okta ID-JAG, Microsoft Entra ID, GitHub Actions OIDC, or Bailiff via [Inbound federation](/guides/inbound-federation/).
+- **Human MCP OAuth**: authenticate human MCP clients with CIMD, DCR, PKCE `S256`, and your existing login session via [Human MCP OAuth](/guides/human-mcp-oauth/).
 - **Customer self-service**: let B2B customer admins wire their own issuers and revoke agents via [Customer Connect Portal](/guides/connect-portal/).
 - **Custom brand hostname**: serve discovery, token endpoints, and the Connect Portal on `https://agent-auth.vendor.com` on Pro+ via [Custom domains](/guides/custom-domains/).
 

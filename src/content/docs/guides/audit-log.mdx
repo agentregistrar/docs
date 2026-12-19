@@ -43,7 +43,7 @@ Across `packages/core`, Agent Registrar emits five audit event types:
 
 | `eventType` | Trigger | Key `payloadJson` fields |
 | :--- | :--- | :--- |
-| `token.exchanged` | Successful Mode 1 RFC 7523 `jwt-bearer` exchange (`wag`, `claude_tag`, `oidc`, or `id_jag`). | `issuer_id`, `protocol`, `jti`, `aud` |
+| `token.exchanged` | Successful RFC 7523 `jwt-bearer` exchange (`wag`, `claude_tag`, `oidc`, or `id_jag`). | `issuer_id`, `protocol`, `jti`, `aud` |
 | `agent.created` | First-time JIT provisioning of a `federated_agents` row during token exchange. | `agent_id`, `external_sub`, `principal_key`, `protocol` |
 | `agent.revoked` | Agent kill switch triggered via dashboard, Management API, or Connect Portal. | `agent_id`, `external_sub`, `reason` |
 | `issuer.verified` | Shared-issuer connection transitioned from `pending_pop` to `active` via PoP or admin override. | `issuer_url`, plus `method: "admin_override"` when overridden |

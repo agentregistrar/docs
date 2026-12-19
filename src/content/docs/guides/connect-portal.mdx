@@ -24,7 +24,7 @@ curl -X POST https://api.agentregistrar.dev/v1/apps/$APP_ID/customers \
   }'
 ```
 
-Save the returned `customer.id` (`customer_org_id`). The `external_tenant_id` you supply becomes the `tenant_id` claim on every Mode 1 `at+jwt` minted for that customer's agents and enterprise users.
+Save the returned `customer.id` (`customer_org_id`). The `external_tenant_id` you supply becomes the `tenant_id` claim on every inbound federation `at+jwt` minted for that customer's agents and enterprise users.
 
 ## Step 2: Mint a portal session
 
@@ -98,6 +98,6 @@ If you prefer to render federation settings natively inside your own React or se
 
 ## Next
 
-- [Inbound federation (Mode 1)](/guides/inbound-federation/): details on presets, PoP anti-squatting, and role mappings.
+- [Inbound federation](/guides/inbound-federation/): details on presets, PoP anti-squatting, and role mappings.
 - [Custom domains](/guides/custom-domains/): host the Connect Portal on your own subdomain.
 - [Management API](/reference/management-api/): full `/v1/*` endpoint reference.

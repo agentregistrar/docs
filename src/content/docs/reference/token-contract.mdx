@@ -6,7 +6,7 @@ sidebar:
   order: 4
 ---
 
-Every authentication flow in Agent Registrar -- Mode 2 human MCP OAuth, Mode 1 autonomous workloads (WAG, Claude Tag, GitHub Actions, Bailiff), and Mode 1 enterprise `ID-JAG` -- outputs one normalized RFC 9068 `at+jwt` signed with your application's `ES256` key.
+Every authentication flow in Agent Registrar -- human MCP OAuth, autonomous workloads (WAG, Claude Tag, GitHub Actions, Bailiff), and enterprise `ID-JAG` -- outputs one normalized RFC 9068 `at+jwt` signed with your application's `ES256` key.
 
 ## Protected header
 
@@ -28,7 +28,7 @@ Every authentication flow in Agent Registrar -- Mode 2 human MCP OAuth, Mode 1 a
 | :--- | :--- | :--- |
 | `iss` | `string` | Canonical issuer URL for the application (`https://auth.agentregistrar.dev/a/:slug` or `https://<customHostname>`). |
 | `aud` | `string \| string[]` | Target resource URI (from `resource` parameter, app `resourceUris[0]`, or fallback canonical `iss`). |
-| `sub` | `string` | Principal subject identifier (approved subject in Mode 2; external `sub` in Mode 1). |
+| `sub` | `string` | Principal subject identifier (approved subject in human MCP OAuth; external `sub` in inbound federation). |
 | `jti` | `string` | UUID v4 unique token identifier. |
 | `iat` | `number` | Issued-at Unix timestamp in seconds. |
 | `exp` | `number` | Expiration Unix timestamp (`iat + ttl`), where `ttl` defaults to `300` seconds and is clamped between `60` and `900` seconds. |
@@ -39,30 +39,30 @@ Every authentication flow in Agent Registrar -- Mode 2 human MCP OAuth, Mode 1 a
 | Claim | Type | Description |
 | :--- | :--- | :--- |
 | `principal_type` | `string` | Always one of `"human"`, `"workload"`, or `"enterprise_human"`. |
-| `tenant_id` | `string` | Optional vendor-side customer tenant identifier (`customer_orgs.external_tenant_id` or Mode 2 `approvedTenantId`). |
-| `roles` | `string[]` | Optional roles mapped from issuer role rules, Mode 2 approval, or Exchange Webhook response. |
-| `workspaces` | `string[]` | Optional workspace IDs mapped from issuer role rules, Mode 2 approval, or Exchange Webhook response. |
-| `custom_claims` | `object` | Optional JSON object supplied by Mode 2 approval or Exchange Webhook response. |
+| `tenant_id` | `string` | Optional vendor-side customer tenant identifier (`customer_orgs.external_tenant_id` or login handoff `approvedTenantId`). |
+| `roles` | `string[]` | Optional roles mapped from issuer role rules, login handoff approval, or Exchange Webhook response. |
+| `workspaces` | `string[]` | Optional workspace IDs mapped from issuer role rules, login handoff approval, or Exchange Webhook response. |
+| `custom_claims` | `object` | Optional JSON object supplied by login handoff approval or Exchange Webhook response. |
 
 ## Attribution and enterprise claims
 
 | Claim | Type | Description |
 | :--- | :--- | :--- |
-| `external_iss` | `string` | Upstream trusted issuer URL (Mode 1 only). |
-| `external_sub` | `string` | Upstream subject identifier (Mode 1 only). |
-| `principal_key` | `string` | Stable composite identifier formatted `"<normalized_external_iss>#<external_sub>"` with trailing slashes stripped from `external_iss` (Mode 1 only). |
+| `external_iss` | `string` | Upstream trusted issuer URL (inbound federation only). |
+| `external_sub` | `string` | Upstream subject identifier (inbound federation only). |
+| `principal_key` | `string` | Stable composite identifier formatted `"<normalized_external_iss>#<external_sub>"` with trailing slashes stripped from `external_iss` (inbound federation only). |
 | `maintainer` | `string` | Optional maintainer or owner string extracted from the upstream `maintainer` or `owner` claim. |
-| `email` | `string` | Optional email address from Mode 2 approval or upstream assertion. |
+| `email` | `string` | Optional email address from login handoff approval or upstream assertion. |
 | `email_verified` | `boolean` | Optional boolean indicating verified email status. |
-| `groups` | `string[]` | Optional enterprise group names from Mode 2 approval or upstream assertion. |
+| `groups` | `string[]` | Optional enterprise group names from login handoff approval or upstream assertion. |
 
 ## Principal type mapping
 
 | Authentication flow | Protocol | `principal_type` |
 | :--- | :--- | :--- |
-| Mode 2 Human MCP OAuth | `authorization_code` / `refresh_token` | `"human"` |
-| Mode 1 Autonomous Workload | `wag`, `claude_tag`, `oidc` | `"workload"` |
-| Mode 1 Enterprise Cross-App Access | `id_jag` | `"enterprise_human"` |
+| Human MCP OAuth | `authorization_code` / `refresh_token` | `"human"` |
+| Autonomous Workload | `wag`, `claude_tag`, `oidc` | `"workload"` |
+| Enterprise Cross-App Access | `id_jag` | `"enterprise_human"` |
 
 ## Example decoded payload
 

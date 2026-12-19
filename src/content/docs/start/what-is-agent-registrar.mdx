@@ -23,7 +23,7 @@ Agent Registrar uses five standard terms across the dashboard, API, and docs:
 
 1. **Workspace.** Your vendor account in Agent Registrar. A Workspace owns billing, multi-member RBAC, and one or more Applications.
 2. **Application.** A logical environment for your product, such as production or staging. Each Application has its own issuer URL, ES256 signing keys, public JWKS endpoint, token TTL settings (`60-900` seconds, default `300s`), and connected organizations.
-3. **Connected Customer Organization.** An enterprise customer record within an Application that connects one or more agent issuers. Human Cursor or Claude Desktop logins via Mode 2 do not consume Connected Customer Organization slots.
+3. **Connected Customer Organization.** An enterprise customer record within an Application that connects one or more agent issuers. Human Cursor or Claude Desktop logins via human MCP OAuth do not consume Connected Customer Organization slots.
 4. **Issuer Connection.** A trusted identity configuration attached to a Connected Customer Organization -- for example, a customer's Okta tenant, Microsoft Entra tenant, WAG issuer, Claude Tag issuer, GitHub Actions OIDC repository trust rule, or Bailiff instance -- along with role, scope, and workspace mappings.
 5. **Federated Agent.** An individual customer agent or workload identity authorized through an Issuer Connection. Each Federated Agent can be inspected in audit logs and disabled independently through the kill switch.
 
@@ -31,7 +31,7 @@ Agent Registrar uses five standard terms across the dashboard, API, and docs:
 
 Agent Registrar is designed to complement, not replace, your existing identity systems and your customers' infrastructure:
 
-- **Your existing login stack stays primary.** Auth0, Clerk, Supabase, Better Auth, or your custom session store continues to own user sign-up, passwords, MFA, and billing. Mode 2 delegates human authentication back to your existing login flow without storing upstream OAuth client secrets.
+- **Your existing login stack stays primary.** Auth0, Clerk, Supabase, Better Auth, or your custom session store continues to own user sign-up, passwords, MFA, and billing. Human MCP OAuth delegates authentication back to your existing login flow without storing upstream OAuth client secrets.
 - **Enterprise IAM stays with the customer.** Okta and Microsoft Entra ID continue to manage your customers' workforce identities and issue upstream tokens. Agent Registrar translates those upstream assertions into your product's `at+jwt` contract. See [Agent Registrar vs enterprise IAM](/faq/agent-registrar-vs-enterprise-iam/).
 - **Customer-side VPC gateways stay on the customer side.** Products such as Bailiff enforce outbound policies inside a customer's network. Agent Registrar sits on the SaaS vendor side to verify and authorize inbound calls from those gateways.
 - **Control plane only.** Agent Registrar never proxies live MCP tool traffic and never inspects your customer database rows or tool payloads. See [Is it in the MCP request path](/faq/does-agent-registrar-sit-in-request-path/).

@@ -1,12 +1,12 @@
 ---
-title: Inbound federation (Mode 1)
+title: Inbound federation
 description: Exchange external WAG, Claude Tag, OIDC, and ID-JAG assertions for unified ES256 at+jwt tokens with anti-squatting PoP and role mapping.
 audience: both
 sidebar:
   order: 2
 ---
 
-Inbound federation (Mode 1) lets your B2B SaaS or remote MCP server accept signed assertions from your customers' external AI agent platforms and enterprise identity providers. Agent Registrar validates the external signature, checks replay protection and revocation state, maps customer roles and scopes, and exchanges the assertion over RFC 7523 (`jwt-bearer`) for a single ES256 `at+jwt` token verified against your application's JWKS.
+Inbound federation lets your B2B SaaS or remote MCP server accept signed assertions from your customers' external AI agent platforms and enterprise identity providers. Agent Registrar validates the external signature, checks replay protection and revocation state, maps customer roles and scopes, and exchanges the assertion over RFC 7523 (`jwt-bearer`) for a single ES256 `at+jwt` token verified against your application's JWKS.
 
 ## Supported issuer presets
 

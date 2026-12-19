@@ -1,12 +1,12 @@
 ---
 title: Framework examples
-description: Verify ES256 at+jwt access tokens offline with jose and implement Mode 2 login handoff in Hono, Next.js, Express, and Cloudflare Workers.
+description: Verify ES256 at+jwt access tokens offline with jose and implement human MCP OAuth login handoff in Hono, Next.js, Express, and Cloudflare Workers.
 audience: both
 sidebar:
   order: 11
 ---
 
-Every Agent Registrar flow -- Mode 2 human MCP OAuth, Mode 1 workload `jwt-bearer`, and enterprise `ID-JAG` -- mints the same short-lived ES256 RFC 9068 `at+jwt` token. Your MCP server verifies tokens offline against a single JWKS endpoint without calling Agent Registrar on the request path.
+Every Agent Registrar flow -- human MCP OAuth human MCP OAuth, inbound workload `jwt-bearer`, and enterprise `ID-JAG` -- mints the same short-lived ES256 RFC 9068 `at+jwt` token. Your MCP server verifies tokens offline against a single JWKS endpoint without calling Agent Registrar on the request path.
 
 ## Shared jose token verifier
 
@@ -270,9 +270,9 @@ export default {
 Do not read `process.env` at module top level in Cloudflare Workers unless `nodejs_compat` populates it for your worker; pass `env.AR_ISSUER_URL` and `env.MCP_RESOURCE_URI` into your verifier helper inside `fetch` and cache the `createRemoteJWKSet` instance by issuer URL.
 </Aside>
 
-## Mode 2 login handoff handler
+## Human MCP OAuth login handoff handler
 
-When an interactive MCP client starts Mode 2 OAuth at `/oauth/authorize`, Agent Registrar validates PKCE, `client_id`, and `redirect_uri`, then redirects the browser to your configured `login_handoff_url` with `?request_id=<id>`.
+When an interactive MCP client starts human MCP OAuth at `/oauth/authorize`, Agent Registrar validates PKCE, `client_id`, and `redirect_uri`, then redirects the browser to your configured `login_handoff_url` with `?request_id=<id>`.
 
 Your handler authenticates the human with your existing product session, optionally displays consent details from `GET /v1/auth-requests/<id>`, approves the request with your `ar_sk_*` API key, and returns a `302` redirect to `redirect_to`:
 
@@ -298,7 +298,7 @@ handoff.get("/mcp/authorize", async (c) => {
     return c.redirect(`/login?next=${returnTo}`, 302);
   }
 
-  // 2. Approve the Mode 2 request via Agent Registrar Management API
+  // 2. Approve the human MCP OAuth request via Agent Registrar Management API
   const approveRes = await fetch(
     `${AR_API}/v1/auth-requests/${encodeURIComponent(requestId)}/approve`,
     {
@@ -332,6 +332,6 @@ If the user clicks **Deny** on your consent screen, call `POST ${AR_API}/v1/auth
 
 ## Related pages
 
-- [Human MCP OAuth (Mode 2)](/guides/human-mcp-oauth/) for the end-to-end CIMD, DCR, PKCE S256, and refresh-token rotation flow.
+- [Human MCP OAuth](/guides/human-mcp-oauth/) for the end-to-end CIMD, DCR, PKCE S256, and refresh-token rotation flow.
 - [Token contract](/reference/token-contract/) for the full `at+jwt` header and claim specification.
 - [Management API](/reference/management-api/) for `/v1/auth-requests/*` and all `/v1/*` endpoints.

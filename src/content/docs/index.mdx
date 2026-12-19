@@ -51,7 +51,7 @@ Agent Registrar handles OAuth discovery, customer issuer federation, login hando
 
 - **No user migration.** Keep Auth0, Clerk, Supabase, Better Auth, or custom sessions as your source of truth for human accounts and permissions.
 - **Zero hot-path proxying.** Your MCP servers and APIs verify `at+jwt` tokens offline with your Application JWKS; customer data rows and tool payloads never pass through Agent Registrar.
-- **Zero upstream client-secret custody.** Mode 2 human login handoff delegates authentication to your login flow without storing your IdP client secrets.
+- **Zero upstream client-secret custody.** Human MCP OAuth login handoff delegates authentication to your login flow without storing your IdP client secrets.
 - **Dual-host issuer URLs.** Start on `https://auth.agentregistrar.dev/a/<slug>` on Free and upgrade to a custom domain such as `https://agent-auth.vendor.com` on Pro+ with dual-host fallback so existing customer setups keep working.
 
 ## Plans and onboarding

@@ -10,7 +10,7 @@ No, Agent Registrar is an authorization control plane only and never sits in the
 
 ## What happens during a live MCP call
 
-1. **Before the call:** The agent or MCP client obtains a short-lived ES256 `at+jwt` token from Agent Registrar (via Mode 1 federation exchange or Mode 2 human MCP OAuth).
+1. **Before the call:** The agent or MCP client obtains a short-lived ES256 `at+jwt` token from Agent Registrar (via inbound federation exchange or human MCP OAuth).
 2. **During the call:** The client sends `Authorization: Bearer <token>` directly to your MCP server or API endpoint.
 3. **In your process:** Your server verifies the ES256 signature, `iss`, `aud`, `exp`, and tenant or scope claims locally using your cached Application JWKS (`/.well-known/jwks.json`).
 

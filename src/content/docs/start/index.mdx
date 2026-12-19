@@ -19,7 +19,7 @@ Agent Registrar gives B2B SaaS products and remote MCP server providers a unifie
   />
   <LinkCard
     title="How it works"
-    description="Trace Mode 1 inbound federation, Mode 2 human MCP OAuth handoff, offline JWKS verification, custom domains, and revocation."
+    description="Trace inbound federation, human MCP OAuth handoff, offline JWKS verification, custom domains, and revocation."
     href="/start/how-it-works/"
   />
   <LinkCard
@@ -38,8 +38,8 @@ Agent Registrar gives B2B SaaS products and remote MCP server providers a unifie
 
 Whether a request arrives from an autonomous customer workload or a developer's local editor, your MCP server verifies the same short-lived ES256 `at+jwt` token against one JWKS URL per Application:
 
-1. **Inbound agent federation (Mode 1).** Enterprise customers connect their agent issuers -- WAG, Claude Tag, Okta or Microsoft Entra ID-JAG, GitHub Actions OIDC, or Bailiff -- and exchange upstream credentials for a scoped `at+jwt` token. See [Inbound federation](/guides/inbound-federation/).
-2. **Human MCP OAuth login handoff (Mode 2).** Developers using Cursor or Claude Desktop connect via CIMD, DCR, PKCE S256, and RFC 8707 resource indicators, authenticate through your existing login page, and receive a scoped `at+jwt` token. See [Human MCP OAuth](/guides/human-mcp-oauth/).
+1. **Inbound agent federation.** Enterprise customers connect their agent issuers -- WAG, Claude Tag, Okta or Microsoft Entra ID-JAG, GitHub Actions OIDC, or Bailiff -- and exchange upstream credentials for a scoped `at+jwt` token. See [Inbound federation](/guides/inbound-federation/).
+2. **Human MCP OAuth login handoff.** Developers using Cursor or Claude Desktop connect via CIMD, DCR, PKCE S256, and RFC 8707 resource indicators, authenticate through your existing login page, and receive a scoped `at+jwt` token. See [Human MCP OAuth](/guides/human-mcp-oauth/).
 
 ## Where to go next
 

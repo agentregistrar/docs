@@ -12,13 +12,13 @@ Agent Registrar acts as the authorization control plane in front of your remote 
 
 ```text
 Enterprise Agent (WAG, Claude Tag, Okta/Entra ID-JAG, GitHub OIDC, Bailiff)
-  -> Mode 1 Inbound Federation -----------------+
+  -> Inbound Federation ------------------------+
                                                 |--> ES256 at+jwt (60-900s) --> Your MCP Server
 Human MCP Client (Cursor, Claude Desktop)       |                               (offline JWKS check)
-  -> Mode 2 MCP OAuth -> Your Login Handoff ----+
+  -> Human MCP OAuth -> Your Login Handoff -----+
 ```
 
-## Mode 1: Inbound agent federation
+## Inbound agent federation
 
 Enterprise customers want their autonomous workflows and managed agents to call your API or MCP server using identities issued by their own systems.
 
@@ -28,19 +28,19 @@ Enterprise customers want their autonomous workflows and managed agents to call 
 
 Read [Inbound federation](/guides/inbound-federation/) for protocol details and claim mappings.
 
-## Mode 2: Human MCP OAuth login handoff
+## Human MCP OAuth login handoff
 
 When an individual user connects Cursor or Claude Desktop to your remote MCP server, the MCP client discovers your OAuth configuration and initiates a standard authorization flow:
 
 1. **MCP discovery and client registration.** Your MCP server points clients to your Application's OAuth metadata. Agent Registrar handles Protected Resource Metadata, Client ID Metadata Documents (CIMD), Dynamic Client Registration (DCR), PKCE `S256`, and RFC 8707 resource indicators.
 2. **Login handoff to your existing auth.** Agent Registrar redirects the user's browser to your application's existing login and consent route (backed by Auth0, Clerk, Supabase, Better Auth, or custom sessions). Your app authenticates the user and returns a signed handoff confirmation without giving Agent Registrar your upstream OAuth client secrets.
-3. **Token issuance.** Agent Registrar issues an ES256 `at+jwt` access token scoped to the authenticated user, tenant, and approved MCP scopes. Mode 2 logins do not count toward your Connected Customer Organization limit.
+3. **Token issuance.** Agent Registrar issues an ES256 `at+jwt` access token scoped to the authenticated user, tenant, and approved MCP scopes. Human MCP OAuth logins do not count toward your Connected Customer Organization limit.
 
 Read [Human MCP OAuth](/guides/human-mcp-oauth/) and [Does it store upstream secrets](/faq/does-agent-registrar-store-client-secrets/) for the handoff flow.
 
 ## Single JWKS offline verification
 
-Both Mode 1 and Mode 2 produce the same `at+jwt` token format signed by your Application's ES256 key pair:
+Both inbound federation and human MCP OAuth produce the same `at+jwt` token format signed by your Application's ES256 key pair:
 
 - **Default TTL:** 300 seconds, configurable between 60 and 900 seconds per Application.
 - **One JWKS URL per Application:** Your MCP server or API gateway fetches and caches the Application's public JWKS (`/.well-known/jwks.json`) and verifies `iss`, `aud`, `exp`, signature, and tenant/scope claims completely offline.

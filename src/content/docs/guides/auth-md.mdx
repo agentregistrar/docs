@@ -10,7 +10,7 @@ Every Application in Agent Registrar automatically exposes a Markdown discovery 
 
 ## Why /auth.md exists
 
-Standard OAuth 2.0 and OpenID Connect metadata (`/.well-known/oauth-authorization-server`) tells interactive clients where to authorize and exchange tokens, but it does not explain which inbound federation grants (Mode 1 `jwt-bearer`, Mode 2 human OAuth, enterprise `ID-JAG`, or Push CAEP/SSF) your product accepts or what the minted token contract looks like.
+Standard OAuth 2.0 and OpenID Connect metadata (`/.well-known/oauth-authorization-server`) tells interactive clients where to authorize and exchange tokens, but it does not explain which inbound federation grants (inbound `jwt-bearer`, human MCP OAuth, enterprise `ID-JAG`, or Push CAEP/SSF) your product accepts or what the minted token contract looks like.
 
 Agent Registrar renders `/auth.md` dynamically from your Application's live configuration with CORS enabled so agents, CLI tools, and browser apps can fetch it directly:
 
@@ -41,8 +41,8 @@ Protected Resources: https://mcp.acme.com/mcp
 
 ## Supported Protocols
 
-1. Interactive Human MCP OAuth (Mode 2): CIMD / DCR + PKCE S256 + RFC 8707 resource.
-2. Autonomous Workloads (Mode 1): RFC 7523 jwt-bearer grant (WAG, Claude Tag, GitHub/OIDC, Bailiff).
+1. Interactive Human MCP OAuth: CIMD / DCR + PKCE S256 + RFC 8707 resource.
+2. Autonomous Workloads: RFC 7523 jwt-bearer grant (WAG, Claude Tag, GitHub/OIDC, Bailiff).
 3. Enterprise Human Cross-App Access: RFC 7523 ID-JAG (Okta, Microsoft Entra ID).
 4. Push Revocation: CAEP/SSF Security Event Tokens (POST /caep/<issuer_id>/events).
 
@@ -121,5 +121,5 @@ Check that the response returns `HTTP/2 200`, `Content-Type: text/markdown; char
 ## Related pages
 
 - [Custom domains](/guides/custom-domains/) to serve `/auth.md` and OAuth endpoints on your own hostname.
-- [Inbound federation](/guides/inbound-federation/) for configuring Mode 1 workload and `ID-JAG` issuers.
+- [Inbound federation](/guides/inbound-federation/) for configuring inbound workload and `ID-JAG` issuers.
 - [OAuth and federation](/reference/oauth-and-federation/) for all protocol endpoint paths and metadata fields.

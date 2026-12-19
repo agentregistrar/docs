@@ -1,14 +1,14 @@
 ---
-title: Human MCP OAuth (Mode 2)
+title: Human MCP OAuth
 description: Implement MCP-compliant human OAuth using CIMD, DCR, PKCE S256, RFC 8707 resource indicators, vendor login handoff, and rotating refresh tokens.
 audience: both
 sidebar:
   order: 3
 ---
 
-Human MCP OAuth (Mode 2) gives your remote MCP server full MCP OAuth 2.1 compliance without replacing your existing user login, MFA, or workspace picker. Agent Registrar handles metadata discovery, Client ID Metadata Documents (CIMD), Dynamic Client Registration (DCR), PKCE `S256`, authorization code issuance, and rotating refresh tokens, then hands the browser to your application to authenticate the user and approve claims.
+Human MCP OAuth gives your remote MCP server full MCP OAuth 2.1 compliance without replacing your existing user login, MFA, or workspace picker. Agent Registrar handles metadata discovery, Client ID Metadata Documents (CIMD), Dynamic Client Registration (DCR), PKCE `S256`, authorization code issuance, and rotating refresh tokens, then hands the browser to your application to authenticate the user and approve claims.
 
-Human logins in Mode 2 do **not** consume Connected Customer Org slots on your plan. Connected Customer Org limits apply only to customer organizations configured for inbound Mode 1 federation.
+Human MCP OAuth logins do **not** consume Connected Customer Org slots on your plan. Connected Customer Org limits apply only to customer organizations configured for inbound inbound federation.
 
 ## Discovery and client resolution (CIMD and DCR)
 
@@ -134,4 +134,4 @@ If a previously rotated `arr_...` token is ever replayed, Agent Registrar immedi
 - [Framework examples](/guides/framework-examples/): copy complete login handoff and JWT middleware handlers for Next.js, Hono, and Express.
 - [OAuth and federation](/reference/oauth-and-federation/): full endpoint and parameter specification.
 - [Token contract](/reference/token-contract/): claim reference for `human` `at+jwt` access tokens.
-- [Custom domains](/guides/custom-domains/): serve Mode 2 discovery and OAuth endpoints on `https://agent-auth.vendor.com`.
+- [Custom domains](/guides/custom-domains/): serve human MCP OAuth discovery and OAuth endpoints on `https://agent-auth.vendor.com`.

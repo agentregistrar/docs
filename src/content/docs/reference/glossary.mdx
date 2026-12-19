@@ -39,10 +39,10 @@ Canonical terminology for Agent Registrar.
 **ID-JAG (Identity Assertion Authorization Grant)**
 : Cross-app enterprise token format used by Okta and Entra ID to exchange an enterprise human identity assertion for an application `at+jwt` with `principal_type: "enterprise_human"`.
 
-**Mode 1 (Inbound Federation)**
+**Inbound Federation**
 : Autonomous workload and enterprise cross-app token exchange using `POST /oauth/token` with `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer` (RFC 7523). See [Inbound federation](/guides/inbound-federation/).
 
-**Mode 2 (Human MCP OAuth)**
+**Human MCP OAuth**
 : Browser-based OAuth 2.1 authorization code flow with PKCE `S256`, CIMD/DCR, Vendor Login Handoff, and rotating refresh tokens issuing `at+jwt` tokens with `principal_type: "human"`. See [Human MCP OAuth](/guides/human-mcp-oauth/).
 
 **PKCE S256**
@@ -58,21 +58,21 @@ Canonical terminology for Agent Registrar.
 : Signed JWT defined by RFC 8417 and delivered to `POST /caep/:issuerId/events` carrying CAEP/SSF revocation events such as `session-revoked` and `credential-change`.
 
 **Vendor Login Handoff**
-: The Mode 2 authentication step where `GET /oauth/authorize` redirects the user to your application's `login_handoff_url?request_id=<id>` so your existing login/SSO UI authenticates the user and calls `POST /v1/auth-requests/:requestId/approve` or `/deny`.
+: The human MCP OAuth authentication step where `GET /oauth/authorize` redirects the user to your application's `login_handoff_url?request_id=<id>` so your existing login/SSO UI authenticates the user and calls `POST /v1/auth-requests/:requestId/approve` or `/deny`.
 
 **WAG (Workload Authorization Grant)**
-: Signed workload assertion standard used by autonomous agents and gateways to authenticate to Agent Registrar in Mode 1. See [WAG SDK](/guides/wag-sdk/).
+: Signed workload assertion standard used by autonomous agents and gateways to authenticate to Agent Registrar via inbound federation. See [WAG SDK](/guides/wag-sdk/).
 
 ## Tokens, security, and operations
 
 **at+jwt (RFC 9068)**
-: The unified JSON Web Token Access Token format (`alg: "ES256"`, `typ: "at+jwt"`, `60`-`900`s TTL) minted by Agent Registrar for every Mode 1 and Mode 2 caller. See [Token contract (at+jwt)](/reference/token-contract/).
+: The unified JSON Web Token Access Token format (`alg: "ES256"`, `typ: "at+jwt"`, `60`-`900`s TTL) minted by Agent Registrar for every inbound federation and human MCP OAuth caller. See [Token contract (at+jwt)](/reference/token-contract/).
 
 **Dual-Host Issuer Resolution**
 : Request routing that resolves the same application on both `https://auth.agentregistrar.dev/a/:slug` and an active custom domain `https://<customHostname>`, allowing seamless Free-to-Pro upgrades without breaking existing token audiences. See [Custom domains](/guides/custom-domains/).
 
 **Exchange Webhook**
-: Optional pre-mint HTTPS callback (`dohSafePost`, `3s` timeout, `8 KB` cap) invoked during Mode 1 `jwt-bearer` exchange so your backend can deny access or inject dynamic `roles`, `workspaces`, `scope`, and `custom_claims`. See [Exchange webhook](/guides/exchange-webhook/).
+: Optional pre-mint HTTPS callback (`dohSafePost`, `3s` timeout, `8 KB` cap) invoked during `jwt-bearer` token exchange so your backend can deny access or inject dynamic `roles`, `workspaces`, `scope`, and `custom_claims`. See [Exchange webhook](/guides/exchange-webhook/).
 
 **Kill Switch**
 : Immediate revocation action (`POST /v1/apps/:appId/agents/:agentId/revoke` or `POST /connect/api/agents/:agentId/revoke`) that marks an agent `revoked`, records `revoked_principals`, revokes refresh tokens, and emits signed webhooks.

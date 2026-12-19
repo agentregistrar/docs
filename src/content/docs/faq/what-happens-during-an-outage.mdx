@@ -20,7 +20,7 @@ Because Agent Registrar is a control plane and does not proxy MCP traffic:
 
 Control-plane endpoints require Agent Registrar availability and will fail or time out during an outage:
 
-- New Mode 1 inbound federation token exchanges and Mode 2 human MCP OAuth login handoffs or token refreshes.
+- New inbound federation token exchanges and human MCP OAuth login handoffs or token refreshes.
 - [Customer Connect Portal](/guides/connect-portal/) (`/connect/:token`) edits and `/v1/*` [Management API](/reference/management-api/) calls.
 - Push CAEP/SSF signal ingestion and outbound webhook delivery (which retries after recovery).
 - Synchronous RFC 7662 token introspection calls on Pro+ applications.

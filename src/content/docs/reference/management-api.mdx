@@ -41,7 +41,7 @@ Expired or invalid tokens return `401 invalid_or_expired_session`.
 | `POST /v1/apps/:appId/signing-keys/rotate` | Generate a new active `ES256` key and retire the previous key with a 24-hour overlap. |
 | `POST /v1/apps/:appId/signing-keys/:keyId/revoke` | Immediately revoke a signing key and remove it from `/.well-known/jwks.json`. |
 
-### Mode 2 authorization requests
+### Human MCP OAuth authorization requests
 
 When `/oauth/authorize` redirects a user to your `login_handoff_url?request_id=<id>`, your backend inspects and completes the request using these endpoints:
 

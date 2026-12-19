@@ -27,6 +27,6 @@ Application auth providers are built for human browser logins and your own OAuth
 
 ## How they work together
 
-In Mode 1 ([Inbound federation](/guides/inbound-federation/)), your enterprise customer keeps Okta, Entra ID, WAG, Claude Tag, GitHub Actions OIDC, or Bailiff as their issuer and connects it via the [Customer Connect Portal](/guides/connect-portal/). Agent Registrar exchanges their upstream assertion for an ES256 `at+jwt` token mapped to your tenant model.
+With [Inbound federation](/guides/inbound-federation/), your enterprise customer keeps Okta, Entra ID, WAG, Claude Tag, GitHub Actions OIDC, or Bailiff as their issuer and connects it via the [Customer Connect Portal](/guides/connect-portal/). Agent Registrar exchanges their upstream assertion for an ES256 `at+jwt` token mapped to your tenant model.
 
-In Mode 2 ([Human MCP OAuth](/guides/human-mcp-oauth/)), Agent Registrar handles MCP client registration and PKCE, then hands the browser login off to your existing Auth0, Clerk, Supabase, Better Auth, or custom login page so your users never create a second password or migrate accounts. See [What is Agent Registrar](/start/what-is-agent-registrar/) for the full model.
+With [Human MCP OAuth](/guides/human-mcp-oauth/), Agent Registrar handles MCP client registration and PKCE, then hands the browser login off to your existing Auth0, Clerk, Supabase, Better Auth, or custom login page so your users never create a second password or migrate accounts. See [What is Agent Registrar](/start/what-is-agent-registrar/) for the full model.

@@ -47,9 +47,9 @@ When requests arrive with `Host: agent-auth.vendor.com`, Agent Registrar resolve
 | `GET /.well-known/openid-configuration` | OIDC discovery metadata | `public, max-age=300` |
 | `GET /.well-known/jwks.json` | Application public ES256 JWKS | `public, max-age=60` |
 | `GET /auth.md` | Agent-readable auth discovery (`text/markdown`) | `public, max-age=300` |
-| `GET /oauth/authorize` | Mode 2 authorization start | No cache |
-| `POST /oauth/register` | Mode 2 Dynamic Client Registration | No cache |
-| `POST /oauth/token` | Mode 1 `jwt-bearer` and Mode 2 `authorization_code` / `refresh_token` | No cache |
+| `GET /oauth/authorize` | Human MCP OAuth authorization start | No cache |
+| `POST /oauth/register` | Dynamic Client Registration | No cache |
+| `POST /oauth/token` | inbound `jwt-bearer` and `authorization_code` / `refresh_token` | No cache |
 | `POST /oauth/introspect` | Token introspection (`ar_sk_*` Bearer auth) | No cache |
 | `GET /connect/<token>` and `/connect/api/*` | White-labeled Customer Connect Portal | Session-scoped |
 
@@ -73,7 +73,7 @@ Calls to `POST /v1/portal-sessions` also inspect `customHostname` and `cfHostnam
 Every application starts with `allow_default_issuer_fallback` enabled (`true`). While this flag is enabled:
 
 - `/oauth/token` resolves accepted `aud` values using `getAcceptedIssuerAudiences`, accepting **both** `https://agent-auth.vendor.com` and `https://auth.agentregistrar.dev/a/<slug>` (in addition to `app.resourceUris`).
-- Existing Mode 1 customer integrations that were configured while you were on the Free plan with `https://auth.agentregistrar.dev/a/<slug>` as their `aud` continue exchanging assertions without any breakage or cutover deadline.
+- Existing inbound federation customer integrations that were configured while you were on the Free plan with `https://auth.agentregistrar.dev/a/<slug>` as their `aud` continue exchanging assertions without any breakage or cutover deadline.
 - Requests arriving on `auth.agentregistrar.dev/a/<slug>` render metadata with `issuer` matching that default host, while requests on `agent-auth.vendor.com` render `issuer: "https://agent-auth.vendor.com"`.
 
 To avoid rejecting tokens during a gradual migration, update your backend verifier's `jwksUri` and accepted `issuer` list to support your custom hostname before turning off `allow_default_issuer_fallback`. When all customers have migrated to `https://agent-auth.vendor.com`, you can set `allowDefaultIssuerFallback: false` in your application settings if you want `/oauth/token` to require the custom domain audience exclusively.
@@ -81,5 +81,5 @@ To avoid rejecting tokens during a gradual migration, update your backend verifi
 ## Next
 
 - [Customer Connect Portal](/guides/connect-portal/): pair your custom domain with `brandingJson` for full white-label onboarding.
-- [Inbound federation (Mode 1)](/guides/inbound-federation/): details on dual-host `aud` validation during token exchange.
+- [Inbound federation](/guides/inbound-federation/): details on dual-host `aud` validation during token exchange.
 - [Auth discovery (auth.md)](/guides/auth-md/): how `auth.md` adapts to your canonical issuer URL.

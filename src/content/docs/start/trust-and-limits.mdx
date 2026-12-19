@@ -22,7 +22,7 @@ Every application owns isolated `ES256` (P-256) signing keys stored in `app_sign
 
 ### Unified RFC 9068 at+jwt
 
-Every caller -- Mode 2 human OAuth users, Mode 1 autonomous workloads, and Mode 1 enterprise `ID-JAG` users -- receives a normalized short-lived `ES256` token formatted as `typ: "at+jwt"`. Token TTL defaults to `300` seconds and is clamped between `60` and `900` seconds per application configuration. Resource servers verify all callers offline against one per-application JWKS. See [Token contract (at+jwt)](/reference/token-contract/).
+Every caller -- human MCP OAuth users, autonomous workloads, and enterprise `ID-JAG` users -- receives a normalized short-lived `ES256` token formatted as `typ: "at+jwt"`. Token TTL defaults to `300` seconds and is clamped between `60` and `900` seconds per application configuration. Resource servers verify all callers offline against one per-application JWKS. See [Token contract (at+jwt)](/reference/token-contract/).
 
 ### Uniform anti-oracle errors
 
@@ -75,8 +75,8 @@ Revoking an agent via the kill switch (`POST /v1/apps/:appId/agents/:agentId/rev
 | Access token TTL (`at+jwt`) | Default `300` seconds; clamped `60` to `900` seconds |
 | Inbound `jwt-bearer` assertion size | Maximum `16,384` characters |
 | DCR `redirect_uris` per client | Minimum `1`, maximum `16` |
-| Mode 2 authorization request TTL | `10` minutes (`600` seconds) |
-| Mode 2 refresh token TTL | `30` days; single-use with reuse family revocation |
+| Human MCP OAuth authorization request TTL | `10` minutes (`600` seconds) |
+| Human MCP OAuth refresh token TTL | `30` days; single-use with reuse family revocation |
 | CIMD metadata cache TTL | `1` hour (`3,600` seconds) |
 | Issuer JWKS cache TTL | `5` minutes (`300` seconds); `30` second `onKidMiss` refetch cooldown |
 | Outbound webhook delivery retries | `7` attempts (`0s`, `30s`, `120s`, `600s`, `1800s`, `7200s`, `21600s`) |

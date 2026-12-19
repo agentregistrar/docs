@@ -30,7 +30,7 @@ Configure core protocol and branding settings for the Application:
 
 - **Default issuer URL** -- read-only canonical path (`https://auth.agentregistrar.dev/a/<slug>`).
 - **MCP resource URIs** -- comma-separated RFC 8707 audience URIs accepted in `at+jwt` tokens.
-- **Mode 2 login handoff URL** -- your web app endpoint that receives `?request_id=<id>` during human MCP OAuth.
+- **Human MCP OAuth login handoff URL** -- your web app endpoint that receives `?request_id=<id>` during human MCP OAuth.
 - **Exchange webhook URL** -- optional pre-mint synchronous callback URL (`exchange_webhook_url`), plus a **Rotate hook secret** button to mint a new HMAC signing secret.
 - **Token TTL** -- access token lifetime clamped between `60` and `900` seconds (default `300`).
 - **Allow default issuer fallback** -- keeps `https://auth.agentregistrar.dev/a/<slug>` accepted in `aud` after switching to a custom domain.
@@ -51,7 +51,7 @@ Inspect every Trusted Issuer Connection linked to your Application across custom
 
 ### Agents (`/app/apps/:appId/agents`)
 
-View all JIT-provisioned `federated_agents` (`externalSub`, `principalKey`, `maintainer`, `status`, `lastSeenAt`) and the `revoked_principals` blocklist. Click the **Kill switch** button on any active agent to revoke it immediately -- subsequent Mode 1 exchanges fail with `403 access_denied`, and any active refresh tokens for that principal are invalidated.
+View all JIT-provisioned `federated_agents` (`externalSub`, `principalKey`, `maintainer`, `status`, `lastSeenAt`) and the `revoked_principals` blocklist. Click the **Kill switch** button on any active agent to revoke it immediately -- subsequent inbound federation exchanges fail with `403 access_denied`, and any active refresh tokens for that principal are invalidated.
 
 ### Sandbox (`/app/apps/:appId/sandbox`)
 

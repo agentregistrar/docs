@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: Diagnose and fix token exchange errors, pending_pop verification failures, Mode 2 OAuth rejections, custom domain DCV delays, and CAEP stream issues.
+description: Diagnose and fix token exchange errors, pending_pop verification failures, human MCP OAuth rejections, custom domain DCV delays, and CAEP stream issues.
 audience: both
 sidebar:
   order: 15
@@ -8,7 +8,7 @@ sidebar:
 
 Use this guide to map exact HTTP status codes and error strings from Agent Registrar endpoints to their root causes and fixes.
 
-## Mode 1 token exchange (`POST /oauth/token`)
+## Inbound federation token exchange (`POST /oauth/token`)
 
 For security, pre-signature and assertion validation failures on `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer` intentionally collapse into a uniform `400 invalid_grant` response so unauthenticated callers cannot probe which customer issuers or tenants exist.
 
@@ -34,7 +34,7 @@ For security, pre-signature and assertion validation failures on `grant_type=urn
 | `400` `"Token claims do not match the configured tenant claim or subject prefix"` | PoP token claims differ from `tenant_claim_name`/`tenant_claim_value` or `subject_prefix`. | Mint the PoP token from the exact tenant or repository configured on the issuer connection. |
 | `400` `"Another active issuer connection already claims this issuer and tenant/subject scope"` | PostgreSQL unique index (`23505`) blocked two active connections claiming the same issuer + tenant claim or subject prefix. | Reuse or remove the existing active connection for that tenant scope before activating a duplicate. |
 
-## Mode 2 human MCP OAuth (`/oauth/authorize` and `/oauth/token`)
+## Human MCP OAuth (`/oauth/authorize` and `/oauth/token`)
 
 | Symptom / Response | Likely cause | Fix |
 | :--- | :--- | :--- |
@@ -50,7 +50,7 @@ For security, pre-signature and assertion validation failures on `grant_type=urn
 | Symptom | Likely cause | Fix |
 | :--- | :--- | :--- |
 | `cf_hostname_status` stays `pending` | DNS `CNAME` record is missing, still propagating, or proxied incorrectly before Domain Control Validation completes. | Point your custom hostname's `CNAME` to `auth.agentregistrar.dev`, wait for DNS propagation, and refresh status in **Overview** (`/app/apps/:appId`). |
-| Existing Mode 1 integrations break immediately after enabling a custom domain | Assertions still use `https://auth.agentregistrar.dev/a/<slug>` in `aud`, or servers verify `iss` strictly against the old URL. | Keep **Allow default issuer fallback** enabled during migration and update MCP servers to accept the new canonical issuer URL. See [Custom domains](/guides/custom-domains/). |
+| Existing inbound federation integrations break immediately after enabling a custom domain | Assertions still use `https://auth.agentregistrar.dev/a/<slug>` in `aud`, or servers verify `iss` strictly against the old URL. | Keep **Allow default issuer fallback** enabled during migration and update MCP servers to accept the new canonical issuer URL. See [Custom domains](/guides/custom-domains/). |
 
 ## Push CAEP / SSF receiver (`POST /caep/:issuerId/events`)
 

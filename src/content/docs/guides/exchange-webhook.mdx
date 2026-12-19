@@ -1,12 +1,12 @@
 ---
 title: Exchange webhook
-description: Run synchronous authorization callbacks during Mode 1 jwt-bearer exchanges to deny requests or enrich minted access tokens with custom claims.
+description: Run synchronous authorization callbacks during inbound federation jwt-bearer exchanges to deny requests or enrich minted access tokens with custom claims.
 audience: both
 sidebar:
   order: 7
 ---
 
-An exchange webhook lets your backend make a synchronous allow/deny decision and enrich claims during a Mode 1 `jwt-bearer` token exchange, before Agent Registrar mints the `at+jwt` access token. It is available per App on Pro+ plans.
+An exchange webhook lets your backend make a synchronous allow/deny decision and enrich claims during a inbound `jwt-bearer` token exchange, before Agent Registrar mints the `at+jwt` access token. It is available per App on Pro+ plans.
 
 ## When to use an exchange webhook
 
@@ -27,7 +27,7 @@ To rotate the secret without changing the callback URL, send `rotateExchangeWebh
 
 ## Request contract and delivery limits
 
-During a Mode 1 `jwt-bearer` exchange, Agent Registrar dispatches a synchronous `POST` request to your configured `exchangeWebhookUrl` with the following guarantees:
+During a inbound `jwt-bearer` exchange, Agent Registrar dispatches a synchronous `POST` request to your configured `exchangeWebhookUrl` with the following guarantees:
 
 - **SSRF protection**: delivered via `dohSafePost`, which blocks private, loopback, and reserved IP ranges.
 - **Timeout**: `3,000ms` hard timeout.
@@ -166,7 +166,7 @@ You can test your exchange webhook end to end before onboarding a live customer 
 
 ## Next
 
-- [Inbound federation](/guides/inbound-federation/): configure Mode 1 `jwt-bearer` token exchanges.
+- [Inbound federation](/guides/inbound-federation/): configure inbound `jwt-bearer` token exchanges.
 - [Token contract](/reference/token-contract/): review standard and custom claims in `at+jwt` tokens.
 - [Trust and limits](/start/trust-and-limits/): review exchange timeouts, SSRF guards, and plan limits.
 - [Error codes](/reference/error-codes/): inspect `access_denied` and `temporarily_unavailable` responses.

@@ -68,7 +68,7 @@ Returns machine-readable Markdown onboarding instructions for autonomous agents 
 - `Cache-Control: public, max-age=300`
 - `Access-Control-Allow-Origin: *`
 
-## Mode 2 human OAuth endpoints
+## Human MCP OAuth endpoints
 
 ### POST /oauth/register
 
@@ -95,7 +95,7 @@ Returns `201 Created`:
 
 ### GET /oauth/authorize
 
-Starts a Mode 2 human OAuth 2.1 + PKCE authorization flow and redirects the browser to the vendor's `login_handoff_url`.
+Starts a human MCP OAuth 2.1 + PKCE authorization flow and redirects the browser to the vendor's `login_handoff_url`.
 
 | Query parameter | Required | Notes |
 | :--- | :--- | :--- |
@@ -114,7 +114,7 @@ On success, returns `302 Found` to `<login_handoff_url>?request_id=<id>`. Author
 
 `POST /oauth/token` accepts either `application/x-www-form-urlencoded` or `application/json`.
 
-### Mode 1: grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer
+### `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer`
 
 Exchanges an external signed assertion (WAG, Claude Tag, GitHub Actions OIDC, Bailiff, or enterprise `ID-JAG`) for a normalized `at+jwt`.
 
@@ -139,7 +139,7 @@ Returns `200 OK`:
 
 If an Exchange Webhook is configured on the application, Agent Registrar sends a signed `POST` (3s timeout, 8 KB response cap) before minting the `at+jwt` so your backend can deny (`allow: false` or non-2xx status) or customize `roles`, `workspaces`, `scope`, and `custom_claims`.
 
-### Mode 2: grant_type=authorization_code
+### `grant_type=authorization_code`
 
 Exchanges a single-use authorization code (`arc_*`) approved via Vendor Login Handoff.
 
@@ -163,7 +163,7 @@ Returns `200 OK`:
 }
 ```
 
-### Mode 2: grant_type=refresh_token
+### `grant_type=refresh_token`
 
 Rotates an active refresh token (`arr_*`, 30-day TTL) and issues a fresh `at+jwt` and new `refresh_token`. Presenting a previously rotated refresh token triggers automatic reuse detection and revokes the entire token family.
 
