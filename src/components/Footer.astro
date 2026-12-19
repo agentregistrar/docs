@@ -16,20 +16,20 @@ const FOOTER_COLUMNS: ReadonlyArray<{
   {
     heading: "Product",
     links: [
-      { label: "Team MCP access", href: withBase("/mcp-gateways/", base) },
-      { label: "Agent inbox", href: withBase("/agents/inbox-and-verification/", base) },
-      { label: "Providers", href: withBase("/providers/", base) },
+      { label: "Quickstart", href: withBase("/start/quickstart/", base) },
+      { label: "Inbound federation", href: withBase("/guides/inbound-federation/", base) },
+      { label: "Human MCP OAuth", href: withBase("/guides/human-mcp-oauth/", base) },
+      { label: "Connect Portal", href: withBase("/guides/connect-portal/", base) },
       { label: "Pricing", href: `${SITE_ORIGIN}/pricing` },
-      { label: "Requested services", href: `${SITE_ORIGIN}/requested` },
     ],
   },
   {
     heading: "Developers",
     links: [
       { label: "Documentation", href: withBase("/", base) },
-      { label: "MCP server", href: `${SITE_ORIGIN}/mcp-server` },
-      { label: "OpenAPI", href: `${SITE_ORIGIN}/openapi.json` },
-      { label: "Protocol spec ->", href: "https://agentidentityprotocol.dev", external: true },
+      { label: "Protocol endpoints", href: withBase("/reference/oauth-and-federation/", base) },
+      { label: "Management API", href: withBase("/reference/management-api/", base) },
+      { label: "Token contract", href: withBase("/reference/token-contract/", base) },
       { label: "GitHub ->", href: "https://github.com/agentregistrar", external: true },
     ],
   },

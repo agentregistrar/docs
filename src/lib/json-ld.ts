@@ -25,9 +25,7 @@ export type JsonLdNode = Record<string, unknown>;
 
 export const DOC_SECTIONS: Record<string, DocSection> = {
   start: { label: "Start", slug: "/start/" },
-  "mcp-gateways": { label: "Team MCP", slug: "/mcp-gateways/" },
-  agents: { label: "Agents", slug: "/agents/" },
-  providers: { label: "Providers", slug: "/providers/" },
+  guides: { label: "Guides", slug: "/guides/" },
   reference: { label: "Reference", slug: "/reference/" },
   faq: { label: "FAQ", slug: "/faq/" },
 };

@@ -28,11 +28,9 @@ const resolveSectionHref = (href: string): string =>
 
 const primaryNav: Array<{ label: string; href: string; external?: boolean }> = [
   { label: "Start", href: "/start/" },
-  { label: "Team MCP", href: "/mcp-gateways/" },
-  { label: "Agents", href: "/agents/" },
-  { label: "Providers", href: "/providers/" },
+  { label: "Guides", href: "/guides/" },
   { label: "Reference", href: "/reference/" },
-  { label: "Protocol ->", href: "https://agentidentityprotocol.dev/", external: true },
+  { label: "FAQ", href: "/faq/" },
 ];
 
 const isActive = (href: string): boolean => {
@@ -212,12 +210,8 @@ const siteHomeHref = `${SITE_ORIGIN}/`;
     const applyContext = (ctx: DocsContext) => {
       if (!active) return;
       if (ctx.signed_in) {
-        const targetUrl =
-          ctx.provider.services.length > 0
-            ? ctx.provider.portal_url
-            : ctx.developer.dashboard_url;
-        el.href = targetUrl;
-        el.title = `Signed in as ${ctx.human.display_name} - Open Agent Registrar Portal`;
+        el.href = "https://agentregistrar.dev/app";
+        el.title = `Signed in as ${ctx.human.display_name} - Open Agent Registrar Dashboard`;
       } else {
         el.href = "https://agentregistrar.dev/app";
         el.removeAttribute("title");
