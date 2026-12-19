@@ -1,0 +1,145 @@
+---
+title: Inbound federation (Mode 1)
+description: Exchange external WAG, Claude Tag, OIDC, and ID-JAG assertions for unified ES256 at+jwt tokens with anti-squatting PoP and role mapping.
+audience: both
+sidebar:
+  order: 2
+---
+
+Inbound federation (Mode 1) lets your B2B SaaS or remote MCP server accept signed assertions from your customers' external AI agent platforms and enterprise identity providers. Agent Registrar validates the external signature, checks replay protection and revocation state, maps customer roles and scopes, and exchanges the assertion over RFC 7523 (`jwt-bearer`) for a single ES256 `at+jwt` token verified against your application's JWKS.
+
+## Supported issuer presets
+
+Agent Registrar ships eight built-in presets in `packages/core` covering workload agents, CI/CD pipelines, and enterprise human `ID-JAG` cross-app access:
+
+| Preset ID | Protocol | Default issuer URL | Shared | Tenant claim / subject prefix hints | CAEP recommended |
+| --- | --- | --- | --- | --- | --- |
+| `anthropic_managed` | `wag` | `https://identity.anthropic.com/agents` | Yes | `org_id`, `agent:` | No |
+| `claude_tag` | `claude_tag` | `https://identity.anthropic.com/agents` | Yes | `org_id`, `claude:` | No |
+| `openai` | `wag` | `https://auth.openai.com` | Yes | `org_id`, `agent:` | No |
+| `okta_id_jag` | `id_jag` | `https://your-org.okta.com` | No | Dedicated tenant | Yes |
+| `entra_id_jag` | `id_jag` | `https://login.microsoftonline.com/<tenant-id>/v2.0` | No | `tid` | Yes |
+| `github_actions` | `oidc` | `https://token.actions.githubusercontent.com` | Yes | `repository_owner`, `repo:` | No |
+| `bailiff` | `wag` | `https://bailiff.customer.internal` | No | Dedicated gateway | Yes |
+| `custom` | `wag` | Any RFC 8414 / OIDC issuer with JWKS | No | Optional | No |
+
+Each exchanged token carries a normalized `principal_type` claim:
+
+- `"workload"` for `wag`, `claude_tag`, and `oidc` issuers.
+- `"enterprise_human"` for `id_jag` issuers (preserving `email`, `email_verified`, and `groups` claims when present).
+
+## Token exchange flow (RFC 7523)
+
+Agents or gateways exchange their external assertion at `POST /oauth/token` using either `application/x-www-form-urlencoded` or `application/json`:
+
+```bash
+curl -X POST https://auth.agentregistrar.dev/a/acme-mcp/oauth/token \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer" \
+  -d "assertion=eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9..." \
+  -d "scope=mcp:read" \
+  -d "resource=https://mcp.acme.example"
+```
+
+Request parameters:
+
+- `grant_type`: required, must be `urn:ietf:params:oauth:grant-type:jwt-bearer`.
+- `assertion`: required, signed JWT from a trusted issuer (maximum 16,384 characters).
+- `scope`: optional space-delimited list of requested scopes.
+- `resource`: optional RFC 8707 target resource URI (becomes `aud` on the minted `at+jwt`; defaults to the first configured entry in `resourceUris`, or the canonical issuer URL).
+
+Success response (`200 OK`):
+
+```json
+{
+  "access_token": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6ImFrXzAxIn0...",
+  "token_type": "Bearer",
+  "expires_in": 300,
+  "issued_token_type": "urn:ietf:params:oauth:token-type:access_token",
+  "scope": "mcp:read"
+}
+```
+
+Security invariants enforced on every exchange:
+
+- **Uniform pre-signature errors**: missing issuers, mismatched tenant claims, bad signatures, unknown `aud`, or replayed `jti` values all return `400 invalid_grant` with `error_description: "Invalid or untrusted assertion"` so attackers cannot probe which customer orgs or issuers are registered.
+- **Single-flight JWKS refresh**: if an assertion carries an unseen `kid`, Agent Registrar refreshes the issuer's cached JWKS before rejecting the signature.
+- **Atomic replay protection**: when the inbound assertion contains a `jti`, Agent Registrar performs an atomic insert into `jti_replays` keyed by `(trusted_issuer_id, jti)` and rejects duplicates.
+
+## Shared-issuer anti-squatting Proof of Possession
+
+Multi-tenant platforms (`https://identity.anthropic.com/agents`, `https://token.actions.githubusercontent.com`, and `https://auth.openai.com`) share a single `iss` URL across every organization on that platform. Without ownership proof, a malicious customer could register `issuer_url` plus another company's `org_id` or `repository_owner`.
+
+Dedicated issuers (`shared = false`) activate immediately once a live JWKS probe succeeds. Shared issuers (`shared = true`) start in `pending_pop` with a generated `pop_nonce` (`pop_...`) and cannot exchange tokens until verified:
+
+```text
+1. Create shared issuer connection -> status: pending_pop, pop_nonce: "pop_..."
+2. Customer signs a JWT from that issuer with matching tenant claim / subject prefix
+   and nonce/pop_nonce (or aud) equal to pop_nonce
+3. POST /v1/apps/:appId/issuers/:issuerId/verify-pop (or /connect/api/issuers/:issuerId/verify-pop)
+4. Signature + claims + pop_nonce verified -> status: active, pop_nonce cleared
+```
+
+Submit the Proof-of-Possession token via the Management API or the Connect Portal API:
+
+```bash
+curl -X POST https://api.agentregistrar.dev/v1/apps/$APP_ID/issuers/$ISSUER_ID/verify-pop \
+  -H "Authorization: Bearer ar_sk_your_secret_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "assertion": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }'
+```
+
+Agent Registrar verifies the JWT signature against the issuer's JWKS, checks that `tenantClaimName`/`tenantClaimValue` and `subjectPrefix` match, and checks that `payload.nonce`, `payload.pop_nonce`, or `payload.aud` matches `pop_nonce`.
+
+Once an issuer connection becomes `active`, a Postgres partial unique index enforces uniqueness across `(app_id, issuer_url, tenant_claim_name, tenant_claim_value, subject_prefix)` so no second customer org can claim the same active scope.
+
+If a vendor admin verifies ownership out-of-band, you can activate a `pending_pop` issuer directly with an admin override:
+
+```bash
+curl -X POST https://api.agentregistrar.dev/v1/apps/$APP_ID/issuers/$ISSUER_ID/verify-override \
+  -H "Authorization: Bearer ar_sk_your_secret_key"
+```
+
+## Role, scope, and workspace mapping
+
+Each trusted issuer connection accepts `roleMappings` rules that translate inbound assertion claims into normalized `roles`, `scopes`, and `workspaces` arrays on the minted `at+jwt`:
+
+```json
+{
+  "claimName": "groups",
+  "claimValue": "data-engineers",
+  "roles": ["analyst"],
+  "scopes": ["mcp:read", "analytics:query"],
+  "workspaces": ["ws_prod_bi"]
+}
+```
+
+Rules match both scalar claims (`claimValue === String(payload[claimName])`) and array claims (`payload[claimName].includes(claimValue)`). Requested `scope` values are intersected with the issuer's `allowedScopes` and mapped rule scopes. For dynamic database-backed entitlement checks or pre-mint denials, configure an [Exchange webhook](/guides/exchange-webhook/).
+
+## Just-in-time federated agent provisioning
+
+Trusted issuers default to `autoProvisionAgents: true`. On the first valid exchange for a new `(trusted_issuer_id, external_sub)`, Agent Registrar:
+
+1. Inserts a `federated_agents` record with `status: "active"` and `principal_key` (`<issuerUrl>#<sub>`).
+2. Writes an `agent.created` entry to the audit log and enqueues an `agent.created` webhook event.
+
+If `autoProvisionAgents` is set to `false`, unrecognized subjects receive `403 access_denied` (`"Auto-provisioning is disabled"`). If an agent is revoked via the dashboard, Management API, Connect Portal, or CAEP receiver, or if its `sub`, `principal_key`, or `email` appears in `revoked_principals`, subsequent exchanges immediately return `403 access_denied`. See [Revocation and CAEP](/guides/revocation-and-caep/) for kill-switch and real-time enterprise revocation details.
+
+## Dual-host audience matching
+
+When validating an inbound assertion's `aud` claim, `/oauth/token` accepts:
+
+- Every URI in `app.resourceUris`.
+- Your active custom domain (for example, `https://agent-auth.vendor.com`).
+- Your default path-based issuer URL (`https://auth.agentregistrar.dev/a/<slug>`), whenever `allow_default_issuer_fallback` is `true` (the default).
+
+This dual-host audience matching ensures customers sending assertions addressed to `https://auth.agentregistrar.dev/a/<slug>` continue exchanging tokens without interruption when you upgrade from Free to Pro and attach a custom domain.
+
+## Next
+
+- [Customer Connect Portal](/guides/connect-portal/): let customer admins add issuers and verify PoP themselves.
+- [Exchange webhook](/guides/exchange-webhook/): enrich roles, workspaces, and custom claims or deny exchanges at mint time.
+- [Revocation and CAEP](/guides/revocation-and-caep/): configure kill switches and push CAEP/SSF revocation receivers.
+- [Token contract](/reference/token-contract/): full claim reference for `at+jwt` tokens.

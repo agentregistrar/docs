@@ -1,0 +1,90 @@
+---
+title: Sandbox Test Issuer
+description: Test Mode 1 jwt-bearer exchanges and RFC 7662 introspection end to end with ephemeral ES256 assertions using the built-in Sandbox Test Issuer.
+audience: both
+sidebar:
+  order: 9
+---
+
+Every Agent Registrar v4 app includes a built-in Sandbox Test Issuer at `/app/apps/:appId/sandbox`. It lets you exercise the full Mode 1 `jwt-bearer` token exchange pipeline and RFC 7662 introspection before any external customer connects an enterprise IdP.
+
+## What the sandbox provisions
+
+When you open `/app/apps/:appId/sandbox` or trigger a sandbox exchange, Agent Registrar automatically ensures a realistic test tenant and issuer exist on your app:
+
+- **Connected Customer Org**: `external_tenant_id: "sandbox_acme"`, name `"Sandbox Acme Corp"`.
+- **Trusted Issuer**: `Built-in Sandbox Test Issuer` with `issuerUrl: "<canonicalIss>/sandbox"`.
+- **Allowed scopes**: `["mcp:read", "mcp:write", "analytics:query"]`.
+
+Because the sandbox runs through your app's live `exchangeJwtBearer` pipeline, it also triggers any [Exchange webhook](/guides/exchange-webhook/) you have configured on the app, making it ideal for validating custom claim enrichment and deny rules.
+
+## Running a sandbox exchange
+
+You can run exchanges directly from the dashboard UI at `/app/apps/:appId/sandbox` or call the dashboard API endpoint:
+
+`POST /api/dashboard/apps/:appId/sandbox/exchange`
+
+On each run, Agent Registrar:
+
+1. Generates a fresh ephemeral ES256 keypair for that single test run.
+2. Signs a 120-second assertion in either `wag` or `id_jag` format:
+   - **`wag` mode**: signs an agent assertion (`agent:sql-analyst-01` with `maintainer: "ops@sandbox-acme.test"`).
+   - **`id_jag` mode**: signs a delegated user assertion (`alice@sandbox-acme.test` with `groups: ["data-engineers", "mcp-users"]`).
+3. Submits the assertion through the real `exchangeJwtBearer` pipeline.
+4. Returns the signed assertion, its decoded claims, the minted `at+jwt` access token, and the decoded `at+jwt` payload.
+
+Example response shape:
+
+```json
+{
+  "assertion": "eyJhbGciOiJFUzI1NiIs...",
+  "decodedAssertion": {
+    "iss": "https://auth.example.com/sandbox",
+    "sub": "alice@sandbox-acme.test",
+    "groups": ["data-engineers", "mcp-users"]
+  },
+  "accessToken": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImF0K2p3dCJ9...",
+  "expiresIn": 300,
+  "decodedAtJwt": {
+    "iss": "https://auth.example.com",
+    "aud": "https://mcp.example.com",
+    "sub": "alice@sandbox-acme.test",
+    "tenant_id": "sandbox_acme",
+    "principal_type": "user",
+    "scope": "mcp:read analytics:query"
+  },
+  "issuerUrl": "https://auth.example.com/sandbox"
+}
+```
+
+## Testing RFC 7662 introspection
+
+Production `POST /oauth/introspect` is gated to Pro+ plans, but every app can test RFC 7662 introspection on sandbox-minted tokens directly from `/app/apps/:appId/sandbox` or via:
+
+`POST /api/dashboard/apps/:appId/sandbox/introspect`
+
+Use this step to confirm what your resource server sees before and after revoking the sandbox agent or principal in `/app/apps/:appId/agents`.
+
+## Verifying your MCP server or API with sandbox tokens
+
+Take the `accessToken` returned by the sandbox exchange and send it as a `Bearer` token to your local or staging resource server:
+
+```bash
+curl -X POST "http://localhost:8787/mcp" \
+  -H "Authorization: Bearer <sandbox_access_token>" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+Confirm that your resource server:
+
+1. Fetches your app's JWKS and validates the `ES256` signature and `typ: "at+jwt"` header.
+2. Checks `iss` and `aud` against your app's canonical issuer and audience.
+3. Reads `tenant_id` (`"sandbox_acme"`), `principal_type`, and `scope` to authorize the request.
+
+## Next
+
+- [Inbound federation](/guides/inbound-federation/): configure real customer IdPs once sandbox verification passes.
+- [WAG SDK and adapters](/guides/wag-sdk/): verify `at+jwt` tokens on your MCP server or API with `jose` or `@agentregistrar/wag`.
+- [Revocation and CAEP/SSF](/guides/revocation-and-caep/): test agent revocation and RFC 7662 introspection behavior.
+- [Token contract](/reference/token-contract/): inspect every claim included in `at+jwt` tokens.

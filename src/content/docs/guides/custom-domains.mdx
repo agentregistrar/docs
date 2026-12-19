@@ -1,0 +1,85 @@
+---
+title: Custom domains
+description: Serve OAuth discovery, token endpoints, auth.md, and the Connect Portal from your own hostname using Cloudflare for SaaS with zero-breakage upgrades.
+audience: both
+sidebar:
+  order: 5
+---
+
+Custom domains let Pro, Growth, and Enterprise workspaces serve every OAuth, JWKS, `auth.md`, and Connect Portal endpoint from a hostname you own (such as `https://agent-auth.vendor.com`) instead of `https://auth.agentregistrar.dev/a/<slug>`. Agent Registrar provisions TLS and routing through Cloudflare for SaaS while keeping your default `/a/<slug>` issuer working so upgrading never breaks existing customer integrations.
+
+## Prerequisites
+
+- An Agent Registrar workspace on **Pro**, **Growth**, or **Enterprise**.
+- DNS management access for the domain where you want to create your subdomain (for example, `agent-auth.vendor.com`).
+
+## Register and verify your custom hostname
+
+<Steps>
+<Step title="Register the hostname in your application settings">
+
+Open `/app/apps/<appId>` in the dashboard and enter your desired custom hostname (for example, `agent-auth.vendor.com`). Agent Registrar registers the hostname with Cloudflare for SaaS (`POST /api/dashboard/apps/:appId/custom-hostname`) and requests a Domain Validated (DV) certificate with TLS 1.2 minimum.
+
+</Step>
+
+<Step title="Add DNS records for CNAME and DCV">
+
+In your DNS provider, create the `CNAME` record pointing `agent-auth.vendor.com` to the Cloudflare for SaaS fallback target displayed in the dashboard.
+
+If Cloudflare returns a Domain Control Validation (`dcvOwnership`) TXT record (`type`, `name`, `value`), add that TXT record as well so domain ownership and TLS issuance complete cleanly.
+
+</Step>
+
+<Step title="Poll DCV status until active">
+
+Refresh or poll the custom hostname panel in `/app/apps/<appId>` (`GET /api/dashboard/apps/:appId/custom-hostname`). Once both `status` and `sslStatus` report `active`, Agent Registrar marks `cfHostnameStatus: "active"` and immediately starts routing traffic for that hostname.
+
+</Step>
+</Steps>
+
+## Dual-host routing behavior
+
+When requests arrive with `Host: agent-auth.vendor.com`, Agent Registrar resolves the application directly from the host header (`resolveAppByHost`) and serves every protocol and portal route at the root path:
+
+| Endpoint | Purpose | Cache behavior |
+| --- | --- | --- |
+| `GET /.well-known/oauth-authorization-server` | RFC 8414 OAuth metadata | `public, max-age=300` |
+| `GET /.well-known/openid-configuration` | OIDC discovery metadata | `public, max-age=300` |
+| `GET /.well-known/jwks.json` | Application public ES256 JWKS | `public, max-age=60` |
+| `GET /auth.md` | Agent-readable auth discovery (`text/markdown`) | `public, max-age=300` |
+| `GET /oauth/authorize` | Mode 2 authorization start | No cache |
+| `POST /oauth/register` | Mode 2 Dynamic Client Registration | No cache |
+| `POST /oauth/token` | Mode 1 `jwt-bearer` and Mode 2 `authorization_code` / `refresh_token` | No cache |
+| `POST /oauth/introspect` | Token introspection (`ar_sk_*` Bearer auth) | No cache |
+| `GET /connect/<token>` and `/connect/api/*` | White-labeled Customer Connect Portal | Session-scoped |
+
+`getAppCanonicalIssuerUrl` renders discovery metadata matching the incoming `Host` header (or `https://<customHostname>` once `cfHostnameStatus` is `"active"`):
+
+```json
+{
+  "issuer": "https://agent-auth.vendor.com",
+  "authorization_endpoint": "https://agent-auth.vendor.com/oauth/authorize",
+  "token_endpoint": "https://agent-auth.vendor.com/oauth/token",
+  "registration_endpoint": "https://agent-auth.vendor.com/oauth/register",
+  "introspection_endpoint": "https://agent-auth.vendor.com/oauth/introspect",
+  "jwks_uri": "https://agent-auth.vendor.com/.well-known/jwks.json"
+}
+```
+
+Calls to `POST /v1/portal-sessions` also inspect `customHostname` and `cfHostnameStatus`, automatically returning `https://agent-auth.vendor.com/connect/<token>` as `connect_url` once the custom hostname is active.
+
+## Zero-breakage Free to Pro upgrades
+
+Every application starts with `allow_default_issuer_fallback` enabled (`true`). While this flag is enabled:
+
+- `/oauth/token` resolves accepted `aud` values using `getAcceptedIssuerAudiences`, accepting **both** `https://agent-auth.vendor.com` and `https://auth.agentregistrar.dev/a/<slug>` (in addition to `app.resourceUris`).
+- Existing Mode 1 customer integrations that were configured while you were on the Free plan with `https://auth.agentregistrar.dev/a/<slug>` as their `aud` continue exchanging assertions without any breakage or cutover deadline.
+- Requests arriving on `auth.agentregistrar.dev/a/<slug>` render metadata with `issuer` matching that default host, while requests on `agent-auth.vendor.com` render `issuer: "https://agent-auth.vendor.com"`.
+
+To avoid rejecting tokens during a gradual migration, update your backend verifier's `jwksUri` and accepted `issuer` list to support your custom hostname before turning off `allow_default_issuer_fallback`. When all customers have migrated to `https://agent-auth.vendor.com`, you can set `allowDefaultIssuerFallback: false` in your application settings if you want `/oauth/token` to require the custom domain audience exclusively.
+
+## Next
+
+- [Customer Connect Portal](/guides/connect-portal/): pair your custom domain with `brandingJson` for full white-label onboarding.
+- [Inbound federation (Mode 1)](/guides/inbound-federation/): details on dual-host `aud` validation during token exchange.
+- [Auth discovery (auth.md)](/guides/auth-md/): how `auth.md` adapts to your canonical issuer URL.

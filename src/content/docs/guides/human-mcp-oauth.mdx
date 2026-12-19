@@ -1,0 +1,137 @@
+---
+title: Human MCP OAuth (Mode 2)
+description: Implement MCP-compliant human OAuth using CIMD, DCR, PKCE S256, RFC 8707 resource indicators, vendor login handoff, and rotating refresh tokens.
+audience: both
+sidebar:
+  order: 3
+---
+
+Human MCP OAuth (Mode 2) gives your remote MCP server full MCP OAuth 2.1 compliance without replacing your existing user login, MFA, or workspace picker. Agent Registrar handles metadata discovery, Client ID Metadata Documents (CIMD), Dynamic Client Registration (DCR), PKCE `S256`, authorization code issuance, and rotating refresh tokens, then hands the browser to your application to authenticate the user and approve claims.
+
+Human logins in Mode 2 do **not** consume Connected Customer Org slots on your plan. Connected Customer Org limits apply only to customer organizations configured for inbound Mode 1 federation.
+
+## Discovery and client resolution (CIMD and DCR)
+
+MCP clients discover your authorization server endpoints from either standard metadata path (cached with `Cache-Control: public, max-age=300`):
+
+- `GET /.well-known/oauth-authorization-server`
+- `GET /.well-known/openid-configuration`
+
+Both endpoints advertise your `authorization_endpoint` (`/oauth/authorize`), `token_endpoint` (`/oauth/token`), `registration_endpoint` (`/oauth/register`), `introspection_endpoint` (`/oauth/introspect`), `jwks_uri` (`/.well-known/jwks.json`, `max-age=60`), `code_challenge_methods_supported: ["S256"]`, `client_id_metadata_document_supported: true`, and `resource_indicators_supported: true`.
+
+Clients identify themselves through either of two public-client mechanisms (`token_endpoint_auth_method: "none"`):
+
+- **Client ID Metadata Documents (CIMD)**: the client passes an `https://` URL as `client_id`. Agent Registrar fetches the JSON document SSRF-safely over DNS-over-HTTPS, verifies that the document's `client_id` equals the URL and contains valid `redirect_uris`, and caches the client metadata for 1 hour.
+- **Dynamic Client Registration (DCR)**: clients without a hosted CIMD document call `POST /oauth/register` with `redirect_uris` (HTTPS URLs or loopback `http`/`https` URLs on `localhost`, `127.0.0.1`, or `[::1]`, maximum 16 URIs, no `#` fragments) and receive `201 Created` with a generated `client_id` (`dcr_...`) and `token_endpoint_auth_method: "none"`.
+
+## Authorization and vendor login handoff
+
+Configure your application's `login_handoff_url` (for example, `https://app.vendor.com/mcp/oauth/consent`) in the Agent Registrar dashboard. The authorization flow runs across six steps:
+
+```text
+MCP Client                Agent Registrar                   Vendor App Backend
+    |                            |                                  |
+    |-- GET /oauth/authorize --->|                                  |
+    |                            |-- 302 login_handoff_url?         |
+    |                            |       request_id=<id> ---------->|
+    |                            |                                  |-- Verify human session
+    |                            |<- GET /v1/auth-requests/:id -----|   & render workspace picker
+    |                            |-- 200 client, resource, scopes ->|
+    |                            |                                  |
+    |                            |<- POST /v1/auth-requests/:id/    |
+    |                            |        approve (or /deny) -------|
+    |                            |-- 200 { redirect_to } ---------->|
+    |<- 302 redirect_uri?code= --|<---------------------------------|
+```
+
+1. **Client starts authorization**: the MCP client opens `GET /oauth/authorize` with `response_type=code`, `client_id`, `redirect_uri`, `code_challenge` (at least 43 characters), `code_challenge_method=S256`, optional `resource` (RFC 8707), optional `scope`, and optional `state`.
+2. **Handoff redirect**: Agent Registrar validates the parameters and client `redirect_uri`, stores an `oauth_auth_requests` row with a 10-minute TTL, and responds `302` to `<login_handoff_url>?request_id=<id>`.
+3. **Inspect the pending request**: your vendor backend authenticates the human using your existing session cookie or SSO, then fetches the request details using your `ar_sk_*` API key:
+
+```bash
+curl https://api.agentregistrar.dev/v1/auth-requests/$REQUEST_ID \
+  -H "Authorization: Bearer ar_sk_your_secret_key"
+```
+
+Response fields include `id`, `appId`, `clientId`, `resource`, `requestedScopes`, `status`, and `expiresAt`.
+
+4. **Approve or deny**: after the user confirms the workspace and scopes in your UI, your backend calls `POST /v1/auth-requests/:requestId/approve` with the user's identity and authorization claims, then redirects the browser to the returned `redirect_to` URL:
+
+```ts
+const res = await fetch(
+  `https://api.agentregistrar.dev/v1/auth-requests/${requestId}/approve`,
+  {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.AGENT_REGISTRAR_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      subject: user.id,
+      tenant_id: workspace.id,
+      roles: [workspace.role],
+      workspaces: [workspace.id],
+      scopes: ["mcp:read", "mcp:write"],
+      email: user.email,
+      email_verified: true,
+      groups: user.groups,
+      custom_claims: { plan: workspace.plan },
+    }),
+  },
+);
+
+const { redirect_to } = (await res.json()) as { redirect_to: string };
+return Response.redirect(redirect_to, 302);
+```
+
+To reject the request instead, call `POST /v1/auth-requests/:requestId/deny` (Bearer `ar_sk_*`) and redirect the user to the returned `redirect_to` (`<redirect_uri>?error=access_denied&state=...`).
+
+## Token exchange and rotating refresh tokens
+
+### Authorization code grant
+
+The MCP client exchanges the single-use `arc_...` authorization code at `POST /oauth/token` (accepts `application/x-www-form-urlencoded` or `application/json`):
+
+```bash
+curl -X POST https://auth.agentregistrar.dev/a/acme-mcp/oauth/token \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=authorization_code" \
+  -d "code=arc_your_auth_code" \
+  -d "redirect_uri=http://127.0.0.1:43123/callback" \
+  -d "code_verifier=your_pkce_verifier" \
+  -d "client_id=dcr_your_client_id"
+```
+
+Agent Registrar validates `redirect_uri`, `client_id` (if provided), and the SHA-256 PKCE `code_verifier`, atomically marks the code as `consumed`, and returns a fresh ES256 `at+jwt` (`principal_type: "human"`) plus a 30-day refresh token (`arr_...`):
+
+```json
+{
+  "access_token": "eyJhbGciOiJFUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6ImFrXzAxIn0...",
+  "token_type": "Bearer",
+  "expires_in": 300,
+  "refresh_token": "arr_your_refresh_token",
+  "scope": "mcp:read mcp:write"
+}
+```
+
+### Refresh token rotation and reuse detection
+
+When the short-lived `at+jwt` expires, the MCP client calls `POST /oauth/token` with `grant_type=refresh_token` and `refresh_token`:
+
+```bash
+curl -X POST https://auth.agentregistrar.dev/a/acme-mcp/oauth/token \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=refresh_token" \
+  -d "refresh_token=arr_your_refresh_token"
+```
+
+Each refresh exchange atomically marks the presented token as `rotated_at`, issues a new `arr_...` token in the same `family_id` with a fresh 30-day TTL, and mints a new `at+jwt`.
+
+If a previously rotated `arr_...` token is ever replayed, Agent Registrar immediately revokes every active token sharing that `family_id` and returns `400 invalid_grant` with `error_description: "Refresh token reuse detected"`.
+
+## Next
+
+- [Framework examples](/guides/framework-examples/): copy complete login handoff and JWT middleware handlers for Next.js, Hono, and Express.
+- [OAuth and federation](/reference/oauth-and-federation/): full endpoint and parameter specification.
+- [Token contract](/reference/token-contract/): claim reference for `human` `at+jwt` access tokens.
+- [Custom domains](/guides/custom-domains/): serve Mode 2 discovery and OAuth endpoints on `https://agent-auth.vendor.com`.

@@ -1,0 +1,337 @@
+---
+title: Framework examples
+description: Verify ES256 at+jwt access tokens offline with jose and implement Mode 2 login handoff in Hono, Next.js, Express, and Cloudflare Workers.
+audience: both
+sidebar:
+  order: 11
+---
+
+Every Agent Registrar v4 flow -- Mode 2 human MCP OAuth, Mode 1 workload `jwt-bearer`, and enterprise `ID-JAG` -- mints the same short-lived ES256 RFC 9068 `at+jwt` token. Your MCP server verifies tokens offline against a single JWKS endpoint without calling Agent Registrar on the request path.
+
+## Shared jose token verifier
+
+Install `jose` in your API or MCP server project:
+
+```bash
+npm install jose
+```
+
+Create a shared verifier module that enforces ES256, checks your canonical issuer URL and RFC 8707 audience URI, and rejects any token whose protected header `typ` is not `at+jwt`.
+
+```ts
+// src/auth/verify-agent-token.ts
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+export interface VerifiedAgentPrincipal {
+  sub: string;
+  principal_type: "human" | "workload" | "enterprise_human";
+  tenant_id: string | null;
+  roles: string[];
+  workspaces: string[];
+  scope: string;
+  principal_key: string | null;
+  external_iss: string | null;
+  external_sub: string | null;
+  email: string | null;
+  groups: string[];
+}
+
+const ISSUER =
+  process.env.AR_ISSUER_URL ?? "https://auth.agentregistrar.dev/a/my-app";
+const AUDIENCE = process.env.MCP_RESOURCE_URI ?? "https://mcp.vendor.com/mcp";
+
+const JWKS = createRemoteJWKSet(new URL(`${ISSUER}/.well-known/jwks.json`));
+
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
+export async function verifyAgentAccessToken(
+  authHeader: string | undefined,
+): Promise<VerifiedAgentPrincipal | null> {
+  if (!authHeader || !authHeader.toLowerCase().startsWith("bearer ")) {
+    return null;
+  }
+  const token = authHeader.slice(7).trim();
+  if (!token) return null;
+
+  try {
+    const { payload, protectedHeader } = await jwtVerify(token, JWKS, {
+      algorithms: ["ES256"],
+      issuer: ISSUER,
+      audience: AUDIENCE,
+    });
+
+    if (protectedHeader.typ !== "at+jwt" || typeof payload.sub !== "string") {
+      return null;
+    }
+
+    const principalType = payload.principal_type;
+    if (
+      principalType !== "human" &&
+      principalType !== "workload" &&
+      principalType !== "enterprise_human"
+    ) {
+      return null;
+    }
+
+    return {
+      sub: payload.sub,
+      principal_type: principalType,
+      tenant_id: typeof payload.tenant_id === "string" ? payload.tenant_id : null,
+      roles: stringArray(payload.roles),
+      workspaces: stringArray(payload.workspaces),
+      scope: typeof payload.scope === "string" ? payload.scope : "",
+      principal_key:
+        typeof payload.principal_key === "string" ? payload.principal_key : null,
+      external_iss:
+        typeof payload.external_iss === "string" ? payload.external_iss : null,
+      external_sub:
+        typeof payload.external_sub === "string" ? payload.external_sub : null,
+      email: typeof payload.email === "string" ? payload.email : null,
+      groups: stringArray(payload.groups),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function buildWwwAuthenticateHeader(): string {
+  return `Bearer resource_metadata="${ISSUER}/.well-known/oauth-authorization-server"`;
+}
+```
+
+<Aside type="note">
+If you enable a custom domain while keeping default issuer fallback active, pass an array of accepted issuer URLs to `jwtVerify` during migration so tokens minted under either issuer verify cleanly. See [Custom domains](/guides/custom-domains/).
+</Aside>
+
+## Framework middleware examples
+
+Use the shared verifier in your framework middleware to attach the verified principal to the request context and return `401` with a `WWW-Authenticate` challenge when unauthenticated.
+
+<Tabs syncKey="framework">
+  <TabItem label="Hono">
+```ts
+import { Hono } from "hono";
+import {
+  buildWwwAuthenticateHeader,
+  verifyAgentAccessToken,
+  type VerifiedAgentPrincipal,
+} from "./auth/verify-agent-token";
+
+type AppEnv = {
+  Variables: { principal: VerifiedAgentPrincipal };
+};
+
+const app = new Hono<AppEnv>();
+
+app.use("/mcp/*", async (c, next) => {
+  const principal = await verifyAgentAccessToken(c.req.header("authorization"));
+  if (!principal) {
+    c.header("WWW-Authenticate", buildWwwAuthenticateHeader());
+    return c.json({ error: "unauthorized" }, 401);
+  }
+  c.set("principal", principal);
+  return next();
+});
+
+app.post("/mcp", (c) => {
+  const principal = c.get("principal");
+  return c.json({
+    ok: true,
+    sub: principal.sub,
+    tenant_id: principal.tenant_id,
+    principal_type: principal.principal_type,
+    roles: principal.roles,
+  });
+});
+
+export default app;
+```
+  </TabItem>
+  <TabItem label="Next.js App Router">
+```ts
+// app/api/mcp/route.ts
+import { NextRequest, NextResponse } from "next/server";
+import {
+  buildWwwAuthenticateHeader,
+  verifyAgentAccessToken,
+} from "@/auth/verify-agent-token";
+
+export async function POST(req: NextRequest) {
+  const principal = await verifyAgentAccessToken(
+    req.headers.get("authorization") ?? undefined,
+  );
+  if (!principal) {
+    return NextResponse.json(
+      { error: "unauthorized" },
+      {
+        status: 401,
+        headers: { "WWW-Authenticate": buildWwwAuthenticateHeader() },
+      },
+    );
+  }
+
+  return NextResponse.json({
+    ok: true,
+    sub: principal.sub,
+    tenant_id: principal.tenant_id,
+    principal_type: principal.principal_type,
+    workspaces: principal.workspaces,
+  });
+}
+```
+  </TabItem>
+  <TabItem label="Express">
+```ts
+import express from "express";
+import {
+  buildWwwAuthenticateHeader,
+  verifyAgentAccessToken,
+  type VerifiedAgentPrincipal,
+} from "./auth/verify-agent-token";
+
+declare global {
+  namespace Express {
+    interface Request {
+      principal?: VerifiedAgentPrincipal;
+    }
+  }
+}
+
+const app = express();
+app.use(express.json());
+
+app.use("/mcp", async (req, res, next) => {
+  const principal = await verifyAgentAccessToken(req.headers.authorization);
+  if (!principal) {
+    res.setHeader("WWW-Authenticate", buildWwwAuthenticateHeader());
+    return res.status(401).json({ error: "unauthorized" });
+  }
+  req.principal = principal;
+  return next();
+});
+
+app.post("/mcp", (req, res) => {
+  return res.json({
+    ok: true,
+    sub: req.principal?.sub,
+    tenant_id: req.principal?.tenant_id,
+    scope: req.principal?.scope,
+  });
+});
+
+app.listen(3000);
+```
+  </TabItem>
+  <TabItem label="Cloudflare Workers">
+```ts
+import {
+  buildWwwAuthenticateHeader,
+  verifyAgentAccessToken,
+} from "./auth/verify-agent-token";
+
+export interface Env {
+  AR_ISSUER_URL: string;
+  MCP_RESOURCE_URI: string;
+}
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const principal = await verifyAgentAccessToken(
+      request.headers.get("authorization") ?? undefined,
+    );
+    if (!principal) {
+      return Response.json(
+        { error: "unauthorized" },
+        {
+          status: 401,
+          headers: { "WWW-Authenticate": buildWwwAuthenticateHeader() },
+        },
+      );
+    }
+
+    return Response.json({
+      ok: true,
+      sub: principal.sub,
+      tenant_id: principal.tenant_id,
+      principal_type: principal.principal_type,
+      groups: principal.groups,
+    });
+  },
+};
+```
+  </TabItem>
+</Tabs>
+
+<Aside type="caution">
+Do not read `process.env` at module top level in Cloudflare Workers unless `nodejs_compat` populates it for your worker; pass `env.AR_ISSUER_URL` and `env.MCP_RESOURCE_URI` into your verifier helper inside `fetch` and cache the `createRemoteJWKSet` instance by issuer URL.
+</Aside>
+
+## Mode 2 login handoff handler
+
+When an interactive MCP client starts Mode 2 OAuth at `/oauth/authorize`, Agent Registrar validates PKCE, `client_id`, and `redirect_uri`, then redirects the browser to your configured `login_handoff_url` with `?request_id=<id>`.
+
+Your handler authenticates the human with your existing product session, optionally displays consent details from `GET /v1/auth-requests/<id>`, approves the request with your `ar_sk_*` API key, and returns a `302` redirect to `redirect_to`:
+
+```ts
+// Example Hono login handoff route mounted at GET /mcp/authorize
+import { Hono } from "hono";
+
+const AR_API = process.env.AR_API_BASE ?? "https://auth.agentregistrar.dev";
+const AR_KEY = process.env.AR_API_KEY ?? ""; // ar_sk_...
+
+const handoff = new Hono();
+
+handoff.get("/mcp/authorize", async (c) => {
+  const requestId = c.req.query("request_id");
+  if (!requestId) {
+    return c.text("Missing request_id", 400);
+  }
+
+  // 1. Authenticate the human via your existing session middleware
+  const session = await getExistingUserSession(c.req.raw);
+  if (!session) {
+    const returnTo = encodeURIComponent(c.req.url);
+    return c.redirect(`/login?next=${returnTo}`, 302);
+  }
+
+  // 2. Approve the Mode 2 request via Agent Registrar Management API
+  const approveRes = await fetch(
+    `${AR_API}/v1/auth-requests/${encodeURIComponent(requestId)}/approve`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${AR_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        subject: session.userId,
+        tenant_id: session.orgId,
+        roles: session.roles,
+        workspaces: session.workspaces,
+        scopes: ["mcp:read", "mcp:write"],
+        email: session.email,
+        email_verified: true,
+      }),
+    },
+  );
+
+  if (!approveRes.ok) {
+    return c.text("Failed to approve MCP authorization request", 400);
+  }
+
+  const { redirect_to } = (await approveRes.json()) as { redirect_to: string };
+  return c.redirect(redirect_to, 302);
+});
+```
+
+If the user clicks **Deny** on your consent screen, call `POST ${AR_API}/v1/auth-requests/${requestId}/deny` with the same Bearer `ar_sk_*` header and redirect `302` to the returned `redirect_to` URL so the MCP client receives a standard `access_denied` error.
+
+## Related pages
+
+- [Human MCP OAuth (Mode 2)](/guides/human-mcp-oauth/) for the end-to-end CIMD, DCR, PKCE S256, and refresh-token rotation flow.
+- [Token contract](/reference/token-contract/) for the full `at+jwt` header and claim specification.
+- [Management API](/reference/management-api/) for `/v1/auth-requests/*` and all `/v1/*` endpoints.

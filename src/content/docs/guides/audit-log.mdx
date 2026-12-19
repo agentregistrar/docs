@@ -1,0 +1,73 @@
+---
+title: Audit log
+description: Inspect recent security events in the dashboard or via the Management API, and understand event types, record fields, and plan retention limits.
+audience: both
+sidebar:
+  order: 14
+---
+
+Agent Registrar records an append-only audit trail for every Application whenever tokens are exchanged, agents are provisioned or revoked, issuers are verified, or CAEP revocation events arrive.
+
+## View events in the dashboard or API
+
+You can inspect the latest **100** audit events per Application in two ways:
+
+- **Vendor Dashboard**: open your Application and select the **Audit log** tab (`/app/apps/:appId/audit`).
+- **Management API**: call `GET /v1/apps/:appId/audit-events` with an `ar_sk_*` Bearer API key.
+
+```bash
+curl -sS https://auth.agentregistrar.dev/v1/apps/app_123/audit-events \
+  -H "Authorization: Bearer ar_sk_your_api_key"
+```
+
+The endpoint returns JSON in the shape `{ "events": [...] }`, ordered newest-first up to 100 records.
+
+## Record schema
+
+Each record returned by `/v1/apps/:appId/audit-events` contains the following fields:
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `id` | string | Unique UUID for the audit event. |
+| `appId` | string | Application ID that owns the event. |
+| `customerOrgId` | string \| null | Connected Customer Organization ID, when scoped to a customer tenant. |
+| `eventType` | string | Canonical event identifier (listed below). |
+| `actorType` | string | Source category such as `workload`, `enterprise_human`, `issuer`, `vendor_admin`, `api_key`, `dashboard`, `pop`, or `caep`. |
+| `actorId` | string \| null | Subject, issuer ID, API key ID, or admin ID that triggered the event. |
+| `payloadJson` | object | Event-specific metadata (`jti`, `aud`, `protocol`, `issuer_url`, `principal_key`, `reason`, etc.). |
+| `createdAt` | string | ISO 8601 UTC timestamp when the event was recorded. |
+
+## Recorded event types
+
+Across `packages/core`, Agent Registrar emits five audit event types:
+
+| `eventType` | Trigger | Key `payloadJson` fields |
+| :--- | :--- | :--- |
+| `token.exchanged` | Successful Mode 1 RFC 7523 `jwt-bearer` exchange (`wag`, `claude_tag`, `oidc`, or `id_jag`). | `issuer_id`, `protocol`, `jti`, `aud` |
+| `agent.created` | First-time JIT provisioning of a `federated_agents` row during token exchange. | `agent_id`, `external_sub`, `principal_key`, `protocol` |
+| `agent.revoked` | Agent kill switch triggered via dashboard, Management API, or Connect Portal. | `agent_id`, `external_sub`, `reason` |
+| `issuer.verified` | Shared-issuer connection transitioned from `pending_pop` to `active` via PoP or admin override. | `issuer_url`, plus `method: "admin_override"` when overridden |
+| `caep.event.received` | Verified Push CAEP/SSF Security Event Token received at `POST /caep/:issuerId/events`. | `caep_event_type`, `subject` |
+
+<Aside type="note">
+Events such as `agent.created`, `agent.revoked`, `issuer.verified`, and `caep.event.received` are also enqueued to your configured outbound webhook endpoints. See [Webhooks](/guides/webhooks/) if you stream events to your own SIEM.
+</Aside>
+
+## Retention by plan and pruning schedule
+
+Audit log retention depends on your Vendor Organization's billing plan (`PLAN_CATALOG`):
+
+| Plan | Audit log retention |
+| :--- | :--- |
+| Free | 7 days |
+| Pro | 30 days |
+| Growth | 90 days |
+| Enterprise | 365 days |
+
+An automated daily retention sweep runs on cron `17 3 * * *` (03:17 UTC) via `pruneOldAuditEvents` (default threshold `90` days) alongside expired `jti` replay and session cleanup. If your compliance policy requires retention beyond your plan window or full historical queries past the latest 100 events, subscribe to outbound [Webhooks](/guides/webhooks/) and archive events in your own log store.
+
+## Related pages
+
+- [Vendor Dashboard](/guides/dashboard/) for navigating the `/app/apps/:appId/audit` view.
+- [Management API](/reference/management-api/) for authenticating `/v1/*` requests with `ar_sk_*` keys.
+- [Revocation and CAEP](/guides/revocation-and-caep/) for kill-switch and Push CAEP/SSF behavior.

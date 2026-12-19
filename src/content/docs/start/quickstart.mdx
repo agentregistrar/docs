@@ -1,89 +1,116 @@
 ---
 title: Quickstart
-description: Scan and wrap local MCP tools with no account, or create your first persistent agent and agent inbox using the arctl CLI.
+description: Create an Agent Registrar application, run the Sandbox Test Issuer, and verify your first ES256 at+jwt access token in under five minutes.
 audience: both
-lastUpdated: 2026-12-09
 sidebar:
-  order: 2
+  order: 4
 ---
 
-Audit local MCP servers and enforce read-only guardrails with no account using `arctl`, or create your first persistent agent and dedicated agent inbox with progressive onboarding.
+Test Agent Registrar v4 end-to-end in under five minutes. Using the built-in Sandbox Test Issuer, you can mint an inbound assertion, exchange it for a unified ES256 `at+jwt` access token, and verify that token offline in your API without provisioning an external Anthropic, Okta, or Microsoft Entra tenant first.
 
 ## Before you start
 
-- Node.js `20.0.0` or newer. Install the canonical `arctl` CLI globally with `npm install -g @agentregistrar/cli` (also aliased as `agentregistrar`), or substitute `npx -y @agentregistrar/cli` for `arctl` in any command below.
-- An MCP client such as Claude Code or Cursor.
-- Optional: a GitHub or Google account (or email address) when you want a cloud policy control plane, write approvals where your team works, or an agent inbox.
+- Node.js `20.0.0` or newer with `jose` installed in your API or MCP server (`npm install jose`).
+- An Agent Registrar account at [agentregistrar.dev/app](https://agentregistrar.dev/app).
 
-## Path A: Zero-account local scan and wrap
-
-Inspect existing MCP servers configured in clients like Cursor or Claude Code, detect WAG support, and apply starter guardrails in Shadow Mode with no network calls to Agent Registrar:
-
-```bash
-# Audit local MCP configs, tool counts, context token cost, and blast radius
-arctl scan
-
-# Wrap your local MCP config in Shadow Mode (monitor only) with starter Policy Packs
-arctl wrap --mode monitor
-```
-
-`arctl wrap` backs up your editor MCP config cleanly (so `arctl unwrap` restores it byte-for-byte), writes a repo-committable `.agentregistrar.yaml`, and routes calls through local `arctl router --local`. Shadow Mode (`mode: monitor`) logs `would_deny` events without filtering context tokens; switch to `--mode enforce` whenever you are ready to strip disallowed tools from model context and enforce rules.
-
-## Path B: Account, agent inbox, and team policies
+## Walkthrough
 
 <Steps>
-<Step title="Initialize your CLI session and first agent">
+<Step title="Create a workspace and application">
 
-Create your account and first personal agent from the terminal with `arctl init` (or sign in directly in your browser at [agentregistrar.dev/login](https://agentregistrar.dev/login)):
+Sign in at [agentregistrar.dev/app](https://agentregistrar.dev/app) and create a **Vendor Workspace** and **Application** (for example, `Acme MCP` with slug `acme-mcp`).
 
-```bash
-arctl init
-```
+Add your **Resource URIs** (for example, `https://mcp.acme.example`) in the application settings. Every application immediately receives a hosted issuer URL and discovery endpoints:
 
-Progressive onboarding creates your account and your first personal agent right away - even if your GitHub profile uses a private `noreply` email address. You get:
-
-- A persistent personal agent identity and dedicated agent inbox.
-- A Personal Workspace with an auto-provisioned General team, local policy evaluation, Shadow Mode, and kill-switch support.
+- Issuer URL: `https://auth.agentregistrar.dev/a/acme-mcp`
+- OAuth / OIDC metadata: `https://auth.agentregistrar.dev/a/acme-mcp/.well-known/oauth-authorization-server` and `/.well-known/openid-configuration`
+- Public JWKS: `https://auth.agentregistrar.dev/a/acme-mcp/.well-known/jwks.json`
+- Agent discovery: `https://auth.agentregistrar.dev/a/acme-mcp/auth.md`
 
 </Step>
 
-<Step title="Connect an MCP server">
+<Step title="Run the built-in Sandbox Test Issuer">
 
-Register a local stdio or remote HTTP MCP server (such as Postgres or GitHub) with `arctl targets add`. The CLI inspects its tools locally, marks unknown or write tools fail-closed, and detects generic SQL query tools automatically:
+Open `/app/apps/<appId>/sandbox` in the dashboard for your new application.
 
-```bash
-arctl targets add postgres --stdio "npx -y @modelcontextprotocol/server-postgres $DATABASE_URL"
-```
+Choose one of the two sandbox protocols and run an exchange:
 
-Your `$DATABASE_URL` and upstream API keys stay on your own machine and are never uploaded to Agent Registrar.
+- **`wag` (`workload`)**: simulates an autonomous agent assertion (default subject `agent:sql-analyst-01` with `maintainer: "ops@sandbox-acme.test"`).
+- **`id_jag` (`enterprise_human`)**: simulates an enterprise cross-app human assertion (default subject `alice@sandbox-acme.test` with `email_verified: true` and `groups: ["data-engineers", "mcp-users"]`).
+
+When you run the sandbox exchange, Agent Registrar automatically provisions a `sandbox_acme` customer organization, generates an ephemeral P-256 signing keypair, registers its public JWK on a built-in sandbox trusted issuer (`https://auth.agentregistrar.dev/a/<slug>/sandbox`), signs a short-lived inbound assertion, and exchanges it through the live `POST /oauth/token` pipeline (`urn:ietf:params:oauth:grant-type:jwt-bearer`).
+
+Copy the minted `access_token` shown in the sandbox response.
 
 </Step>
 
-<Step title="Sync your coding tool">
+<Step title="Verify the minted at+jwt offline with jose">
 
-Wire your coding client through the local `arctl router` with `arctl sync`:
+In your backend API or remote MCP server, verify incoming bearer tokens offline against your application's JWKS using `jose`. Check `issuer`, `audience`, `algorithms: ["ES256"]`, and `protectedHeader.typ === "at+jwt"`:
 
-```bash
-arctl sync --client cursor --agent agt_your_agent_id
+```ts
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+const ISSUER = "https://auth.agentregistrar.dev/a/acme-mcp";
+const AUDIENCE = "https://mcp.acme.example";
+
+const jwks = createRemoteJWKSet(
+  new URL(`${ISSUER}/.well-known/jwks.json`),
+);
+
+export async function verifyAgentToken(token: string) {
+  const { payload, protectedHeader } = await jwtVerify(token, jwks, {
+    issuer: ISSUER,
+    audience: AUDIENCE,
+    algorithms: ["ES256"],
+  });
+
+  if (protectedHeader.typ === "at+jwt") {
+    return payload;
+  }
+
+  throw new Error("Invalid token typ header");
+}
 ```
+
+A verified `at+jwt` payload minted by the sandbox looks like this:
+
+```json
+{
+  "iss": "https://auth.agentregistrar.dev/a/acme-mcp",
+  "aud": "https://mcp.acme.example",
+  "sub": "agent:sql-analyst-01",
+  "jti": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+  "iat": 1766169367,
+  "exp": 1766169667,
+  "principal_type": "workload",
+  "tenant_id": "sandbox_acme",
+  "scope": "mcp:read analytics:query",
+  "external_iss": "https://auth.agentregistrar.dev/a/acme-mcp/sandbox",
+  "external_sub": "agent:sql-analyst-01",
+  "principal_key": "https://auth.agentregistrar.dev/a/acme-mcp/sandbox#agent:sql-analyst-01",
+  "maintainer": "ops@sandbox-acme.test"
+}
+```
+
+Tokens default to a 300-second TTL (configurable between 60 and 900 seconds in application settings).
+
+</Step>
+
+<Step title="Choose your production integration path">
+
+Once offline verification works in your API, enable the flows your product needs:
+
+- **Mode 1 (Inbound federation)**: accept signed assertions from Anthropic Managed Agents, Claude Tag, OpenAI Agents, Okta ID-JAG, Microsoft Entra ID, GitHub Actions OIDC, or Bailiff via [Inbound federation (Mode 1)](/guides/inbound-federation/).
+- **Mode 2 (Human MCP OAuth)**: authenticate human MCP clients with CIMD, DCR, PKCE `S256`, and your existing login session via [Human MCP OAuth (Mode 2)](/guides/human-mcp-oauth/).
+- **Customer self-service**: let B2B customer admins wire their own issuers and revoke agents via [Customer Connect Portal](/guides/connect-portal/).
+- **Custom brand hostname**: serve discovery, token endpoints, and the Connect Portal on `https://agent-auth.vendor.com` on Pro+ via [Custom domains](/guides/custom-domains/).
 
 </Step>
 </Steps>
 
-## When email verification and delegation terms happen
-
-You are not blocked behind multi-step forms before trying local MCP guardrails or reading your agent inbox. Agent Registrar prompts you just in time to verify a contactable email address and sign the Master Agent Delegation Agreement only when your agent attempts an external service signup or API attestation.
-
-## Verify
-
-1. Run `arctl scan` to confirm your MCP servers are routed and (in enforce mode) disallowed tools are stripped from model context.
-2. Open [the console](https://agentregistrar.dev/app) or run `arctl agents list` to confirm your agent is active with its dedicated agent inbox.
-3. Toggle the kill switch on your agent once in the console to confirm local router checks immediately deny subsequent tool calls, then reactivate it.
-
 ## Next
 
-- [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/): explore built-in Policy Packs, `.agentregistrar.yaml`, `wrap`/`unwrap`, and Shadow Mode.
-- [MCP access quickstart](/mcp-gateways/quickstart/): configure team ceilings, SQL dialect guards, and write approvals where your team works.
-- [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/): issue per-org WAG credentials, govern Claude Managed Agents, and configure opt-in transitive federation.
-- [Policy Playground](https://agentregistrar.dev/playground): test MCP tool, SQL, argument, and inbox policies live in your browser with no login.
-- [Inbox and verification](/agents/inbox-and-verification/): inspect inbound verification codes, sender checks, and outbound draft approvals.
+- [Sandbox testing](/guides/sandbox-testing/): inspect decoded assertions, test role mappings, and exercise token introspection.
+- [Token contract](/reference/token-contract/): review every claim on `human`, `workload`, and `enterprise_human` tokens.
+- [OAuth and federation](/reference/oauth-and-federation/): inspect all protocol endpoints and parameters.

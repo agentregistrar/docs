@@ -1,0 +1,103 @@
+---
+title: Customer Connect Portal
+description: Let B2B customer admins self-serve Okta, Entra, Anthropic, and GitHub issuer setup and agent revocation via hosted or white-labeled Connect Portal.
+audience: both
+sidebar:
+  order: 4
+---
+
+The Customer Connect Portal is a session-scoped self-service UI where your B2B customers' IT and security administrators connect their own identity providers or AI agent platforms, complete shared-issuer Proof-of-Possession checks, and revoke federated agents without writing custom frontend code.
+
+On the **Free** plan, you get the hosted Connect Portal on `https://agentregistrar.dev/connect/<token>` for up to 2 Connected Customer Orgs. **Pro** and above unlock white-label branding (`brandingJson`), custom-domain portal URLs (`https://<customHostname>/connect/<token>`), higher customer org limits, and full Management API access.
+
+## Step 1: Create a Connected Customer Org
+
+Register each B2B customer tenant under your application via `POST /v1/apps/:appId/customers` (or in the dashboard):
+
+```bash
+curl -X POST https://api.agentregistrar.dev/v1/apps/$APP_ID/customers \
+  -H "Authorization: Bearer ar_sk_your_secret_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "external_tenant_id": "cust_acme_prod",
+    "name": "Acme Corp"
+  }'
+```
+
+Save the returned `customer.id` (`customer_org_id`). The `external_tenant_id` you supply becomes the `tenant_id` claim on every Mode 1 `at+jwt` minted for that customer's agents and enterprise users.
+
+## Step 2: Mint a portal session
+
+When a customer admin clicks **Connect AI Agents / SSO** inside your app's settings page, call `POST /v1/portal-sessions` from your backend and redirect their browser to the returned `connect_url`:
+
+```bash
+curl -X POST https://api.agentregistrar.dev/v1/portal-sessions \
+  -H "Authorization: Bearer ar_sk_your_secret_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "app_id": "'"$APP_ID"'",
+    "customer_org_id": "'"$CUSTOMER_ORG_ID"'",
+    "available_roles": [
+      { "id": "viewer", "label": "Viewer", "description": "Read-only tool access" },
+      { "id": "analyst", "label": "Analyst", "description": "Run analytical queries" }
+    ],
+    "available_scopes": ["mcp:read", "mcp:write", "analytics:query"],
+    "available_workspaces": [
+      { "id": "ws_prod", "label": "Production" },
+      { "id": "ws_staging", "label": "Staging" }
+    ],
+    "return_url": "https://app.vendor.com/settings/integrations",
+    "ttl_hours": 24
+  }'
+```
+
+Session parameters:
+
+- `app_id` and `customer_org_id`: required IDs for your app and customer org.
+- `available_roles`, `available_scopes`, `available_workspaces`: optional lists constraining what roles, scopes, and workspaces the customer admin can assign in role-mapping rules.
+- `return_url`: optional URL for the portal's back/done link into your product.
+- `ttl_hours`: optional session lifetime from 1 to 168 hours (default 24 hours).
+
+The response includes `token` (`arp_...`), `expiresAt`, and `connect_url`. When your app has an active [custom domain](/guides/custom-domains/), `connect_url` automatically uses `https://<customHostname>/connect/<token>`. Otherwise it uses `https://agentregistrar.dev/connect/<token>`.
+
+## What customer admins can do in the portal
+
+Inside a valid Connect Portal session, a customer admin can:
+
+- **Add issuer connections from presets**: select from Okta ID-JAG, Microsoft Entra ID, Anthropic Managed Agents, Claude Tag, OpenAI Agents, GitHub Actions OIDC, Bailiff Gateway, or Custom OIDC/WAG, and set `tenantClaimName`, `tenantClaimValue`, `subjectPrefix`, `allowedScopes`, `roleMappings`, and `caepEnabled`.
+- **Complete Proof-of-Possession (`verify-pop`)**: for shared multi-tenant issuers (`pending_pop`), copy the session's `pop_nonce` and paste a signed test assertion from their platform to activate the connection.
+- **Disable issuers**: set any trusted issuer connection to `disabled` to stop accepting tokens from it immediately.
+- **Inspect and revoke federated agents**: list active `federated_agents` provisioned for their org and trigger the kill switch on any individual agent (`status: "revoked"`).
+
+## White-labeling with brandingJson
+
+On Pro, Growth, and Enterprise plans, configure `brandingJson` on your application in the dashboard (or via `PATCH /api/dashboard/apps/:appId`) to match your product's identity:
+
+```json
+{
+  "displayName": "Acme Cloud",
+  "logoUrl": "https://acme.example/logo.svg",
+  "accentColor": "#3ee082",
+  "supportUrl": "https://acme.example/support"
+}
+```
+
+Pair `brandingJson` with a [custom domain](/guides/custom-domains/) so the entire Connect Portal experience runs on your own hostname (`https://agent-auth.vendor.com/connect/<token>`).
+
+## Building a custom native UI
+
+If you prefer to render federation settings natively inside your own React or server-rendered settings page, you have two API options:
+
+- **Session-scoped Connect Portal API (`/connect/api/*`)**: authenticate requests with `x-portal-token: arp_...`, `Authorization: Bearer arp_...`, or `?token=arp_...`:
+  - `GET /connect/api/session`: fetch session options, app branding, customer org metadata, presets, existing issuers, and federated agents.
+  - `POST /connect/api/issuers`: create a trusted issuer connection and probe its JWKS.
+  - `POST /connect/api/issuers/:issuerId/verify-pop`: submit a Proof-of-Possession assertion for a `pending_pop` issuer.
+  - `POST /connect/api/issuers/:issuerId/disable`: disable an issuer connection.
+  - `POST /connect/api/agents/:agentId/revoke`: revoke a federated agent for that customer org.
+- **Management API (`/v1/*`)**: call server-to-server endpoints using your `ar_sk_*` API key to manage customer orgs, issuers, PoP verification or admin overrides, and agent revocations directly. See [Management API](/reference/management-api/) for full schemas.
+
+## Next
+
+- [Inbound federation (Mode 1)](/guides/inbound-federation/): details on presets, PoP anti-squatting, and role mappings.
+- [Custom domains](/guides/custom-domains/): host the Connect Portal on your own subdomain.
+- [Management API](/reference/management-api/): full `/v1/*` endpoint reference.

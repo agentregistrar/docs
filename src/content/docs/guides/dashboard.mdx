@@ -1,0 +1,72 @@
+---
+title: Vendor Dashboard
+description: Manage applications, API keys, customer orgs, trusted issuers, federated agents, webhooks, and billing in the Agent Registrar Vendor Dashboard.
+audience: both
+sidebar:
+  order: 13
+---
+
+The Vendor Dashboard is the web control plane for SaaS and MCP server teams running on Agent Registrar v4. You use it to configure Applications, issue `ar_sk_*` Management API keys, onboard enterprise customers, inspect JIT-provisioned agents, trigger the kill switch, and test token exchanges in the built-in sandbox.
+
+## Sign in and top-level navigation
+
+Sign in at `/login` with your Better Auth OAuth provider (GitHub or Google). On first sign-in, Agent Registrar provisions a Vendor Organization for your account on the Free plan.
+
+The top navigation bar provides three workspace-wide sections:
+
+| Section | Route | Purpose |
+| :--- | :--- | :--- |
+| Applications | `/app` | List existing Applications and create new ones within your plan quota. |
+| API keys | `/app/settings/api-keys` | Create and revoke `ar_sk_*` Bearer keys for `/v1/*` Management API and `/oauth/introspect` calls. Raw keys are shown once on creation. |
+| Billing | `/app/settings/billing` | View your current plan (`Free`, `Pro`, `Growth`, or `Enterprise`), upgrade via Polar checkout, or open the Polar customer portal. |
+
+## Per-application sub-navigation
+
+Select an Application from `/app` to open its seven management tabs:
+
+### Overview (`/app/apps/:appId`)
+
+Configure core protocol and branding settings for the Application:
+
+- **Default issuer URL** -- read-only canonical path (`https://auth.agentregistrar.dev/a/<slug>`).
+- **MCP resource URIs** -- comma-separated RFC 8707 audience URIs accepted in `at+jwt` tokens.
+- **Mode 2 login handoff URL** -- your web app endpoint that receives `?request_id=<id>` during human MCP OAuth.
+- **Exchange webhook URL** -- optional pre-mint synchronous callback URL (`exchange_webhook_url`), plus a **Rotate hook secret** button to mint a new HMAC signing secret.
+- **Token TTL** -- access token lifetime clamped between `60` and `900` seconds (default `300`).
+- **Allow default issuer fallback** -- keeps `https://auth.agentregistrar.dev/a/<slug>` accepted in `aud` after switching to a custom domain.
+- **Branding** -- portal display name and accent hex color (`branding_json`) rendered on the hosted Connect Portal.
+- **Custom domain** -- register a hostname (for example `agent-auth.vendor.com`) and monitor Cloudflare for SaaS domain control validation (`cf_hostname_status`).
+- **ES256 signing keys** -- rotate active signing keys while keeping retired keys published in JWKS during overlap, or revoke compromised keys.
+
+### Customer orgs (`/app/apps/:appId/customers`)
+
+Create Connected Customer Organizations by specifying a display `name` and your application's `externalTenantId` (which becomes the `tenant_id` claim in minted `at+jwt` tokens). From this table you can mint one-time **Connect Portal** links (`/connect/:token`, 24-hour expiry) preloaded with available scopes for your customer's IT admin.
+
+### Issuers (`/app/apps/:appId/issuers`)
+
+Inspect every Trusted Issuer Connection linked to your Application across customer orgs, including preset connections (`WAG`, `Claude Tag`, `GitHub/OIDC`, `Okta ID-JAG`, `Entra ID-JAG`). From this view you can:
+
+- Run **Override verify** on `pending_pop` shared-issuer connections after out-of-band confirmation.
+- Generate a **CAEP secret** (`caep_...`) and view the per-issuer Push CAEP/SSF receiver URL (`POST /caep/<issuer_id>/events`).
+
+### Agents (`/app/apps/:appId/agents`)
+
+View all JIT-provisioned `federated_agents` (`externalSub`, `principalKey`, `maintainer`, `status`, `lastSeenAt`) and the `revoked_principals` blocklist. Click the **Kill switch** button on any active agent to revoke it immediately -- subsequent Mode 1 exchanges fail with `403 access_denied`, and any active refresh tokens for that principal are invalidated.
+
+### Sandbox (`/app/apps/:appId/sandbox`)
+
+Run end-to-end tests without an external Okta or Anthropic account. The built-in Sandbox Test Issuer signs an ephemeral ES256 `wag` or `id_jag` assertion, executes a real RFC 7523 exchange against your Application, displays the decoded `at+jwt` claims, and lets you test RFC 7662 `/oauth/introspect` on the minted token.
+
+### Webhooks (`/app/apps/:appId/webhooks`)
+
+Register outbound webhook endpoints, copy the generated HMAC-SHA256 signing secret (shown once), send a `test.ping` event, and inspect recent delivery attempts, HTTP status codes, and dead-letter errors.
+
+### Audit log (`/app/apps/:appId/audit`)
+
+Inspect the latest 100 security and lifecycle events recorded for the Application, including timestamps, `eventType`, `actorType`, and JSON payloads.
+
+## Related pages
+
+- [Connect Portal](/guides/connect-portal/) for generating customer onboarding links programmatically.
+- [Sandbox testing](/guides/sandbox-testing/) for testing `wag` and `id_jag` assertions in the dashboard.
+- [Audit log](/guides/audit-log/) for event types, record fields, and plan retention limits.

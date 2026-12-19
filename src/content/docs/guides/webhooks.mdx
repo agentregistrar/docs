@@ -1,0 +1,242 @@
+---
+title: Signed webhooks
+description: Subscribe to signed Agent Registrar lifecycle webhooks, verify HMAC-SHA256 signatures, handle secret rotation, and process 7-attempt retries safely.
+audience: both
+sidebar:
+  order: 8
+---
+
+Agent Registrar delivers asynchronous lifecycle events to your backend over HTTPS with HMAC-SHA256 signatures, delivery deduplication headers, dual-secret rotation support, and a 7-attempt exponential retry schedule.
+
+## Creating and listing webhook endpoints
+
+Create an endpoint from the dashboard at `/app/apps/:appId/webhooks` or through the [Management API](/reference/management-api/):
+
+```bash
+curl -X POST "https://api.agentregistrar.dev/v1/apps/app_123/webhooks" \
+  -H "Authorization: Bearer ar_sk_live_example" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://api.example.com/webhooks/agentregistrar",
+    "subscribed_events": ["agent.created", "agent.revoked", "principal.revoked"]
+  }'
+```
+
+The creation response returns the endpoint's plaintext signing secret (`whsec_<32-byte-base64url>`) once. Store it immediately in your secrets manager. To inspect existing endpoints for an app, call `GET /v1/apps/:appId/webhooks`.
+
+## Event types
+
+Subscribe to any subset of the seven lifecycle events, or pass `["*"]` to receive all events:
+
+| Event type | Trigger |
+| :--- | :--- |
+| `agent.created` | A new federated agent is registered or provisioned for an app |
+| `agent.revoked` | An agent is revoked via dashboard, Connect Portal, or Management API |
+| `principal.revoked` | A user or workload subject is revoked (for example via [Revocation and CAEP/SSF](/guides/revocation-and-caep/)) |
+| `issuer.verified` | A customer trusted issuer passes verification |
+| `issuer.disabled` | A trusted issuer is disabled |
+| `caep.event.received` | A valid CAEP/SSF Security Event Token is processed for a trusted issuer |
+| `test.ping` | A manual test event sent from the dashboard or API |
+
+## Payload envelope and headers
+
+Every webhook delivery sends a JSON body matching this envelope:
+
+```json
+{
+  "id": "evt_01J...",
+  "type": "agent.revoked",
+  "app_id": "app_123",
+  "created_at": "2026-12-19T18:00:00.000Z",
+  "data": {
+    "agent_id": "agt_456",
+    "reason": "Compromised workload host"
+  }
+}
+```
+
+Each HTTP `POST` includes five headers:
+
+| Header | Description |
+| :--- | :--- |
+| `Content-Type` | `application/json` |
+| `X-AgentRegistrar-Event` | Event type (for example `agent.revoked`) |
+| `X-AgentRegistrar-Delivery` | Delivery UUID; stable across retries so your handler can deduplicate idempotently |
+| `X-AgentRegistrar-Timestamp` | Unix timestamp in seconds, generated fresh on each delivery attempt |
+| `X-AgentRegistrar-Signature` | `v1=<64-hex>` or `v1=<64-hex>,v1=<64-hex>` during dual-secret rotation |
+
+## Signature verification and secret rotation
+
+Agent Registrar signs the exact UTF-8 request body prefixed by the timestamp and a literal period:
+
+`HMAC-SHA256(utf8(secret), utf8("${timestamp}.${raw_utf8_json_body}"))`
+
+Always verify incoming requests using these rules:
+
+1. Read the raw UTF-8 body bytes before any JSON parser mutates whitespace or key ordering.
+2. Parse `X-AgentRegistrar-Timestamp` as an integer and reject timestamps older or newer than `+/- 300` seconds to prevent replay attacks.
+3. Split `X-AgentRegistrar-Signature` on `,`, extract every `v1=<64-hex>` token, and compare against your computed HMAC using a constant-time equality check.
+
+Checking every `v1=` signature in the header is required for zero-downtime secret rotation. While `previousEncryptedSecret` has not reached `previousExpiresAt`, Agent Registrar includes both the current and previous `v1=` signatures in `X-AgentRegistrar-Signature`.
+
+### Web Crypto verification (Workers, Deno, Bun, Node 20+)
+
+```ts
+const MAX_SKEW_SECONDS = 300;
+
+function toHex(bytes: ArrayBuffer): string {
+  return Array.from(new Uint8Array(bytes))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function timingSafeEqualAscii(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+export async function verifyWebhookWebCrypto(
+  request: Request,
+  secret: string,
+): Promise<{ ok: boolean; rawBody: string }> {
+  const timestamp = request.headers.get("x-agentregistrar-timestamp");
+  const sigHeader = request.headers.get("x-agentregistrar-signature");
+  const rawBody = await request.text();
+
+  if (!timestamp || !sigHeader) return { ok: false, rawBody };
+
+  const ts = Number(timestamp);
+  if (!Number.isInteger(ts)) return { ok: false, rawBody };
+  if (Math.abs(Math.floor(Date.now() / 1000) - ts) > MAX_SKEW_SECONDS) {
+    return { ok: false, rawBody };
+  }
+
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(`${timestamp}.${rawBody}`),
+  );
+  const expected = `v1=${toHex(mac)}`;
+
+  const valid = sigHeader
+    .split(",")
+    .some((part) => timingSafeEqualAscii(part.trim(), expected));
+
+  return { ok: valid, rawBody };
+}
+```
+
+### Node.js verification (Express raw body)
+
+Mount `express.raw({ type: "application/json" })` on your webhook route so `req.body` stays a `Buffer`:
+
+```ts
+import { createHmac, timingSafeEqual } from "node:crypto";
+import type { Request, Response } from "express";
+
+const MAX_SKEW_SECONDS = 300;
+const seenDeliveries = new Set<string>();
+
+export function webhookHandler(req: Request, res: Response): void {
+  const secret = process.env.AGENTREGISTRAR_WEBHOOK_SECRET ?? "";
+  const timestamp = req.header("x-agentregistrar-timestamp");
+  const sigHeader = req.header("x-agentregistrar-signature");
+  const deliveryId = req.header("x-agentregistrar-delivery");
+  const rawBody = Buffer.isBuffer(req.body)
+    ? req.body.toString("utf8")
+    : String(req.body ?? "");
+
+  if (!secret || !timestamp || !sigHeader || !deliveryId) {
+    res.status(400).json({ error: "missing_headers" });
+    return;
+  }
+
+  const ts = Number(timestamp);
+  if (
+    !Number.isInteger(ts) ||
+    Math.abs(Math.floor(Date.now() / 1000) - ts) > MAX_SKEW_SECONDS
+  ) {
+    res.status(401).json({ error: "stale_timestamp" });
+    return;
+  }
+
+  const expectedHex = createHmac("sha256", Buffer.from(secret, "utf8"))
+    .update(`${timestamp}.${rawBody}`, "utf8")
+    .digest("hex");
+  const expected = Buffer.from(`v1=${expectedHex}`, "utf8");
+
+  const valid = sigHeader.split(",").some((part) => {
+    const candidate = Buffer.from(part.trim(), "utf8");
+    return (
+      candidate.length === expected.length &&
+      timingSafeEqual(candidate, expected)
+    );
+  });
+
+  if (!valid) {
+    res.status(401).json({ error: "invalid_signature" });
+    return;
+  }
+
+  if (seenDeliveries.has(deliveryId)) {
+    res.status(200).json({ ok: true, deduplicated: true });
+    return;
+  }
+  seenDeliveries.add(deliveryId);
+
+  const event = JSON.parse(rawBody) as {
+    id: string;
+    type: string;
+    data: Record<string, unknown>;
+  };
+
+  // Persist or enqueue work asynchronously and acknowledge quickly.
+  res.status(200).json({ ok: true, received: event.id });
+}
+```
+
+In production, store processed `X-AgentRegistrar-Delivery` UUIDs in a durable database or cache with a TTL rather than an in-memory `Set`.
+
+## Transport limits, retries, and circuit breaker
+
+Agent Registrar dispatches outbound deliveries with strict network and timeout rules:
+
+- **SSRF guard**: uses `dohSafePost` to block private, loopback, and reserved IP ranges and refuses HTTP redirects.
+- **Timeout**: `5,000ms` per attempt.
+- **Success requirement**: your endpoint must return a `2xx` HTTP status code. Any other status (or timeout/network error) counts as a failed attempt and captures up to `512` bytes of the response body for diagnostics in the [Audit log](/guides/audit-log/) and webhook logs.
+
+### 7-attempt retry schedule
+
+Failed deliveries enter an outbox retry schedule swept every 5 minutes (`*/5 * * * *` cron):
+
+1. Attempt 1: immediate (`0s`)
+2. Attempt 2: `+30s`
+3. Attempt 3: `+2m` (`120s`)
+4. Attempt 4: `+10m` (`600s`)
+5. Attempt 5: `+30m` (`1800s`)
+6. Attempt 6: `+2h` (`7200s`)
+7. Attempt 7: `+6h` (`21600s`)
+
+If attempt 7 fails, the delivery moves to `dead_letter` status.
+
+### Circuit breaker
+
+If an endpoint accumulates `20` consecutive delivery failures, Agent Registrar's circuit breaker automatically sets the endpoint to `status: "disabled"`. Fix the downstream issue and re-enable the endpoint from the dashboard before new events will be dispatched.
+
+## Next
+
+- [Revocation and CAEP/SSF](/guides/revocation-and-caep/): understand the events behind `agent.revoked`, `principal.revoked`, and `caep.event.received`.
+- [Exchange webhook](/guides/exchange-webhook/): run synchronous pre-mint checks instead of asynchronous outbox events.
+- [Management API](/reference/management-api/): manage webhook endpoints and inspect delivery logs programmatically.

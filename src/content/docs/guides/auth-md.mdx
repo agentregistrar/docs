@@ -1,0 +1,125 @@
+---
+title: Reverse discovery (auth.md)
+description: Serve machine-readable Markdown authorization discovery at /auth.md so coding agents and MCP clients find your issuer, JWKS, and supported grants.
+audience: both
+sidebar:
+  order: 12
+---
+
+Every Application in Agent Registrar automatically exposes a Markdown discovery document at `<issuerUrl>/auth.md`. Coding agents and autonomous tools can read a single text document instead of stitching together multiple JSON metadata endpoints.
+
+## Why /auth.md exists
+
+Standard OAuth 2.0 and OpenID Connect metadata (`/.well-known/oauth-authorization-server`) tells interactive clients where to authorize and exchange tokens, but it does not explain which inbound federation grants (Mode 1 `jwt-bearer`, Mode 2 human OAuth, enterprise `ID-JAG`, or Push CAEP/SSF) your product accepts or what the minted token contract looks like.
+
+Agent Registrar renders `/auth.md` dynamically from your Application's live configuration with CORS enabled so agents, CLI tools, and browser apps can fetch it directly:
+
+- `Content-Type: text/markdown; charset=utf-8`
+- `Cache-Control: public, max-age=300`
+- `Access-Control-Allow-Origin: *`
+
+It is served automatically on both paths:
+
+- Default issuer host: `https://auth.agentregistrar.dev/a/<slug>/auth.md`
+- Custom domain: `https://agent-auth.vendor.com/auth.md`
+
+## Exact rendered format
+
+For an Application with `name`, canonical `issuerUrl`, `resourceUris`, and `tokenTtlSeconds`, `GET <issuerUrl>/auth.md` returns the following Markdown structure:
+
+```markdown
+# Acme MCP - Agent & MCP Authorization
+
+Issuer: https://agent-auth.acme.com
+JWKS: https://agent-auth.acme.com/.well-known/jwks.json
+Authorization Server Metadata: https://agent-auth.acme.com/.well-known/oauth-authorization-server
+Token Endpoint: https://agent-auth.acme.com/oauth/token
+Authorization Endpoint: https://agent-auth.acme.com/oauth/authorize
+Dynamic Client Registration: https://agent-auth.acme.com/oauth/register
+Token Introspection (RFC 7662): https://agent-auth.acme.com/oauth/introspect
+Protected Resources: https://mcp.acme.com/mcp
+
+## Supported Protocols
+
+1. Interactive Human MCP OAuth (Mode 2): CIMD / DCR + PKCE S256 + RFC 8707 resource.
+2. Autonomous Workloads (Mode 1): RFC 7523 jwt-bearer grant (WAG, Claude Tag, GitHub/OIDC, Bailiff).
+3. Enterprise Human Cross-App Access: RFC 7523 ID-JAG (Okta, Microsoft Entra ID).
+4. Push Revocation: CAEP/SSF Security Event Tokens (POST /caep/<issuer_id>/events).
+
+## Token Contract
+
+Tokens are short-lived ES256 RFC 9068 at+jwt tokens (TTL 300s).
+Verify tokens offline against the single JWKS URL above.
+```
+
+If `resourceUris` is empty on the Application, `Protected Resources` defaults to the canonical `issuerUrl`.
+
+## Publish at your product root
+
+Even when your Agent Registrar issuer lives on `auth.agentregistrar.dev/a/<slug>` or a subdomain such as `agent-auth.your-product.com`, agents often check the root domain of the product (`https://your-product.com/auth.md`) first.
+
+Proxy `https://your-product.com/auth.md` directly to your Application's `/auth.md` endpoint, or redirect `301`/`302` to it.
+
+<Tabs syncKey="proxy">
+  <TabItem label="Cloudflare Worker / Hono">
+```ts
+app.get("/auth.md", async () => {
+  const upstream = await fetch("https://agent-auth.your-product.com/auth.md");
+  return new Response(await upstream.text(), {
+    status: upstream.status,
+    headers: {
+      "Content-Type": "text/markdown; charset=utf-8",
+      "Cache-Control": "public, max-age=300",
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
+});
+```
+  </TabItem>
+  <TabItem label="Next.js rewrite">
+```js
+// next.config.mjs
+export default {
+  async rewrites() {
+    return [
+      {
+        source: "/auth.md",
+        destination: "https://auth.agentregistrar.dev/a/your-app-slug/auth.md",
+      },
+    ];
+  },
+};
+```
+  </TabItem>
+  <TabItem label="Nginx">
+```nginx
+location = /auth.md {
+    proxy_pass https://auth.agentregistrar.dev/a/your-app-slug/auth.md;
+    proxy_ssl_server_name on;
+    proxy_set_header Host auth.agentregistrar.dev;
+}
+```
+  </TabItem>
+</Tabs>
+
+You can also advertise the discovery URL in your site HTML `<head>` or HTTP response headers so agents crawling your documentation or API root find it immediately:
+
+```html
+<link rel="alternate" type="text/markdown" href="https://your-product.com/auth.md" />
+```
+
+## Verify your /auth.md endpoint
+
+Fetch the live endpoint with `curl` to confirm the canonical issuer, protected resources, and TTL match your Application settings:
+
+```bash
+curl -i https://auth.agentregistrar.dev/a/your-app-slug/auth.md
+```
+
+Check that the response returns `HTTP/2 200`, `Content-Type: text/markdown; charset=utf-8`, and your expected `Protected Resources` URI.
+
+## Related pages
+
+- [Custom domains](/guides/custom-domains/) to serve `/auth.md` and OAuth endpoints on your own hostname.
+- [Inbound federation](/guides/inbound-federation/) for configuring Mode 1 workload and `ID-JAG` issuers.
+- [OAuth and federation](/reference/oauth-and-federation/) for all protocol endpoint paths and metadata fields.

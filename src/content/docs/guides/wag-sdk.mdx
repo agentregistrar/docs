@@ -1,0 +1,114 @@
+---
+title: WAG SDK and adapters
+description: Verify Agent Registrar v4 ES256 at+jwt access tokens on your remote MCP server or API using jose or the open-source @agentregistrar/wag adapters.
+audience: both
+sidebar:
+  order: 10
+---
+
+Agent Registrar v4 operates the hosted inbound federation and OAuth authorization control plane: it validates upstream `id_jag` and `wag` assertions, enforces customer issuer policies, and mints `ES256` `at+jwt` access tokens. Your remote MCP server or B2B API acts as the resource server and verifies those `Bearer` tokens directly against your app's JWKS.
+
+## Where @agentregistrar/wag fits in v4
+
+You can verify Agent Registrar v4 tokens with any standard JOSE library (such as `jose`), or use the open-source `@agentregistrar/wag` package ecosystem when you want framework-native middleware and Workload Authorization Grant (WAG) helpers:
+
+- `@agentregistrar/wag`: core open-source WAG verifier and protocol utilities.
+- `hono-wag`: Hono middleware adapter for resource servers.
+- `fastify-wag`: Fastify plugin adapter for resource servers.
+- `elysia-wag`: Elysia plugin adapter for Bun resource servers.
+- `better-auth-wag`: adapter for applications built with Better Auth.
+
+### Mapping to the four OAuth WAG roles
+
+The `@agentregistrar/wag` ecosystem maps directly onto the four OAuth WAG roles:
+
+| WAG role | Component in v4 architecture |
+| :--- | :--- |
+| **Workload / Client Agent** | Coding agent, SaaS agent, or enterprise workload presenting an assertion or OAuth token |
+| **Identity Provider (Trusted Issuer)** | Customer IdP or enterprise platform issuing `id_jag` or `wag` assertions |
+| **Authorization Server** | Agent Registrar v4 hosted control plane (`/oauth/token`, app JWKS, Connect Portal, revocation) |
+| **Resource Server** | Your remote MCP server or B2B API using `jose` or `@agentregistrar/wag` middleware to verify `at+jwt` tokens |
+
+## Verifying v4 at+jwt tokens with jose
+
+Every access token minted by Agent Registrar v4 is an `ES256` JWT with header `typ: "at+jwt"`. Because verification relies only on your app's public JWKS URL, normal requests require zero synchronous calls back to Agent Registrar.
+
+```ts
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
+
+export interface AgentRegistrarClaims extends JWTPayload {
+  tenant_id: string;
+  principal_type: "agent" | "user";
+  scope?: string;
+}
+
+const APP_ISSUER = "https://auth.example.com";
+const APP_AUDIENCE = "https://mcp.example.com";
+const JWKS = createRemoteJWKSet(
+  new URL(`${APP_ISSUER}/.well-known/jwks.json`),
+);
+
+export async function verifyAccessToken(
+  authorizationHeader: string | undefined,
+  requiredScopes: string[] = [],
+): Promise<AgentRegistrarClaims> {
+  if (!authorizationHeader?.startsWith("Bearer ")) {
+    throw new Error("missing_bearer_token");
+  }
+
+  const token = authorizationHeader.slice("Bearer ".length).trim();
+
+  const { payload, protectedHeader } = await jwtVerify(token, JWKS, {
+    algorithms: ["ES256"],
+    issuer: APP_ISSUER,
+    audience: APP_AUDIENCE,
+  });
+
+  if (protectedHeader.typ !== "at+jwt") {
+    throw new Error("invalid_token_type");
+  }
+
+  const claims = payload as AgentRegistrarClaims;
+  if (!claims.tenant_id || !claims.principal_type) {
+    throw new Error("missing_required_claims");
+  }
+
+  const grantedScopes = new Set(
+    typeof claims.scope === "string"
+      ? claims.scope.split(/\s+/).filter(Boolean)
+      : [],
+  );
+
+  for (const scope of requiredScopes) {
+    if (!grantedScopes.has(scope)) {
+      throw new Error(`insufficient_scope:${scope}`);
+    }
+  }
+
+  return claims;
+}
+```
+
+### Checklist for resource server verification
+
+Always enforce all five checks before trusting any request claim:
+
+1. **Algorithm pinning**: pass `algorithms: ["ES256"]` so asymmetric/symmetric downgrade attacks are impossible.
+2. **Token type**: assert `protectedHeader.typ === "at+jwt"` so ID tokens or upstream assertions cannot be replayed against your API.
+3. **Issuer and audience**: validate `iss` and `aud` against your app's canonical values (or custom domain issuer when configured under [Custom domains](/guides/custom-domains/)).
+4. **Tenant isolation**: read `tenant_id` (and `principal_type`) from the verified payload and scope every database or MCP tool query to that customer tenant.
+5. **Scope enforcement**: parse the space-delimited `scope` string and reject calls missing required tool scopes with HTTP `403` and `insufficient_scope`.
+
+## Adding real-time revocation checks
+
+Local JWKS verification accepts a token until its `exp` claim. For sensitive operations that cannot tolerate even a short-lived token remaining valid after a kill-switch click or CAEP event:
+
+- Call `POST /oauth/introspect` on Pro+ plans (see [Revocation and CAEP/SSF](/guides/revocation-and-caep/)).
+- Subscribe to `agent.revoked` and `principal.revoked` via [Signed webhooks](/guides/webhooks/) and maintain a short-TTL revocation deny list in your API edge cache.
+
+## Next
+
+- [Framework examples](/guides/framework-examples/): copy complete MCP server and API route handlers.
+- [Sandbox Test Issuer](/guides/sandbox-testing/): mint test `at+jwt` tokens immediately to exercise your verifier.
+- [Token contract](/reference/token-contract/): inspect all claims and headers emitted in `at+jwt` tokens.
+- [OAuth and federation](/reference/oauth-and-federation/): review discovery, JWKS, and token exchange endpoints.

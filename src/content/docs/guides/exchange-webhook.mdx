@@ -1,0 +1,172 @@
+---
+title: Exchange webhook
+description: Run synchronous authorization callbacks during Mode 1 jwt-bearer exchanges to deny requests or enrich minted access tokens with custom claims.
+audience: both
+sidebar:
+  order: 7
+---
+
+An exchange webhook lets your backend make a synchronous allow/deny decision and enrich claims during a Mode 1 `jwt-bearer` token exchange, before Agent Registrar mints the `at+jwt` access token. It is available per App on Pro+ plans.
+
+## When to use an exchange webhook
+
+Use an exchange webhook when static issuer allowlists and scope ceilings are not enough for your authorization model:
+
+- Enforce per-tenant entitlements, seat limits, or billing status before issuing a token.
+- Map IdP `groups` or `email` into your application's `roles` and `workspaces`.
+- Narrow `requested_scope` based on live customer workspace permissions.
+- Inject application-specific metadata under `custom_claims` inside the minted `at+jwt`.
+
+If you only need asynchronous notifications after an agent is created or revoked, use [Signed webhooks](/guides/webhooks/) instead.
+
+## Configuration and secret rotation
+
+Configure `exchangeWebhookUrl` per App in the dashboard or via `PATCH /api/dashboard/apps/:appId`. Agent Registrar encrypts the signing secret (`exchangeWebhookSecretEnc`) at rest and returns the plaintext `whsec_...` secret when created or rotated.
+
+To rotate the secret without changing the callback URL, send `rotateExchangeWebhookSecret: true` in `PATCH /api/dashboard/apps/:appId`.
+
+## Request contract and delivery limits
+
+During a Mode 1 `jwt-bearer` exchange, Agent Registrar dispatches a synchronous `POST` request to your configured `exchangeWebhookUrl` with the following guarantees:
+
+- **SSRF protection**: delivered via `dohSafePost`, which blocks private, loopback, and reserved IP ranges.
+- **Timeout**: `3,000ms` hard timeout.
+- **Response size limit**: `8 KB` maximum response body.
+
+### Headers sent
+
+| Header | Value |
+| :--- | :--- |
+| `Content-Type` | `application/json` |
+| `X-AgentRegistrar-Timestamp` | Unix timestamp in seconds |
+| `X-AgentRegistrar-Signature` | `v1=<hex>` HMAC-SHA256 of `${ts}.${rawBody}` using the `whsec_...` secret as UTF-8 bytes |
+
+### Request JSON body
+
+```json
+{
+  "app_id": "app_123",
+  "customer_org_id": "corg_456",
+  "tenant_id": "acme_prod",
+  "issuer_url": "https://idp.acme.example",
+  "protocol": "id_jag",
+  "sub": "alice@acme.example",
+  "principal_key": "alice@acme.example",
+  "email": "alice@acme.example",
+  "groups": ["data-engineers", "mcp-users"],
+  "requested_scope": "mcp:read analytics:query",
+  "roles": ["analyst"],
+  "workspaces": ["ws_default"]
+}
+```
+
+## Response contract and failure modes
+
+Return HTTP `2xx` with a JSON object. Every field in the response is optional:
+
+```json
+{
+  "allow": true,
+  "roles": ["analyst", "sql-runner"],
+  "workspaces": ["ws_prod", "ws_staging"],
+  "scope": "mcp:read analytics:query",
+  "custom_claims": {
+    "plan": "enterprise",
+    "region": "us-east"
+  }
+}
+```
+
+| Callback outcome | Exchange result |
+| :--- | :--- |
+| `2xx` with `allow` omitted or `true` | Exchange proceeds; returned `roles`, `workspaces`, `scope`, and `custom_claims` override or enrich the minted `at+jwt` |
+| `2xx` with `allow: false` | Exchange denied with `403 access_denied` (`"Denied by exchange webhook"`) |
+| Non-`2xx` HTTP status | Exchange denied with `403 access_denied` (`"Denied by exchange webhook"`) |
+| Timeout (`> 3,000ms`), network error, or invalid JSON | Exchange fails closed with `502 temporarily_unavailable` |
+
+<Aside type="note">
+Because the exchange webhook runs in the synchronous token exchange path, keep database and cache lookups well under the `3,000ms` timeout budget so callers do not hit `502 temporarily_unavailable`.
+</Aside>
+
+## Verifying and handling the callback in TypeScript
+
+Always verify `X-AgentRegistrar-Signature` against the raw UTF-8 request body before parsing JSON, and reject timestamps outside a short replay window such as `300` seconds:
+
+```ts
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+const SECRET = process.env.EXCHANGE_WEBHOOK_SECRET ?? "";
+const MAX_SKEW_SECONDS = 300;
+
+function verifySignature(
+  rawBody: string,
+  timestampHeader: string | undefined,
+  signatureHeader: string | undefined,
+): boolean {
+  if (!SECRET || !timestampHeader || !signatureHeader) return false;
+
+  const ts = Number(timestampHeader);
+  if (!Number.isInteger(ts)) return false;
+  if (Math.abs(Math.floor(Date.now() / 1000) - ts) > MAX_SKEW_SECONDS) {
+    return false;
+  }
+
+  const expectedHex = createHmac("sha256", Buffer.from(SECRET, "utf8"))
+    .update(`${timestampHeader}.${rawBody}`, "utf8")
+    .digest("hex");
+  const expected = Buffer.from(`v1=${expectedHex}`, "utf8");
+
+  return signatureHeader.split(",").some((part) => {
+    const candidate = Buffer.from(part.trim(), "utf8");
+    return (
+      candidate.length === expected.length &&
+      timingSafeEqual(candidate, expected)
+    );
+  });
+}
+
+export async function handleExchangeWebhook(
+  rawBody: string,
+  headers: Record<string, string | undefined>,
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  if (
+    !verifySignature(
+      rawBody,
+      headers["x-agentregistrar-timestamp"],
+      headers["x-agentregistrar-signature"],
+    )
+  ) {
+    return { status: 401, body: { error: "invalid_signature" } };
+  }
+
+  const payload = JSON.parse(rawBody) as {
+    tenant_id: string;
+    groups: string[];
+    requested_scope: string;
+  };
+
+  if (payload.tenant_id === "suspended_tenant") {
+    return { status: 200, body: { allow: false } };
+  }
+
+  return {
+    status: 200,
+    body: {
+      allow: true,
+      roles: payload.groups.includes("data-engineers") ? ["analyst"] : ["viewer"],
+      custom_claims: { env: "production" },
+    },
+  };
+}
+```
+
+## Testing with the built-in sandbox
+
+You can test your exchange webhook end to end before onboarding a live customer IdP by running an exchange in the [Sandbox Test Issuer](/guides/sandbox-testing/). Sandbox exchanges invoke the real `exchangeJwtBearer` pipeline, including your configured exchange webhook, and display the resulting `decodedAtJwt` claims.
+
+## Next
+
+- [Inbound federation](/guides/inbound-federation/): configure Mode 1 `jwt-bearer` token exchanges.
+- [Token contract](/reference/token-contract/): review standard and custom claims in `at+jwt` tokens.
+- [Trust and limits](/start/trust-and-limits/): review exchange timeouts, SSRF guards, and plan limits.
+- [Error codes](/reference/error-codes/): inspect `access_denied` and `temporarily_unavailable` responses.

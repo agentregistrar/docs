@@ -1,0 +1,139 @@
+---
+title: Revocation and CAEP/SSF
+description: Revoke federated agents via the kill switch, ingest OpenID CAEP/SSF Security Event Tokens, and check token status with RFC 7662 introspection.
+audience: both
+sidebar:
+  order: 6
+---
+
+Agent Registrar v4 gives you three complementary revocation mechanisms: an instant per-agent kill switch, a push OpenID CAEP/SSF receiver for enterprise identity providers, and an RFC 7662 token introspection endpoint for resource servers that need real-time checks before a short-lived `at+jwt` expires.
+
+## Instant per-agent kill switch
+
+Revoking a federated agent blocks future credential issuance immediately across every inbound federation and refresh flow:
+
+- **Dashboard**: open `/app/apps/:appId/agents` and click revoke on the agent record.
+- **Connect Portal**: your customer's admin calls `POST /connect/api/agents/:agentId/revoke` from the self-service [Connect Portal](/guides/connect-portal/).
+- **Management API**: call `POST /v1/apps/:appId/agents/:agentId/revoke` with an optional JSON `{ "reason": "..." }` payload.
+
+```bash
+curl -X POST "https://api.agentregistrar.dev/v1/apps/app_123/agents/agt_456/revoke" \
+  -H "Authorization: Bearer ar_sk_live_example" \
+  -H "Content-Type: application/json" \
+  -d '{"reason": "Compromised workload host"}'
+```
+
+When an agent is revoked:
+
+1. Any subsequent token exchange or refresh attempt for that agent is rejected immediately with HTTP `403`, error `access_denied`, and message `"Agent has been revoked"`.
+2. Agent Registrar emits an `agent.revoked` event to your configured [Signed webhooks](/guides/webhooks/).
+3. Calls to `POST /oauth/introspect` for tokens tied to that agent immediately return `{ "active": false, "reason": "agent_revoked" }`.
+
+## Push CAEP and SSF event receiver
+
+Enterprise identity providers and SSF transmitters can push OpenID Continuous Access Evaluation Protocol (CAEP) and Shared Signals Framework (SSF) events directly to your app's trusted issuer endpoint:
+
+`POST /caep/:issuerId/events`
+
+The raw HTTP request body must be the signed Security Event Token (SET) JWT. Agent Registrar verifies the SET signature against the trusted issuer's configured JWKS and enforces `issuer: issuer.issuerUrl`.
+
+### Stream bearer authentication
+
+Each trusted issuer supports an optional stream bearer secret for authenticating incoming CAEP deliveries in addition to SET signature verification:
+
+1. Generate a stream secret in the dashboard via `POST /api/dashboard/apps/:appId/issuers/:issuerId/caep-secret`. The response returns a `caep_...` secret once.
+2. Configure your IdP or SSF transmitter to send `Authorization: Bearer <secret>` on every `POST /caep/:issuerId/events` request.
+3. Agent Registrar checks the header against the stored SHA-256 hash using a constant-time comparison.
+
+### Supported event types and subject extraction
+
+Agent Registrar handles four CAEP event types, accepting both full OpenID URLs (`https://schemas.openid.net/secevent/caep/event-type/<name>`) and their short names:
+
+- `session-revoked`
+- `credential-change`
+- `token-claims-change`
+- `device-compliance-change`
+
+For each event in the SET `events` object, subject extraction checks `event.subject` (either a string or an object containing `email`, `sub`, `id`, `user.email`, or `user.id`) and falls back to the top-level `payload.sub` claim.
+
+### What happens on a revoking event
+
+When a supported CAEP event arrives and resolves a subject, Agent Registrar:
+
+1. Inserts a record into `revoked_principals` with `source: "caep"`.
+2. Marks matching `federated_agents` rows as revoked.
+3. Revokes active `oauth_refresh_tokens` associated with that `subject`.
+4. Records a `caep.event.received` audit event.
+5. Enqueues both `caep.event.received` and `principal.revoked` [Signed webhooks](/guides/webhooks/).
+
+A successful delivery returns HTTP `200`:
+
+```json
+{
+  "ok": true,
+  "processed_events": ["session-revoked"],
+  "revoked_subjects": ["alice@acme.example"]
+}
+```
+
+### CAEP receiver error responses
+
+| Status | Condition |
+| :--- | :--- |
+| `400` | Invalid SET signature, malformed JWT, or missing `events` object |
+| `401` | Missing `Authorization: Bearer` header when a stream secret is configured |
+| `403` | Invalid stream bearer token |
+| `404` | CAEP stream not found or trusted issuer disabled |
+| `502` | Failed to load the trusted issuer JWKS |
+
+## RFC 7662 token introspection
+
+Locally verifying an `at+jwt` signature against your app's JWKS confirms cryptographic validity until `exp`. When your MCP server or API handles high-risk mutations and cannot wait for a short-lived token to expire, call RFC 7662 introspection:
+
+`POST /oauth/introspect`
+
+Introspection is available on Pro+ plans and can also be tested without a paid plan in the dashboard [Sandbox Test Issuer](/guides/sandbox-testing/).
+
+### Request format
+
+Authenticate with a vendor organization API key (`Authorization: Bearer <ar_sk_*>`) belonging to the app's vendor organization, and pass the access token either as JSON (`{ "token": "..." }`) or `application/x-www-form-urlencoded` (`token=...`).
+
+```bash
+curl -X POST "https://api.agentregistrar.dev/oauth/introspect" \
+  -H "Authorization: Bearer ar_sk_live_example" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "token=eyJhbGciOiJFUzI1NiIsInR5cCI6ImF0K2p3dCJ9..."
+```
+
+### Introspection checks and responses
+
+Agent Registrar verifies the token signature against the app JWKS, enforces `typ: at+jwt` and an accepted issuer, and then checks `revoked_principals`, `federated_agents.status`, and `trusted_issuers.verification_status`.
+
+```json
+{
+  "active": true,
+  "sub": "agent:sql-analyst-01",
+  "iss": "https://auth.example.com",
+  "aud": "https://mcp.example.com",
+  "tenant_id": "sandbox_acme",
+  "principal_type": "agent",
+  "scope": "mcp:read analytics:query",
+  "exp": 1797705720
+}
+```
+
+If the token is invalid, expired, or revoked, introspection returns `active: false` with an optional `reason`:
+
+| Response | Meaning |
+| :--- | :--- |
+| `{ "active": false }` | Token failed signature, `typ`, issuer, or expiry checks |
+| `{ "active": false, "reason": "revoked" }` | Principal exists in `revoked_principals` (for example via CAEP) |
+| `{ "active": false, "reason": "agent_revoked" }` | Matching record in `federated_agents` was revoked |
+| `{ "active": false, "reason": "issuer_disabled" }` | Trusted issuer verification status is no longer active |
+
+## Next
+
+- [Signed webhooks](/guides/webhooks/): subscribe to `agent.revoked`, `principal.revoked`, and `caep.event.received`.
+- [Sandbox Test Issuer](/guides/sandbox-testing/): mint a test `at+jwt` and run RFC 7662 introspection in your browser or CI.
+- [Inbound federation](/guides/inbound-federation/): configure trusted issuers and Mode 1 `jwt-bearer` exchanges.
+- [Error codes](/reference/error-codes/): inspect `access_denied` and CAEP error payloads.
