@@ -1,0 +1,95 @@
+---
+title: Integration guides
+description: Browse Agent Registrar v4 integration guides for federation protocols, human MCP OAuth, customer onboarding, and security.
+audience: both
+sidebar:
+  label: Overview
+  order: 1
+---
+
+Step-by-step guides for connecting Agent Registrar v4 to your existing authentication stack, onboarding enterprise customers, and operating your authorization control plane in production.
+
+## Protocols
+
+<CardGrid>
+  <LinkCard
+    title="Inbound federation"
+    description="Configure Mode 1 federation for WAG, Claude Tag, Okta and Entra ID-JAG, GitHub Actions OIDC, and Bailiff."
+    href="/guides/inbound-federation/"
+  />
+  <LinkCard
+    title="Human MCP OAuth"
+    description="Enable Cursor and Claude Desktop logins via CIMD, DCR, PKCE S256, RFC 8707, and login handoff to your app."
+    href="/guides/human-mcp-oauth/"
+  />
+  <LinkCard
+    title="WAG SDK"
+    description="Verify and integrate Workload Authorization Grant credentials in TypeScript and remote MCP servers."
+    href="/guides/wag-sdk/"
+  />
+  <LinkCard
+    title="Framework examples"
+    description="Verify ES256 at+jwt tokens and wire login handoff in Next.js, Express, Hono, FastAPI, and Go."
+    href="/guides/framework-examples/"
+  />
+  <LinkCard
+    title="auth.md"
+    description="Publish machine-readable authentication discovery and onboarding instructions for external AI agents."
+    href="/guides/auth-md/"
+  />
+</CardGrid>
+
+## Customer onboarding and domains
+
+<CardGrid>
+  <LinkCard
+    title="Customer Connect Portal"
+    description="Issue /connect/:token links for self-serve customer issuer setup, claim mapping, white-labeling, or custom /v1/* UIs."
+    href="/guides/connect-portal/"
+  />
+  <LinkCard
+    title="Custom domains"
+    description="Bind a custom issuer hostname such as agent-auth.vendor.com on Pro+ with dual-host fallback."
+    href="/guides/custom-domains/"
+  />
+</CardGrid>
+
+## Operations and security
+
+<CardGrid>
+  <LinkCard
+    title="Revocation and CAEP"
+    description="Combine per-agent kill switches, Push CAEP/SSF signals, short TTLs, and optional RFC 7662 introspection."
+    href="/guides/revocation-and-caep/"
+  />
+  <LinkCard
+    title="Exchange webhook"
+    description="Enrich issued at+jwt claims with live tenant IDs, roles, and plan entitlements during token exchange."
+    href="/guides/exchange-webhook/"
+  />
+  <LinkCard
+    title="Outbound webhooks"
+    description="Subscribe to signed webhook events for agent revocation, organization updates, and issuer changes."
+    href="/guides/webhooks/"
+  />
+  <LinkCard
+    title="Sandbox testing"
+    description="Test inbound federation exchanges, MCP OAuth handoffs, and revocation flows before inviting customers."
+    href="/guides/sandbox-testing/"
+  />
+  <LinkCard
+    title="Vendor Dashboard"
+    description="Manage Workspaces, Applications, signing key rotations, team RBAC, and Connected Customer Organizations."
+    href="/guides/dashboard/"
+  />
+  <LinkCard
+    title="Audit log"
+    description="Inspect token exchange events, portal changes, and revocation trails across your retention window."
+    href="/guides/audit-log/"
+  />
+  <LinkCard
+    title="Troubleshooting"
+    description="Diagnose JWKS mismatches, clock skew, RFC 8707 resource errors, and customer issuer failures."
+    href="/guides/troubleshooting/"
+  />
+</CardGrid>

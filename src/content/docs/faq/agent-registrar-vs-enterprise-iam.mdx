@@ -1,0 +1,32 @@
+---
+title: Agent Registrar vs enterprise IAM
+description: Understand how Agent Registrar v4 complements Okta, Microsoft Entra ID, Auth0, Clerk, and Supabase without user migration.
+audience: both
+sidebar:
+  order: 2
+---
+
+Agent Registrar v4 complements enterprise IAM and application auth providers such as Okta, Microsoft Entra ID, Auth0, Clerk, Supabase, and Better Auth without replacing your user directory or requiring user migration. It adds an inbound agent federation and human MCP OAuth layer in front of your existing authentication stack.
+
+## Different jobs in the auth stack
+
+| Layer | Examples | Role |
+| --- | --- | --- |
+| Customer workforce IAM | Okta, Microsoft Entra ID | Manages your enterprise customers' employees and issues upstream ID-JAG or OIDC tokens for their agents. |
+| Customer-side agent gateway | Bailiff | Enforces outbound policies inside your customer's VPC and presents signed agent credentials to external SaaS APIs. |
+| Your application auth | Auth0, Clerk, Supabase, Better Auth, custom sessions | Owns your SaaS user accounts, passwords, MFA, organizations, and web login sessions. |
+| Agent Registrar v4 | Hosted control plane | Translates inbound customer agent assertions and human MCP OAuth logins into one short-lived ES256 `at+jwt` token contract for your backend. |
+
+## Why existing app auth is not enough
+
+Application auth providers are built for human browser logins and your own OAuth apps. They generally do not handle:
+
+- **Multi-protocol inbound agent federation:** Accepting WAG, Claude Tag, Okta or Entra ID-JAG, GitHub Actions OIDC, and Bailiff assertions from many enterprise customers through a self-serve Customer Connect Portal.
+- **Full MCP OAuth 2.1 compliance:** Handling Protected Resource Metadata, Client ID Metadata Documents (CIMD), Dynamic Client Registration (DCR), PKCE `S256`, and RFC 8707 resource indicators for Cursor and Claude Desktop.
+- **Agent-level kill switches and CAEP/SSF:** Letting customer admins map roles and disable individual Federated Agents without touching your core user database.
+
+## How they work together
+
+In Mode 1 ([Inbound federation](/guides/inbound-federation/)), your enterprise customer keeps Okta, Entra ID, WAG, Claude Tag, GitHub Actions OIDC, or Bailiff as their issuer and connects it via the [Customer Connect Portal](/guides/connect-portal/). Agent Registrar exchanges their upstream assertion for an ES256 `at+jwt` token mapped to your tenant model.
+
+In Mode 2 ([Human MCP OAuth](/guides/human-mcp-oauth/)), Agent Registrar handles MCP client registration and PKCE, then hands the browser login off to your existing Auth0, Clerk, Supabase, Better Auth, or custom login page so your users never create a second password or migrate accounts. See [What is Agent Registrar](/start/what-is-agent-registrar/) for the full model.

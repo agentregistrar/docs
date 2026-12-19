@@ -1,73 +1,76 @@
 ---
 title: How it works
-description: See how Agent Registrar separates the control plane, customer-side router, WAG federation, agent inbox, and external provider signups.
+description: Walk through inbound agent federation, human MCP OAuth handoff, offline JWKS verification, custom domains, and revocation.
 audience: both
 sidebar:
   order: 3
 ---
 
-import HandshakeDiagram from "../../../components/diagrams/HandshakeDiagram.astro";
+Agent Registrar v4 acts as the authorization control plane in front of your remote MCP server or B2B SaaS API. Instead of proxying live tool traffic, it issues short-lived ES256 `at+jwt` access tokens that your backend validates locally against one JWKS URL per Application.
 
-Agent Registrar pairs a hosted control plane and agent inbox with a customer-side MCP router (`arctl router`), bidirectional Workload Authorization Grants (WAG), and open external signup standards. Your upstream tokens, database rows, and tool payloads stay in your environment while signed policies (or repo-committed `.agentregistrar.yaml`), inbox rules, and one kill switch govern every agent.
-
-## 1. Customer-side MCP routing
-
-When an engineer or team bot calls an MCP server such as Postgres or GitHub, requests route locally so your credentials and payloads stay in your environment:
+## Architecture overview
 
 ```text
-Coding client or team bot (Cursor, Claude Code)
-  -> Customer-side arctl router (local stdio or self-hosted container)
-     1. In enforce mode, filters the tool list so disallowed tools never enter context
-     2. Checks local .agentregistrar.yaml and signed org / team / agent policy snapshot
-     3. Inspects SQL statements, dialects, tables, columns, and tool arguments locally
-     4. Supports Shadow Mode (mode: monitor) to log would-deny events before enforcing
-     5. Trips loop circuit breakers if an agent repeats or loops
-     6. Pauses sensitive writes for human approval where your team works
-  -> Upstream MCP server (with your local credentials)
+Enterprise Agent (WAG, Claude Tag, Okta/Entra ID-JAG, GitHub OIDC, Bailiff)
+  -> Mode 1 Inbound Federation -----------------+
+                                                |--> ES256 at+jwt (60-900s) --> Your MCP Server
+Human MCP Client (Cursor, Claude Desktop)       |                               (offline JWKS check)
+  -> Mode 2 MCP OAuth -> Your Login Handoff ----+
 ```
 
-Only metadata-only decision records (agent, target, tool name, and decision reason) are shipped asynchronously to [the activity log](https://agentregistrar.dev/app/org/audit) - no raw SQL text, tool arguments, or upstream credentials ever leave your environment.
+## Mode 1: Inbound agent federation
 
-## 2. Bidirectional WAG and transitive federation
+Enterprise customers want their autonomous workflows and managed agents to call your API or MCP server using identities issued by their own systems.
 
-Agent Registrar acts as an Agent Identity Provider on both sides of Workload Authorization Grants (WAG):
+1. **Customer connects an issuer.** Using the hosted Customer Connect Portal (`/connect/:token`) or your own UI built on `/v1/*`, a customer admin creates an Issuer Connection for WAG, Claude Tag, Okta or Microsoft Entra ID-JAG, GitHub Actions OIDC, or Bailiff.
+2. **Customer maps roles and workspaces.** The admin maps upstream issuer claims or agent identifiers to the roles, scopes, and customer workspace IDs your application expects.
+3. **Agent exchanges its credential.** At runtime, the customer's agent presents its upstream assertion to your Application's token exchange endpoint. Agent Registrar validates the upstream signature against the customer's Issuer Connection, optionally calls your [Exchange Webhook](/guides/exchange-webhook/) to enrich tenant claims, and mints a short-lived ES256 `at+jwt` token.
 
-- **Outbound:** Every organization gets an isolated WAG issuer so local coding agents and automated pipelines authenticate to WAG-enabled MCP servers like Datadog or PostHog with short-lived credentials and no static API keys on disk.
-- **Inbound guardrails:** Register external platforms such as Claude Managed Agents or Claude Tag in the console and enforce your exact MCP, SQL, argument, and approval policies inside `arctl router` or the in-VPC gateway sidecar.
-- **Opt-in transitive federation:** Enable outbound WAG exchange with explicit audience and scope allowlists on a trusted issuer so federated cloud agents (such as Claude calling Datadog through Agent Registrar) can exchange into your organization's outbound WAG in one step.
+Read [Inbound federation](/guides/inbound-federation/) for protocol details and claim mappings.
 
-See [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/) for operator setup and [Workload Authorization Grant (WAG) SDK](/providers/wag/) for `@agentregistrar/wag` implementation guides.
+## Mode 2: Human MCP OAuth login handoff
 
-## 3. Agent inbox
+When an individual user connects Cursor or Claude Desktop to your remote MCP server, the MCP client discovers your OAuth configuration and initiates a standard authorization flow:
 
-Every active agent receives a dedicated email address (or a custom organization domain address on paid plans):
+1. **MCP discovery and client registration.** Your MCP server points clients to your Application's OAuth metadata. Agent Registrar handles Protected Resource Metadata, Client ID Metadata Documents (CIMD), Dynamic Client Registration (DCR), PKCE `S256`, and RFC 8707 resource indicators.
+2. **Login handoff to your existing auth.** Agent Registrar redirects the user's browser to your application's existing login and consent route (backed by Auth0, Clerk, Supabase, Better Auth, or custom sessions). Your app authenticates the user and returns a signed handoff confirmation without giving Agent Registrar your upstream OAuth client secrets.
+3. **Token issuance.** Agent Registrar issues an ES256 `at+jwt` access token scoped to the authenticated user, tenant, and approved MCP scopes. Mode 2 logins do not count toward your Connected Customer Organization limit.
 
-- Inbound messages are sanitized and checked for sender alignment before reaching the agent.
-- Verification codes and confirmation links are extracted cleanly for MCP reads and webhooks.
-- Legal, billing, and security notices forward to the accountable human by default, while new outbound drafts on custom domains hold for human approval where your team works or in the console.
+Read [Human MCP OAuth](/guides/human-mcp-oauth/) and [Does it store upstream secrets](/faq/does-agent-registrar-store-client-secrets/) for the handoff flow.
 
-See [Inbox and verification](/agents/inbox-and-verification/) for the complete pipeline.
+## Single JWKS offline verification
 
-## 4. Direct external service signup
+Both Mode 1 and Mode 2 produce the same `at+jwt` token format signed by your Application's ES256 key pair:
 
-For external services supporting the open Agent Identity Protocol or `auth.md`, signup takes six steps without Agent Registrar sitting in the provider's API path:
+- **Default TTL:** 300 seconds, configurable between 60 and 900 seconds per Application.
+- **One JWKS URL per Application:** Your MCP server or API gateway fetches and caches the Application's public JWKS (`/.well-known/jwks.json`) and verifies `iss`, `aud`, `exp`, signature, and tenant/scope claims completely offline.
+- **No hot-path proxy:** Because verification happens in your process, Agent Registrar never adds a network hop to MCP tool calls or inspects payloads.
 
-<HandshakeDiagram />
+See the [Token contract](/reference/token-contract/) for exact header and payload claims.
 
-The dashed lines mark three trust boundaries: human consent after step 1, token minting after step 3, and provider verification after step 5.
+## Dual-host issuer URLs and custom domains
 
-1. **Verify once (Human).** Sign in at [agentregistrar.dev/login](https://agentregistrar.dev/login), verify your email address with a six-digit code, and sign the Master Agent Delegation Agreement. Progressive onboarding requests this just in time when an agent first takes an external action.
-2. **Bind an agent (Agent and Human).** Connect the remote MCP server or initialize from the terminal with `arctl init` to bind your session to a persistent agent identity and dedicated agent inbox.
-3. **Fetch terms and mint a token (Agent Registrar).** Agent Registrar fetches the provider's discovery document and terms page, hashes the exact bytes received, emails a copy of the terms to your verified email, and issues a short-lived signed identity token.
-4. **Sign up directly (Agent).** The agent sends that prepared request straight to the provider's signup endpoint. Agent Registrar never proxies this request or stores any API key the provider returns.
-5. **Verify and create or resolve the account (Provider).** The provider verifies the signed token against public keys, checks the accepted terms URL and human verification state, and returns its own credential.
-6. **Record the receipt (Agent Registrar).** If the provider returns a signed signup receipt, the agent sends it back to attach to your audit trail.
+Every Application starts on Free with a default issuer URL at `https://auth.agentregistrar.dev/a/<slug>`. On Pro and above, you can bind a custom domain such as `https://agent-auth.vendor.com`.
 
-For services without native agent discovery yet, agents can still complete standard email-based onboarding through their agent inbox (see [external signup workflows](/agents/external-signups-and-bridge/)).
+Agent Registrar supports dual-host fallback across the transition: both the default issuer path and your custom domain stay valid so upgrading to a custom domain does not break existing customer Issuer Connections or deployed MCP client configs. See [Custom domains](/guides/custom-domains/).
 
-## Next
+## Customer Connect Portal
 
-- [Quickstart](/start/quickstart/): get your first agent and local `arctl router` running now.
-- [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/): connect Claude Managed Agents, Claude Tag, outbound WAG targets, and transitive federation.
-- [MCP access quickstart](/mcp-gateways/quickstart/): onboard any MCP server and enable SQL and argument rules.
-- [Trust and limits](/start/trust-and-limits/): read the complete accountability chain and system boundaries.
+Instead of building enterprise onboarding forms from scratch, you can generate a scoped link to the hosted Customer Connect Portal at `/connect/:token`:
+
+- Enterprise customer admins add and test their own Issuer Connections (WAG, Claude Tag, Okta/Entra ID-JAG, GitHub Actions OIDC, Bailiff).
+- Admins configure role, scope, and workspace mappings and disable individual Federated Agents when needed.
+- On Pro+, you can white-label the portal with your domain and branding, or build a native onboarding flow in your own settings page using the `/v1/*` [Management API](/reference/management-api/).
+
+See [Customer Connect Portal](/guides/connect-portal/) for integration options.
+
+## Live revocation loop
+
+Short `at+jwt` lifetimes keep offline verification safe while multiple mechanisms handle immediate revocation:
+
+- **Per-agent kill switch:** Disable any Federated Agent or Issuer Connection from the Vendor Dashboard, Customer Connect Portal, or `/v1/*` API to block all future exchanges and refreshes immediately.
+- **Push CAEP/SSF receiver (Growth+):** Receive Continuous Access Evaluation Profile and Shared Signals Framework events from customer IdPs to suspend compromised users or workloads automatically.
+- **Outbound signed webhooks:** Receive real-time signed events in your backend when an agent or organization is revoked so you can drop local session caches.
+- **Optional RFC 7662 introspection (Pro+):** Perform synchronous token-active checks on high-risk endpoints before executing destructive actions.
+
+Read [Revocation and CAEP](/guides/revocation-and-caep/) and [Outbound webhooks](/guides/webhooks/) to wire revocation into your backend.

@@ -1,80 +1,65 @@
 ---
-title: Give every AI agent an identity
-description: The developer-first Agent Identity Provider with human accountability, short-lived credentials, customer-side MCP access control, and agent inboxes.
+title: Agent Registrar docs
+description: Hosted inbound agent federation and MCP authorization control plane for B2B SaaS apps and remote MCP server providers.
 audience: both
+sidebar:
+  order: 0
 ---
 
-The developer-first Agent Identity Provider. Agent Registrar gives every AI agent a persistent identity tied to an accountable human, short-lived credentials, customer-side MCP access control, and an agent inbox - while your upstream tokens, database rows, and tool payloads stay in your environment.
+Agent Registrar v4 is a hosted inbound agent federation and MCP authorization control plane for B2B SaaS applications and remote MCP server providers. Accept enterprise customers' AI agents and compliant human MCP clients on top of your existing login stack without migrating users or building custom OAuth plumbing per customer.
 
-Start free with GitHub or Google sign-in, roll out read-only-by-default MCP access and Workload Authorization Grants (WAG) across your engineering team with unlimited developers, or accept accountable external agent signups and WAG credentials on your own domain with no platform fees.
+Every authorized caller receives a short-lived ES256 access token (`at+jwt`, default 300s, configurable 60-900s) that your servers verify offline against a single JWKS URL per application. See [How it works](/start/how-it-works/) for the full architecture or review plans on [Pricing](https://agentregistrar.dev/pricing).
 
 ## Choose your path
 
 <CardGrid>
   <LinkCard
     title="Quickstart"
-    description="Sign in, create your first agent, and connect local MCP guardrails for clients like Claude Code or Cursor."
+    description="Create an Application, verify your first ES256 token against one JWKS URL, and test inbound federation or MCP OAuth."
     href="/start/quickstart/"
   />
   <LinkCard
-    title="Team and MCP access"
-    description="Onboard any MCP server with customer-side routing, SQL table rules, argument guards, and write approvals where your team works."
-    href="/mcp-gateways/"
+    title="Inbound federation"
+    description="Accept enterprise customers' agents using WAG, Claude Tag, Okta or Entra ID-JAG, GitHub Actions OIDC, and Bailiff."
+    href="/guides/inbound-federation/"
   />
   <LinkCard
-    title="Workload Authorization Grant (WAG)"
-    description="Issue isolated per-org WAGs, govern Claude Managed Agents and Claude Tag on internal MCPs, or opt into transitive federation."
-    href="/mcp-gateways/workload-authorization-grant/"
+    title="Human MCP OAuth"
+    description="Support Cursor and Claude Desktop via CIMD, DCR, PKCE S256, and RFC 8707 with login handoff to your existing auth."
+    href="/guides/human-mcp-oauth/"
   />
   <LinkCard
-    title="Agent inbox"
-    description="Give each agent a dedicated or custom-domain email inbox with verification code extraction and human-approved outbound drafts."
-    href="/agents/inbox-and-verification/"
+    title="Customer Connect Portal"
+    description="Give enterprise customer admins a self-serve portal to connect agent issuers, map roles and scopes, and revoke agents."
+    href="/guides/connect-portal/"
   />
   <LinkCard
-    title="Providers"
-    description="Verify WAG credentials with @agentregistrar/wag or accept direct agent signups on your own domain with accountable humans and no platform fees."
-    href="/providers/"
+    title="How it works"
+    description="Walk through the control-plane boundary, dual-host custom domains, offline JWKS verification, and live revocation."
+    href="/start/how-it-works/"
   />
   <LinkCard
-    title="Workload Authorization Grant (WAG) SDK"
-    description="Build WAG-enabled MCP servers, OAuth token endpoints, and workload clients with the Apache-2.0 @agentregistrar/wag library."
-    href="/providers/wag/"
-  />
-  <LinkCard
-    title="Policy Playground"
-    description="Test MCP tool, SQL, argument, and agent inbox policies for services like GitHub and Postgres live in your browser with no login."
-    href="https://agentregistrar.dev/playground"
-  />
-  <LinkCard
-    title="Compatibility matrix"
-    description="Inspect tested MCP servers, measured context token savings, local router latency, and copy-paste policy packs."
-    href="https://agentregistrar.dev/compatibility"
-  />
-  <LinkCard
-    title="Protocol and reference"
-    description="Inspect exact MCP tool schemas, HTTP endpoints, policy snapshot formats, error codes, and the open Agent Identity Protocol."
+    title="Reference"
+    description="Inspect OAuth endpoints, the Management API, the ES256 token contract, error codes, and canonical terminology."
     href="/reference/"
   />
 </CardGrid>
 
-## How teams adopt Agent Registrar
+## Built as a control plane
 
-1. **Scan and wrap locally with no account.** Audit your local Cursor or Claude Code MCP configs and detect WAG support with `arctl scan`, then apply a starter Policy Pack in Shadow Mode with `arctl wrap --mode monitor` while credentials and payloads stay in your environment.
-2. **Start solo.** Sign in with GitHub or Google, or initialize from the terminal with `arctl init`, to create your first personal agent with a dedicated agent inbox, verification code capture, and local guardrails. Email verification and delegation terms are requested only when your agent takes an external action.
-3. **Roll out safely to your team.** Register named team agents like `oncall-triage` or `pr-reviewer` under accountable maintainers. Auto-discover tools on internal or SaaS MCP servers such as GitHub or Postgres with `arctl targets add`, commit `.agentregistrar.yaml` in git, restrict `run_query` with SQL dialect guards, and route sensitive writes for approval through customer-side `arctl router`.
-4. **Federate across boundaries with WAG and open standards.** Issue short-lived Workload Authorization Grants for your own agents calling Datadog or PostHog, govern inbound Claude Managed Agents and Claude Tag under your exact MCP policies, enable opt-in transitive federation, or let agents sign up on the open web with no platform fees for software providers.
+Agent Registrar handles OAuth discovery, customer issuer federation, login handoff, and revocation signaling while staying out of your live request path:
 
-## Start reading
+- **No user migration.** Keep Auth0, Clerk, Supabase, Better Auth, or custom sessions as your source of truth for human accounts and permissions.
+- **Zero hot-path proxying.** Your MCP servers and APIs verify `at+jwt` tokens offline with your Application JWKS; customer data rows and tool payloads never pass through Agent Registrar.
+- **Zero upstream client-secret custody.** Mode 2 human login handoff delegates authentication to your login flow without storing your IdP client secrets.
+- **Dual-host issuer URLs.** Start on `https://auth.agentregistrar.dev/a/<slug>` on Free and upgrade to a custom domain such as `https://agent-auth.vendor.com` on Pro+ with dual-host fallback so existing customer setups keep working.
 
-- [Start here](/start/): how the control plane, customer-side router, agent inbox, WAG federation, and external providers fit together.
-- [MCP access quickstart](/mcp-gateways/quickstart/): scan, wrap, or onboard any MCP server and sync Cursor, Claude Code, or Codex.
-- [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/): connect Claude Managed Agents, Claude Tag, outbound WAG targets, and opt-in transitive federation.
-- [Workload Authorization Grant (WAG) SDK](/providers/wag/): build WAG-enabled MCP servers, OAuth token endpoints, and workload clients with `@agentregistrar/wag`.
-- [Policy packs and local mode](/mcp-gateways/policy-packs-and-local-mode/): run zero-account `scan`, `wrap`, `.agentregistrar.yaml`, and Shadow Mode.
-- [SQL and argument policies](/mcp-gateways/sql-and-argument-policies/): scope `run_query` across databases like Postgres or ClickHouse, and guard branch or workspace arguments.
-- [Trust and limits](/start/trust-and-limits/): exact privacy guarantees, accountability chain, and known limits.
+## Plans and onboarding
 
-<Aside type="caution" title="Trust and limits">
-Customer-side routing keeps database rows, tool payloads, and upstream API tokens on your own machines. Email verification confirms inbox ownership rather than government-ID KYC, and revoking an agent stops new tokens, inbox access, and policy checks without deleting accounts already created at third-party services. Read [Trust and limits](/start/trust-and-limits/) for every known boundary.
+Start on the Free plan (\$0) with 1 Application, 2 Connected Customer Organizations, and 10k exchanges per month fair use. Human Cursor and Claude Desktop logins do not consume Connected Customer Organization slots.
+
+Upgrade to Pro (\$99/mo), Growth (\$299/mo), or Enterprise as you add custom domains, white-label Connect Portals, the `/v1/*` Management API, Exchange Webhooks, RFC 7662 introspection, Push CAEP/SSF revocation, 90-day audit retention, and multi-member RBAC. Open the [Vendor Dashboard](https://agentregistrar.dev/app) or compare plans at [agentregistrar.dev/pricing](https://agentregistrar.dev/pricing).
+
+<Aside type="note" title="Explore sections">
+Start with [Start here](/start/) for architecture and concepts, browse [Integration guides](/guides/) for implementation steps, or read the [Frequently asked questions](/faq/) for security and operations boundaries.
 </Aside>

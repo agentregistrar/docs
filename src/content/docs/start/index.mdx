@@ -1,45 +1,48 @@
 ---
 title: Start here
-description: Get started with Agent Registrar, the developer-first Agent Identity Provider for WAG credentials, customer-side MCP access, and agent inboxes.
+description: Understand what Agent Registrar v4 does, how inbound federation and MCP OAuth work, and how to deploy your first app.
 audience: both
 sidebar:
-  order: 0
+  label: Overview
+  order: 1
 ---
 
-Agent Registrar is the developer-first Agent Identity Provider. It gives every AI agent a persistent identity tied to an accountable human, pairing short-lived Workload Authorization Grants (WAG), customer-side MCP access control, an agent inbox, and open external signups under one kill switch. Start here to set up your first agent, understand what stays in your environment, and review the trust boundaries.
+Agent Registrar v4 gives B2B SaaS products and remote MCP server providers a unified authorization control plane for both enterprise AI agents and human MCP clients. This section explains the model, architecture, and trust boundaries before you wire your first Application.
 
-## Read the basics
+## Core pages
 
 <CardGrid>
   <LinkCard
-    title="Quickstart"
-    description="Audit local MCP configs, create your first personal agent, and wrap local tools with progressive onboarding."
-    href="/start/quickstart/"
-  />
-  <LinkCard
     title="What is Agent Registrar"
-    description="How the control plane, customer-side router, agent inbox, WAG federation, and external signup standards divide ownership."
+    description="See the problem v4 solves, the five canonical terms, and how it fits alongside enterprise IAM and your existing login stack."
     href="/start/what-is-agent-registrar/"
   />
   <LinkCard
     title="How it works"
-    description="See how local MCP routing, SQL and argument rules, WAG federation, write approvals, and direct external signups fit together."
+    description="Trace Mode 1 inbound federation, Mode 2 human MCP OAuth handoff, offline JWKS verification, custom domains, and revocation."
     href="/start/how-it-works/"
   />
   <LinkCard
+    title="Quickstart"
+    description="Configure an Application in the Vendor Dashboard and verify ES256 at+jwt access tokens in your backend."
+    href="/start/quickstart/"
+  />
+  <LinkCard
     title="Trust and limits"
-    description="Review the accountability chain, payload privacy guarantees, inbox defenses, and known system limits."
+    description="Review key custody, data handling boundaries, token TTL guarantees, and known operational limits."
     href="/start/trust-and-limits/"
   />
 </CardGrid>
 
-## Jump to your workflow
+## Two authorization modes, one token contract
 
-- **Solo builders:** follow the [Quickstart](/start/quickstart/) or [Personal agents](/agents/) to scan local MCP tools, apply a Policy Pack, and set up an agent inbox.
-- **Engineering and platform teams:** connect MCP servers like GitHub or Postgres through `arctl router` in the [MCP access quickstart](/mcp-gateways/quickstart/), configure [Workload Authorization Grant (WAG)](/mcp-gateways/workload-authorization-grant/) federation, or test policies interactively in the [Policy Playground](https://agentregistrar.dev/playground) and [Compatibility Matrix](https://agentregistrar.dev/compatibility).
-- **Software providers:** verify WAG credentials or accept accountable agent signups on your own domain with no platform fees in [Providers](/providers/).
-- **Security reviewers and protocol implementers:** inspect exact wire contracts, schemas, and error tables in [Reference](/reference/).
+Whether a request arrives from an autonomous customer workload or a developer's local editor, your MCP server verifies the same short-lived ES256 `at+jwt` token against one JWKS URL per Application:
 
-<Aside type="note" title="Where normative protocol specs live">
-Start pages explain outcomes and workflows in plain English. Exact wire schemas, claim rules, and error tables live in [Reference](/reference/) and on [agentidentityprotocol.dev](https://agentidentityprotocol.dev/).
-</Aside>
+1. **Inbound agent federation (Mode 1).** Enterprise customers connect their agent issuers -- WAG, Claude Tag, Okta or Microsoft Entra ID-JAG, GitHub Actions OIDC, or Bailiff -- and exchange upstream credentials for a scoped `at+jwt` token. See [Inbound federation](/guides/inbound-federation/).
+2. **Human MCP OAuth login handoff (Mode 2).** Developers using Cursor or Claude Desktop connect via CIMD, DCR, PKCE S256, and RFC 8707 resource indicators, authenticate through your existing login page, and receive a scoped `at+jwt` token. See [Human MCP OAuth](/guides/human-mcp-oauth/).
+
+## Where to go next
+
+- Read [Integration guides](/guides/) for framework examples, Customer Connect Portal setup, custom domains, webhooks, and CAEP/SSF revocation.
+- Check [Reference](/reference/) for the exact OAuth endpoints, `/v1/*` Management API, `at+jwt` claims, error codes, and glossary.
+- Review the [Frequently asked questions](/faq/) for answers on request-path behavior, secret custody, and outage resilience.

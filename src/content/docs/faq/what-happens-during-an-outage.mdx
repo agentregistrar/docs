@@ -1,0 +1,34 @@
+---
+title: What happens during an outage
+description: Understand how cached JWKS offline verification keeps active MCP tokens working during an Agent Registrar control-plane outage.
+audience: both
+sidebar:
+  order: 6
+---
+
+During an Agent Registrar control-plane outage, active `at+jwt` tokens continue to verify offline against your cached Application JWKS until they expire, while new token exchanges, login handoffs, Connect Portal changes, and introspection requests degrade until recovery.
+
+## What keeps working
+
+Because Agent Registrar is a control plane and does not proxy MCP traffic:
+
+- **Offline token verification:** Your MCP server and SaaS API validate incoming `Authorization: Bearer <token>` headers locally using your cached copy of `/.well-known/jwks.json`.
+- **In-flight MCP sessions:** Connected clients holding valid `at+jwt` tokens (default `300s` TTL, configurable `60-900s`) continue making tool calls normally until their token expires.
+- **Your existing web auth:** Human logins directly to your web app via Auth0, Clerk, Supabase, Better Auth, or custom sessions are unaffected.
+
+## What degrades until recovery
+
+Control-plane endpoints require Agent Registrar availability and will fail or time out during an outage:
+
+- New Mode 1 inbound federation token exchanges and Mode 2 human MCP OAuth login handoffs or token refreshes.
+- [Customer Connect Portal](/guides/connect-portal/) (`/connect/:token`) edits and `/v1/*` [Management API](/reference/management-api/) calls.
+- Push CAEP/SSF signal ingestion and outbound webhook delivery (which retries after recovery).
+- Synchronous RFC 7662 token introspection calls on Pro+ applications.
+
+## Recommended resilience practices
+
+- **Cache JWKS with stale-while-error fallback:** Keep your Application's JWKS cached in memory and retain the last valid key set if a background refresh request fails.
+- **Set deliberate introspection fallbacks:** If your high-risk endpoints call RFC 7662 introspection, decide explicitly whether a timeout fails closed (recommended for destructive writes) or falls back to offline `at+jwt` validation.
+- **Avoid overly short TTLs unless needed:** Keep your Application token TTL within `60-900` seconds (default `300s`) based on your tolerance for outage windows versus revocation delay.
+
+See [Is it in the MCP request path](/faq/does-agent-registrar-sit-in-request-path/) and [Troubleshooting](/guides/troubleshooting/) for JWKS caching and verification guidance.

@@ -1,26 +1,21 @@
 ---
-title: How to revoke an AI agent's access
-description: Flip the per-agent kill switch in the console or run arctl agents revoke to block MCP routing, WAG issuance, inbox access, and signups immediately.
+title: "How to revoke an agent's access"
+description: Revoke AI agent access immediately using the kill switch, Push CAEP/SSF, short token TTLs, webhooks, and introspection.
 audience: both
-lastUpdated: 2026-12-09
 sidebar:
-  order: 9
+  order: 5
 ---
 
-Open the agent page in [the console](https://agentregistrar.dev/app/agents) and click **Revoke agent**, click **Kill agent** on any Slack approval card, or stop the agent from the terminal with `arctl agents revoke <id>`. Revoking an agent immediately blocks MCP router and in-VPC gateway policy checks, new WAG mints and exchanges, agent inbox access, `arctl attest` calls, and new external signups without affecting your other agents or corporate IdP session.
+You can revoke an AI agent's access using a layered model combining the per-agent kill switch, Push CAEP/SSF security signals, short `at+jwt` lifetimes, outbound signed webhooks, and optional RFC 7662 token introspection.
 
-## How revocation works
+## Five revocation layers
 
-- **Single-agent kill switch (`arctl agents revoke <id>`):** Marks the agent revoked, pushes policy snapshot invalidation to connected `arctl router` and in-VPC sidecar instances, blocks agent inbox access, and immediately rejects new OAuth refreshes, outbound WAG mints, inbound WAG exchanges, and identity tokens for that agent.
-- **Disconnect an OAuth session:** Revokes a single coding client's session from the console while keeping the agent active for other connected clients.
-- **External provider webhooks:** External services subscribed to signed status-change webhooks receive real-time revocation notices so they can terminate local sessions or API keys.
+1. **Per-agent kill switch.** Disable an individual Federated Agent, an entire Issuer Connection, or a Connected Customer Organization from the [Vendor Dashboard](/guides/dashboard/), the [Customer Connect Portal](/guides/connect-portal/), or the `/v1/*` [Management API](/reference/management-api/). Future token exchanges and refreshes are blocked immediately.
+2. **Short token TTLs.** Issued `at+jwt` access tokens default to `300` seconds and are configurable between `60` and `900` seconds per Application. Even without calling back to Agent Registrar on every request, an already-issued token expires quickly.
+3. **Push CAEP/SSF receiver (Growth+).** Subscribe to Continuous Access Evaluation Profile (CAEP) and Shared Signals Framework (SSF) events from enterprise customer IdPs so upstream user suspensions or credential revocations automatically disable the corresponding Federated Agent or Issuer Connection.
+4. **Outbound signed webhooks.** Agent Registrar emits signed webhook events when an agent, Issuer Connection, or organization is disabled. Your backend can subscribe to these events to purge local authorization caches or reject cached agent sessions right away. See [Outbound webhooks](/guides/webhooks/).
+5. **Optional RFC 7662 token introspection (Pro+).** For destructive or high-privilege operations where waiting out the remaining `at+jwt` TTL is unacceptable, your server can call the RFC 7662 introspection endpoint to verify that the token and its underlying agent are still active.
 
-## Limits
+## Choosing your revocation posture
 
-The kill switch stops future policy approvals, inbox access, and new credential mints; it does not undo already-executed upstream tool calls or delete accounts already created on third-party services. Already-issued short-lived WAG credentials remain valid until their short expiry (seconds to minutes) unless the upstream server checks revocation directly, and cloud-synced routers honor cached snapshots up to the configured staleness window (default 60 seconds) unless push invalidation is enabled. Rotate affected third-party API keys directly if an upstream credential was exposed. See [Trust and limits](/start/trust-and-limits/).
-
-## Related
-
-- [Approvals, breakers, and audit](/mcp-gateways/approvals-and-audit/)
-- [Organizations, teams, and agents](/mcp-gateways/organizations-and-agents/)
-- [Developer Portal](/agents/portal/)
+For most MCP read and standard SaaS operations, offline ES256 JWKS verification combined with a `60` to `300` second TTL and outbound webhook cache invalidation gives low latency and fast revocation. Add RFC 7662 introspection on high-risk write or admin endpoints when immediate synchronous cut-off is required. See [Revocation and CAEP](/guides/revocation-and-caep/) for setup steps.

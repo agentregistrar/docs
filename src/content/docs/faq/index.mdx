@@ -1,34 +1,18 @@
 ---
 title: Frequently asked questions
-description: Direct answers on Agent Identity Provider setup, WAG credentials, customer-side MCP routing, Slack approvals, agent inboxes, and external signups.
+description: Answers on how Agent Registrar v4 compares to enterprise IAM, request-path latency, secret custody, revocation, and outages.
 audience: both
-lastUpdated: 2026-12-09
 sidebar:
-  order: 0
+  label: Overview
+  order: 1
 ---
 
-Direct answers for engineering leads, developers, security reviewers, and software providers evaluating Agent Registrar, the developer-first Agent Identity Provider: persistent agent identities, Workload Authorization Grants (WAG), customer-side MCP routing, SQL and argument policies, agent inboxes, and direct external signups.
+Direct answers to common architecture, security, and operational questions about Agent Registrar v4.
 
-## MCP routing, SQL policies, and approvals
+## Questions
 
-- [Restrict MCP SQL to read-only queries](/faq/restrict-postgres-clickhouse-mcp-to-read-only-sql/) - Enforce Postgres, ClickHouse, MySQL, and SQLite statement, table, column, `WHERE`, and `LIMIT` guards locally in under 2ms.
-- [Require Slack approval for MCP tools](/faq/require-slack-or-telegram-approval-for-mcp-tools/) - Pause sensitive writes for one-click approval where your team works (including Slack) with argument-bound step-up tokens and fail-closed timeouts.
-- [Cut MCP context bloat with policy packs](/faq/cut-mcp-context-token-bloat-with-policy-packs/) - Measure local configs with `arctl scan` and `arctl score`, strip disallowed tools with Shareable Policy Packs, and test in Shadow Mode.
-- [Local MCP router vs hosted MCP proxy](/faq/local-mcp-router-vs-hosted-mcp-proxy/) - Keep upstream credentials, database rows, and tool payloads on your own machines instead of routing through a third-party cloud proxy.
-- [MCP gateway policy with corporate IdP](/faq/how-does-mcp-gateway-policy-work-with-idp/) - Combine corporate SSO, Workload Authorization Grants (WAG), and per-agent ceilings with Maintainer accountability and write approvals.
-- [Agent identity vs enterprise IAM](/faq/brokered-identity-vs-enterprise-workload-iam/) - How the developer-first Agent Identity Provider complements Okta, Entra, and SPIFFE - WAG is a credential; Agent Registrar owns the identity.
-
-## Agent inboxes, access isolation, and revocation
-
-- [Get a dedicated email inbox for agents](/faq/dedicated-email-inbox-for-ai-agent/) - Provision a dedicated, sanitized agent inbox (or custom domain) with verification code extraction and human-approved outbound drafts.
-- [Should an AI agent use my passwords](/faq/should-i-give-my-ai-agent-my-password-manager/) - Replace shared personal password managers and static admin keys with scoped `arctl` MCP policies, local vault secrets, WAG auth, and one kill switch.
-- [How to revoke an AI agent's access](/faq/how-to-revoke-an-ai-agent-access/) - Flip the per-agent kill switch or run `arctl agents revoke` to block MCP routing, inbox access, and new WAG or identity credentials immediately.
-
-## Architecture, trust, and external signups
-
-- [Is Agent Registrar in my request path](/faq/does-agent-registrar-sit-in-request-path/) - No; `arctl router` and in-VPC sidecars run in your environment, and external providers serve post-signup API traffic directly.
-- [Does Agent Registrar store API keys](/faq/does-agent-registrar-store-api-keys/) - No; upstream tokens stay in local config, your OS vault via `arctl secrets`, or zero-static-key `--wag` auth, and external providers issue keys directly.
-- [What happens during an outage](/faq/what-happens-if-the-broker-goes-down/) - Local `.agentregistrar.yaml` mode runs offline, cloud-synced routers evaluate cached policy snapshots locally, and existing external accounts keep working.
-- [Can an AI agent accept terms of service](/faq/can-an-ai-agent-legally-accept-terms/) - External provider signups chain a human-signed delegation agreement, hash-pinned terms, and emailed receipts under the open [Agent Identity Protocol](https://agentidentityprotocol.dev/).
-
-Test MCP policies live with zero login in the [Policy Playground](https://agentregistrar.dev/playground), browse server recipes on the [MCP Scorecard](https://agentregistrar.dev/scorecard), compare tested servers in the [Compatibility Matrix](https://agentregistrar.dev/compatibility), or read guides in [Agent Registrar topics](https://agentregistrar.dev/topics).
+- [How does Agent Registrar compare to enterprise IAM?](/faq/agent-registrar-vs-enterprise-iam/) - Agent Registrar sits in front of your existing Auth0, Clerk, Supabase, or custom user directory to federate customer agents and MCP OAuth without replacing your IAM.
+- [Does Agent Registrar sit in the MCP request path?](/faq/does-agent-registrar-sit-in-request-path/) - No, Agent Registrar is an authorization control plane only and your MCP servers verify ES256 tokens offline against your Application JWKS.
+- [Does Agent Registrar store upstream client secrets?](/faq/does-agent-registrar-store-client-secrets/) - No, Mode 2 login handoff avoids storing upstream Auth0, Clerk, or Okta client secrets while encrypting only your Application signing keys and webhook secrets at rest.
+- [How do I revoke an AI agent's access?](/faq/how-to-revoke-an-ai-agent-access/) - Revoke an agent using the per-agent kill switch, Push CAEP/SSF signals, short 60 to 900 second token TTLs, outbound signed webhooks, and optional RFC 7662 introspection.
+- [What happens during an Agent Registrar outage?](/faq/what-happens-during-an-outage/) - Active tokens continue verifying offline via your cached Application JWKS while new token exchanges, login handoffs, portal edits, and introspection degrade until recovery.
